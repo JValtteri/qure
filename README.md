@@ -38,7 +38,7 @@ A particular focus is in ensuring the system is provably compliant with GDPR and
 |       | [Frontend](./client/README.md) | [Backend](./server/README.md) |
 | ----- | :-------------------: | :----: |
 | Lang  | TypeScript <br> React |   Go   |
-| vers. | >=5.8.3 <br> >=19.1.1 | >=1.24 |
+| vers. | >=5.8.3 <br> >=19.1.1 | >=1.25 |
 
 ## Deploying
 

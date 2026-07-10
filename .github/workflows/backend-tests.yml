@@ -18,7 +18,7 @@ jobs:
         working-directory: ./server
     strategy:
       matrix:
-        go-versions: ['1.24']
+        go-versions: ['1.25']
     steps:
       - uses: actions/checkout@v6
 

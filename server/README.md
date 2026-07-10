@@ -24,7 +24,7 @@
 
 ## Requirements
 
-- [**Go**](https://go.dev/) 1.24 or newer
+- [**Go**](https://go.dev/) 1.25 or newer
 
 ## Setup
 

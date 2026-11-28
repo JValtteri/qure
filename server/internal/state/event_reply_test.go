@@ -33,7 +33,7 @@ func setupEventWithReservation(t *testing.T) (crypt.ID, model.ReservationView) {
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	key, err := AddSession(client, "guest", email, false, crypt.GenerateHash("0.0.0.0"))
+	key, err := AddSession(client.Id, "guest", email, false, crypt.GenerateHash("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}

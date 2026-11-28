@@ -4,11 +4,15 @@
 
 **Blocked by:** 04: Route client and session requests through the locked state API; 06: Route reservation requests through the locked state API.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Only `state` owns locks.
-- [ ] `model` has no package-level locks and no raw lock methods.
-- [ ] No exported `state` function returns a live client, reservation or event.
-- [ ] State mutators take IDs instead of pointers.
-- [ ] Old helper names are removed once no caller remains.
-- [ ] The full test suite passes after the old API is gone.
+- [x] Only `state` owns locks.
+- [x] `model` has no package-level locks and no raw lock methods.
+- [x] No exported `state` function returns a live client, reservation or event.
+- [x] State mutators take IDs instead of pointers.
+- [x] Old helper names are removed once no caller remains.
+- [x] The full test suite passes after the old API is gone.
+
+## Comments
+
+- Merged `ts/07-remove-old-lock-and-pointer-apis` (implementer commit `e8baa72`) into `thread-safety-integration` as a fast-forward with no conflicts, preserving the earlier ticket merges. Verified from `server` with `go test ./... -count=1` and `go test -race ./... -skip TestMultipleSaves -count=1`; all packages passed. The pre-existing `TestMultipleSaves` race remains for ticket 08.

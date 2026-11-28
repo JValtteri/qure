@@ -41,7 +41,7 @@ type Config struct {
 
 var CONFIG = Config{
 	ORIGIN_URL:						"localhost",
-	SERVER_PORT:					"8080",
+	SERVER_PORT:					"5522",
 	ENABLE_TLS:						false,
 	CERT_FILE:						"cert.pem",
 	PRIVATE_KEY_FILE:				"privkey.pem",

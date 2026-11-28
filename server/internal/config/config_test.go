@@ -17,7 +17,7 @@ func TestNull1(t *testing.T) {
 
 func TestTLSConfig(t *testing.T) {
     expect_url  := "localhost"
-    expect_port := "8080"
+    expect_port := "5522"
     expect_tls  := true
     expect_cer  := "cert.pem"
     expect_pem  := "privkey.pem"
@@ -43,7 +43,7 @@ func TestTLSConfig(t *testing.T) {
 
 func TestLoadConfig(t *testing.T) {
     expect_url  := "localhost"
-    expect_port := "8080"
+    expect_port := "5522"
     expect_tls  := false
     LoadConfig("../../config.json.example")
     log.SetOutput(os.Stdout)

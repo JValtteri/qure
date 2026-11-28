@@ -8,6 +8,7 @@ import ListCard from '../common/ListCard/ListCard';
 
 import type { Timeslot } from "../../api/api";
 import { posixToDateAndTime, posixToTime } from '../../utils/utils';
+import { useTranslation } from '../../context/TranslationContext';
 
 interface Props {
     timeslots:     Map<number, Timeslot>;
@@ -17,10 +18,11 @@ interface Props {
 
 function TimeslotList({timeslots, selectedSlot, requestUpdate}: Props) {
     useSignals();
+    const { t } = useTranslation();
     const children = makeChildren(timeslots, selectedSlot, requestUpdate);
     return (
         <div>
-            {timeslots.size === 0 && <p>No timeslots found</p>}
+            {timeslots.size === 0 && <p>{t("tools.no-matches")}</p>}
             {children}
         </div>
     )

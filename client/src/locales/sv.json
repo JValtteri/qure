@@ -1,5 +1,5 @@
 {
-    "language": "Finska",
+    "language": "Svenska",
     "common": {
         "ok": "Ok",
         "cancel": "Avbryt",
@@ -29,6 +29,8 @@
         "date": "Datum",
         "start": "Starttid",
         "end": "Sluttid",
+        "start-label": "Start",
+        "end-label": "Slut",
         "short name": "Kort beskrivning",
         "desc": "Händelsens beskrivning",
         "timeslots": "Tidsluckor",
@@ -44,6 +46,7 @@
         "policy": "Jag godkänner"
     },
     "user": {
+        "email": "E-post",
         "current-password": "Nuvarande lösenord",
         "new-password": "Nytt lösenord",
         "confirm-password": "Bekräfta lösenord",
@@ -85,6 +88,7 @@
         "deleting event": "Tar bort händelse",
         "deleting account": "Tar bort konto: *'{name}'*",
         "confirm-delete-event": "Är du säker på att du vill ta bort händelsen?",
+        "are-you-sure-delete-event": "Är du säker på att du vill ta bort händelsen?",
         "confirm-delete-account": "Är du säker på att du vill ta bort kontot '{name}'?",
         "no-takebacks": "Detta kan inte återkallas!",
         "changeing role": "Ändrar '{name}' roll till '{role}'",

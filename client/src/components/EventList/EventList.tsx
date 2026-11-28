@@ -10,6 +10,7 @@ import AddCard from '../AddCard/AddCard';
 
 import type { EventResponse } from '../../api/api';
 import { countSlots, posixToDateAndTime } from '../../utils/utils';
+import { useTranslation } from '../../context/TranslationContext';
 
 
 interface Props {
@@ -21,6 +22,7 @@ interface Props {
 
 function EventList({items, show, user, update}: Props) {
     useSignals();
+    const { t } = useTranslation();
 
     items = items.sort( (a, b) => a.DtStart - b.DtStart );
     const children: ReactNode[] = (
@@ -30,7 +32,7 @@ function EventList({items, show, user, update}: Props) {
     );
     return (
         <Frame reactive={false} className='list-body'>
-            {items.length === 0 && <p>no item found</p>}
+            {items.length === 0 && <p>{t("tools.no-matches")}</p>}
             {children}
             <AddCard onClick={ () => show.value = showEditor() } hidden={user.value.role != "admin"} />
         </Frame>

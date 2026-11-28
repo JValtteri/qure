@@ -29,6 +29,8 @@
         "date": "Date",
         "start": "Start Time",
         "end": "End Time",
+        "start-label": "Start",
+        "end-label": "End",
         "short name": "Short Description",
         "desc": "Event Description",
         "timeslots": "Timeslots",
@@ -44,8 +46,9 @@
         "policy": "I accept the"
     },
     "user": {
+        "email": "Email",
         "current-password": "Current password",
-        "New-password": "New password",
+        "new-password": "New password",
         "confirm-password": "Confirm password",
         "delete account": "Delete Account",
         "confirm delete account": "Confirm Delete Account"
@@ -85,14 +88,20 @@
         "deleting event": "Deleting Event",
         "deleting account": "Deleting Account: *'{name}'*",
         "confirm-delete-event": "Are you sure you want to delete the event?",
+        "are-you-sure-delete-event": "Are you sure you want to delete the event?",
         "confirm-delete-account": "Are you sure you want to delete account '{name}'?",
         "no-takebacks": "This action is not reversible!",
-        "changeing role": "Changeing: '{name}' to '{role}'",
+        "changeing role": "Changing '{name}' to '{role}'",
         "are you sure": "Are you sure you want to do this?"
     },
     "policy": {
         "name": "privacy policy"
     },
+    "Id": "Id",
+    "Email": "Email",
+    "Timeslot": "Time",
+    "Size": "Size",
+    "Role": "Role",
     "CreatedDt": "Created",
     "ExpiresDt": "Expires",
     "Error: Authentication failed": "Authentication failed",

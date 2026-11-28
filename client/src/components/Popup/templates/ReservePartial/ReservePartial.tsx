@@ -22,7 +22,7 @@ function ReservePartial({size, confirmed, time, code}: Props) {
                 } />
             </p>
             <p className='centered'>
-                <MarkdownRenderer content={t("notification.queue", {size: String(size-confirmed)})} />
+                <MarkdownRenderer content={t("notification.in queue", {size: String(size-confirmed)})} />
             </p>
             <label className="small-label">{t("notification.your id")}:</label>
             <p className="centered reservation-code">

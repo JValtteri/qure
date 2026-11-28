@@ -29,6 +29,8 @@
         "date": "Päivämäärä",
         "start": "Alkamisaika",
         "end": "Päättymisaika",
+        "start-label": "Alkaa",
+        "end-label": "Päättyy",
         "short name": "Lyhyt kuvaus",
         "desc": "Tapahtuman kuvaus",
         "timeslots": "Ryhmät",
@@ -44,6 +46,7 @@
         "policy": "Hyväksyn"
     },
     "user": {
+        "email": "Sähköposti",
         "current-password": "Nykyinen salasana",
         "new-password": "Uusi salasana",
         "confirm-password": "Vahvista salasana",
@@ -56,7 +59,7 @@
         "admin tools": "Admin Työkalut",
         "all users": "Käyttäjät",
         "Role": "Rooli",
-        "no-matches": "Ei osumia",
+        "no-matches": "tyhjä",
         "select-event": "Valitse tapahtuma tarkasteltavaksi",
         "search": "Etsi {name}"
     },
@@ -66,7 +69,7 @@
         "reserved places": "Varattiin **{size}** paikkaa **{time}** alkavaan tapahtumaan.",
         "queue": "Olet jonossa.",
         "reserved partial": "Varattiin **{confirmed}** paikkaa **{time}** alkavaan tapahtumaan",
-        "in queue": "ja **{size]** paikkaa on jonossa.",
+        "in queue": "ja **{size}** paikkaa on jonossa.",
         "your id": "Varaustunnuksesi"
     },
     "error": {
@@ -85,6 +88,7 @@
         "deleting event": "Poistetaan tapahtuma",
         "deleting account": "Poistamassa tiliä: *'{name}'*",
         "confirm-delete-event": "Oletko varma että haluat poistaa tapahtuman?",
+        "are-you-sure-delete-event": "Oletko varma että haluat poistaa tapahtuman?",
         "confirm-delete-account": "Oletko varma että haluat poistaa tilin '{name}'?",
         "no-takebacks": "Tätä ei voi peruuttaa!",
         "changeing role": "Muutetaan '{name}' rooliksi '{role}'",

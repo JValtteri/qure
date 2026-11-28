@@ -96,14 +96,13 @@ func AdminListUserReservatoions(rq EnhancedUserRequest) []ReservationResponse {
 	}
 	log.Print(logGdprFormat(username, action, true))
 
-	client, found := state.GetClientByEmail(rq.User)
+	client, found := state.GetClientByEmailCopy(rq.User)
 	var response []ReservationResponse
 	if !found {
 		return response
 	}
-	reservations := client.GetReservations()
-	for _, value := range reservations {
-		response = append(response, reservationToResponse(*value))
+	for _, view := range state.GetClientReservationViews(client.Id) {
+		response = append(response, reservationViewToResponse(view))
 	}
 	return response
 }

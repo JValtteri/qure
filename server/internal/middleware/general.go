@@ -7,11 +7,10 @@ import (
 	"github.com/JValtteri/qure/server/internal/state/model"
 )
 
-
 func GetEvents(rq EventRequest) []model.Event {
 	isAdmin := checkStaffStatus(rq)
-	events := state.GetEvents(isAdmin)
-	for i := range(events) {
+	events := state.GetEventsCopy(isAdmin)
+	for i := range events {
 		events[i].LongDescription = ""
 	}
 	return events
@@ -19,7 +18,7 @@ func GetEvents(rq EventRequest) []model.Event {
 
 func GetEvent(eventRequest EventRequest) model.Event {
 	isAdmin := checkStaffStatus(eventRequest)
-	event, err := state.GetEvent(eventRequest.EventID, isAdmin)
+	event, err := state.GetEventCopy(eventRequest.EventID, isAdmin)
 	if err != nil {
 		log.Printf("Error getting event: %v\n", err)
 	}
@@ -33,7 +32,7 @@ func GetUserReservatoions(rq UserReservationsRequest) []ReservationResponse {
 		return response
 	}
 	reservations := client.GetReservations()
-	for _, value := range(reservations) {
+	for _, value := range reservations {
 		response = append(response, reservationToResponse(*value))
 	}
 	return response

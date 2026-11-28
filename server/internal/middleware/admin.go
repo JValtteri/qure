@@ -10,7 +10,6 @@ import (
 	"github.com/JValtteri/qure/server/internal/state/model"
 )
 
-
 func MakeEvent(rq EventManipulationRequest) EventManipulationResponse {
 	authorized, err := adminAuthority(rq.SessionKey, rq.Fingerprint)
 	if !authorized {
@@ -54,12 +53,12 @@ func GetEventReservations(req EventRequest) []ReservationResponse {
 	if !authorized {
 		return response
 	}
-	eventReservations, err := state.GetEventReservations(req.EventID)
+	eventReservations, err := state.GetEventReservationsCopy(req.EventID)
 	if err != nil {
 		return response
 	}
-	for _, res := range eventReservations {
-		response = append(response, reservationToResponse(res))
+	for _, view := range eventReservations {
+		response = append(response, reservationViewToResponse(view))
 	}
 
 	return response
@@ -103,7 +102,7 @@ func AdminListUserReservatoions(rq EnhancedUserRequest) []ReservationResponse {
 		return response
 	}
 	reservations := client.GetReservations()
-	for _, value := range(reservations) {
+	for _, value := range reservations {
 		response = append(response, reservationToResponse(*value))
 	}
 	return response
@@ -112,7 +111,7 @@ func AdminListUserReservatoions(rq EnhancedUserRequest) []ReservationResponse {
 func AdminChangeUserRole(rq RoleChangeRequest) SuccessResponse {
 	var failure = SuccessResponse{
 		Success: false,
-		Error: "Authentication failed",
+		Error:   "Authentication failed",
 	}
 	var action = fmt.Sprintf("change user: '%s's' role to '%s'", rq.User, rq.Role)
 
@@ -138,7 +137,7 @@ func AdminChangeUserRole(rq RoleChangeRequest) SuccessResponse {
 func AdminRemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	var failure = SuccessResponse{
 		Success: false,
-		Error: "Authentication failed",
+		Error:   "Authentication failed",
 	}
 	var action = fmt.Sprintf("delete user: '%s's' role", rq.User)
 

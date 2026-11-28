@@ -1,6 +1,7 @@
 package state
 
 import (
+	"errors"
 	"fmt"
 
 	c "github.com/JValtteri/qure/server/internal/config"
@@ -9,63 +10,131 @@ import (
 	"github.com/JValtteri/qure/server/internal/state/model"
 )
 
+var (
+	// ErrClientNotFound identifies a password change for an unknown user.
+	ErrClientNotFound = errors.New("client not found")
+	// ErrAuthentication identifies failed password or session authentication.
+	ErrAuthentication = errors.New("authentication failed")
+)
 
 func ResumeSession(sessionKey crypt.Key, resumeFingerprint string) (*model.Client, error) {
-	client, found := getClient(clients.BySession, sessionKey)
-    if !found {
-        return client, fmt.Errorf("no session matching key found: %v", sessionKey)
-    }
-	if c.GetConfig().EXTRA_STRICT_SESSIONS && !fingerprintMatch(resumeFingerprint, client, sessionKey) {
-        RemoveSession(sessionKey)
-        return client, fmt.Errorf("fingerprint doesn't match stored fingerprint")
-    }
-	err := cullExpired(&client.Sessions)
-	return client, err
+	defer lockClientsWrite()()
+	client, err := authenticateSessionLocked(sessionKey, resumeFingerprint)
+	if err != nil {
+		if client == nil {
+			return nil, err
+		}
+		return client.Clone(), err
+	}
+	return client.Clone(), nil
+}
+
+// ChangePasswordAndRotate verifies the current password and session, replaces
+// the password hash, and replaces all of the client's sessions with one new
+// session in a single locked transaction.
+func ChangePasswordAndRotate(
+	user string,
+	sessionKey crypt.Key,
+	resumeFingerprint string,
+	newSessionFingerprint crypt.Hash,
+	currentPassword crypt.Key,
+	newPassword crypt.Key,
+) (crypt.Key, error) {
+	newHash := crypt.GenerateHash(newPassword)
+	defer lockClientsWrite()()
+
+	client, found := getClientByEmailLocked(user)
+	if !found {
+		return "", ErrClientNotFound
+	}
+	if _, err := authenticateSessionLocked(sessionKey, resumeFingerprint); err != nil {
+		return "", ErrAuthentication
+	}
+	if !crypt.CompareToHash(currentPassword, client.Password) {
+		return "", ErrAuthentication
+	}
+
+	client.Password = newHash
+	clearSessionsLocked(client)
+	key, err := addSessionLocked(client, client.Role, client.Email, false, newSessionFingerprint)
+	if err != nil {
+		return "", err
+	}
+	return key, nil
 }
 
 func AddSession(
-	client		*model.Client,
+	clientID	crypt.ID,
 	role		string,
 	email		string,
 	temp		bool,
 	fingerprint	crypt.Hash,
 ) (crypt.Key, error) {
-	return client.AddSession(role, email, temp, fingerprint, &clients)
+	defer lockClientsWrite()()
+	client, found := getClientByIDLocked(clientID)
+	if !found {
+		return "", fmt.Errorf("client not found: %v", clientID)
+	}
+	return addSessionLocked(client, role, email, temp, fingerprint)
 }
 
-func fingerprintMatch(resumeFingerprint string, client *model.Client, sessionKey crypt.Key) bool {
+func authenticateSessionLocked(sessionKey crypt.Key, resumeFingerprint string) (*model.Client, error) {
+	client, found := getClientBySessionLocked(sessionKey)
+	if !found {
+		return nil, fmt.Errorf("no session matching key found: %v", sessionKey)
+	}
+	session, found := client.Sessions[sessionKey]
+	if !found {
+		return client, fmt.Errorf("no session matching key found: %v", sessionKey)
+	}
+	if utils.EpochNow() >= session.ExpiresDt {
+		removeSessionLocked(client, sessionKey)
+		return client, fmt.Errorf("session expired: %v", sessionKey)
+	}
+	if c.GetConfig().EXTRA_STRICT_SESSIONS && !fingerprintMatchLocked(resumeFingerprint, client, sessionKey) {
+		removeSessionLocked(client, sessionKey)
+		return client, fmt.Errorf("fingerprint doesn't match stored fingerprint")
+	}
+	if err := cullExpiredSessionsLocked(client); err != nil {
+		return client, err
+	}
+	return client, nil
+}
+
+func fingerprintMatchLocked(resumeFingerprint string, client *model.Client, sessionKey crypt.Key) bool {
 	storedFingerprint := client.Sessions[sessionKey].Fingerprint
-    return crypt.CompareToHash(resumeFingerprint, storedFingerprint)
+	return crypt.CompareToHash(resumeFingerprint, storedFingerprint)
 }
 
-func getClient(structure map[crypt.Key]*model.Client, key crypt.Key) (*model.Client, bool) {
-	clients.RLock()
-	defer clients.RUnlock()
-	client, found := structure[key]
-	return client, found
-}
-
-func cullExpired(sessions *map[crypt.Key]model.Session) error {
-    var err error
-    for key, session := range *sessions {
-        now := utils.EpochNow()
+func cullExpiredSessionsLocked(client *model.Client) error {
+	now := utils.EpochNow()
+	for key, session := range client.Sessions {
 		if now < session.ExpiresDt {
-            continue
-        }
-        err = RemoveSession(key)
-    }
-    return err
+			continue
+		}
+		removeSessionLocked(client, key)
+	}
+	return nil
+}
+
+func clearSessionsLocked(client *model.Client) {
+	for key := range client.Sessions {
+		delete(clients.BySession, key)
+	}
+	client.Sessions = make(map[crypt.Key]model.Session)
+}
+
+func removeSessionLocked(client *model.Client, sessionKey crypt.Key) {
+	delete(client.Sessions, sessionKey)
+	delete(clients.BySession, sessionKey)
 }
 
 func RemoveSession(sessionKey crypt.Key) error {
-	clients.Lock()
-	defer clients.Unlock()
-	client, found := clients.BySession[sessionKey]
+	defer lockClientsWrite()()
+	client, found := getClientBySessionLocked(sessionKey)
 	if !found {
 		return fmt.Errorf("session remove error: session not found")
 	}
-	// We trust that client.sessions[sessionKey] matches clients.BySession
-	delete(client.Sessions, sessionKey)		// Remove from client's sessions
-	delete(clients.BySession, sessionKey)	// Remove from globas sessions
+	removeSessionLocked(client, sessionKey)
 	return nil
 }

@@ -25,53 +25,63 @@ func getClientBySessionLocked(sessionKey crypt.Key) (*model.Client, bool) {
 }
 
 func GetClientByEmail(email string) (*model.Client, bool) {
-	clients.RLock()
-	defer clients.RUnlock()
-	client, found := clients.ByEmail[email]
-	return client, found
+	defer lockClientsRead()()
+	client, found := getClientByEmailLocked(email)
+	return client.Clone(), found
 }
 
 func GetClientByID(clientID crypt.ID) (*model.Client, bool) {
-	clients.RLock()
-	defer clients.RUnlock()
-	client, found := clients.ByID[clientID]
-	return client, found
+	defer lockClientsRead()()
+	client, found := getClientByIDLocked(clientID)
+	return client.Clone(), found
 }
 
 // Returns: Client, Found
 func GetClientBySession(sessionKey crypt.Key) (*model.Client, bool) {
+	defer lockClientsRead()()
+	client, found := getClientBySessionLocked(sessionKey)
+	return client.Clone(), found
+}
+
+// lockClientsRead and lockClientsWrite hold both the state-owned lock and the
+// legacy model lock. The model lock is still used by reservation and
+// persistence code; holding both keeps those paths consistent until they are
+// migrated in later tickets.
+func lockClientsRead() func() {
+	clientsMu.RLock()
 	clients.RLock()
-	defer clients.RUnlock()
-	client, found := clients.BySession[sessionKey]
-	return client, found
+	return func() {
+		clients.RUnlock()
+		clientsMu.RUnlock()
+	}
+}
+
+func lockClientsWrite() func() {
+	clientsMu.Lock()
+	clients.Lock()
+	return func() {
+		clients.Unlock()
+		clientsMu.Unlock()
+	}
 }
 
 // GetClientByEmailCopy returns a cloned client. It is safe for callers to read without holding state locks.
 func GetClientByEmailCopy(email string) (*model.Client, bool) {
-	clientsMu.RLock()
-	defer clientsMu.RUnlock()
-	clients.RLock()
-	defer clients.RUnlock()
+	defer lockClientsRead()()
 	client, found := getClientByEmailLocked(email)
 	return client.Clone(), found
 }
 
 // GetClientByIDCopy returns a cloned client. It is safe for callers to read without holding state locks.
 func GetClientByIDCopy(clientID crypt.ID) (*model.Client, bool) {
-	clientsMu.RLock()
-	defer clientsMu.RUnlock()
-	clients.RLock()
-	defer clients.RUnlock()
+	defer lockClientsRead()()
 	client, found := getClientByIDLocked(clientID)
 	return client.Clone(), found
 }
 
 // GetClientBySessionCopy returns a cloned client. It is safe for callers to read without holding state locks.
 func GetClientBySessionCopy(sessionKey crypt.Key) (*model.Client, bool) {
-	clientsMu.RLock()
-	defer clientsMu.RUnlock()
-	clients.RLock()
-	defer clients.RUnlock()
+	defer lockClientsRead()()
 	client, found := getClientBySessionLocked(sessionKey)
 	return client.Clone(), found
 }
@@ -81,8 +91,7 @@ func GetAllClients(isAdmin bool) []model.Client {
 	if !isAdmin {
 		return clientList
 	}
-	clients.RLock()
-	defer clients.RUnlock()
+	defer lockClientsRead()()
 	for _, v := range clients.ByEmail {
 		var redactedClient = model.Client{
 			Id: v.Id,
@@ -98,86 +107,155 @@ func GetAllClients(isAdmin bool) []model.Client {
 }
 
 func NewClient(role string, email string, password crypt.Key, temp bool) (*model.Client, error) {
-	var client *model.Client
-	var err error
-	var expire utils.Epoch = calculateExpiration(temp)
-	sessionKey, err := model.CreateUniqueKey(c.GetConfig().SESSION_KEY_LENGTH, clients.BySession)
-    if err != nil {
-        return client, fmt.Errorf("Error creating key: %v", err)
-    }
-	client, err = createClient(email, expire, password, role, temp)
-    if err != nil {
-        return client, fmt.Errorf("error creating client: %v", err)
-    }
-	registerClient(client, sessionKey)						// Thread safe action is done here
-    return client, err
-}
-
-func ChangeClientPassword(client *model.Client, password crypt.Key) {
-	clients.Lock()
-	defer clients.Unlock()
-	client.Password = crypt.GenerateHash(password)
-}
-
-func ChangeClientRole(client *model.Client, role string) {
-	clients.Lock()
-	defer clients.Unlock()
-	client.Role = role
-}
-
-func RemoveClient(client *model.Client) {
-	// TODO: Remove reservations
-	for session := range(client.Sessions) {
-		delete(clients.BySession, session)
+	defer lockClientsWrite()()
+	client, err := newClientLocked(role, email, password, temp)
+	if err != nil {
+		return nil, err
 	}
+	return client.Clone(), nil
+}
+
+// NewClientWithSession creates a client and its initial session in one locked
+// transaction. Concurrent registrations for the same email therefore produce
+// at most one client and one session.
+func NewClientWithSession(
+	role string,
+	email string,
+	password crypt.Key,
+	fingerprint crypt.Hash,
+) (crypt.ID, crypt.Key, error) {
+	defer lockClientsWrite()()
+	client, err := newClientLocked(role, email, password, false)
+	if err != nil {
+		return "", "", fmt.Errorf("error creating client: %v", err)
+	}
+	sessionKey, err := addSessionLocked(client, role, email, false, fingerprint)
+	if err != nil {
+		return "", "", fmt.Errorf("error creating key: %v", err)
+	}
+	return client.Id, sessionKey, nil
+}
+
+func ChangeClientPassword(clientID crypt.ID, password crypt.Key) error {
+	defer lockClientsWrite()()
+	client, found := getClientByIDLocked(clientID)
+	if !found {
+		return fmt.Errorf("client not found: %v", clientID)
+	}
+	client.Password = crypt.GenerateHash(password)
+	return nil
+}
+
+func ChangeClientRole(clientID crypt.ID, role string) error {
+	defer lockClientsWrite()()
+	client, found := getClientByIDLocked(clientID)
+	if !found {
+		return fmt.Errorf("client not found: %v", clientID)
+	}
+	client.Role = role
+	return nil
+}
+
+func RemoveClient(clientID crypt.ID) error {
+	defer lockClientsWrite()()
+	client, found := getClientByIDLocked(clientID)
+	if !found {
+		return fmt.Errorf("client not found: %v", clientID)
+	}
+	// TODO: Remove reservations
+	clearSessionsLocked(client)
 	delete(clients.ByEmail, client.Email)
 	delete(clients.ByID, client.Id)
+	return nil
 }
 
 func AdminClientExists() bool {
-	for _, v := range(clients.ByEmail) {
+	defer lockClientsRead()()
+	for _, v := range clients.ByEmail {
 		if v.Role == "admin" {
-            return true
-        }
-    }
-    return false
+			return true
+		}
+	}
+	return false
 }
 
-func createClient(email string, expire utils.Epoch, password crypt.Key, role string, isTemp bool) (*model.Client, error) {
-	var client *model.Client
-	var username = email
-	if !uniqueEmail(email) {
+func newClientLocked(role string, email string, password crypt.Key, isTemp bool) (*model.Client, error) {
+	if _, exists := clients.ByEmail[email]; exists {
 		return nil, fmt.Errorf("error: client email not unique")
 	}
-	id, err := model.CreateUniqueID(16, clients.ByID)
+	id, err := createUniqueClientIDLocked()
 	if err != nil {
-		return nil, fmt.Errorf("error: Creating a new client\n%v", err) // Should not be possible (random byte generation)
+		return nil, fmt.Errorf("error: Creating a new client\n%v", err)
 	}
+	storedPassword := password
 	if isTemp {
-		username, err = model.CreateUniqueID(16, clients.ByEmail)
-		if err != nil {
-			return nil, fmt.Errorf("error: Creating a new ID\n%v", err) // Should not be possible (random byte generation)
-		}
-		password = crypt.Key(id)
+		storedPassword = crypt.Key(id)
 	}
-	client = model.CreateClient(id, expire, username, password, role)
+	client := model.CreateClient(id, calculateExpiration(isTemp), email, storedPassword, role)
 	client.IsTemporary = isTemp
-	if isTemp {
-		client.Email = email
-	}
+	registerClientLocked(client)
 	return client, nil
 }
 
-func uniqueEmail(email string) bool {
-    return model.Unique(email, clients.ByEmail)
+func createUniqueClientIDLocked() (crypt.ID, error) {
+	var id crypt.ID
+	for i := 0; i < 5; i++ {
+		candidate, err := crypt.CreateKey(&id, 16)
+		if err != nil {
+			return candidate, err
+		}
+		if _, exists := clients.ByID[candidate]; !exists {
+			return candidate, nil
+		}
+	}
+	return id, fmt.Errorf("failed to generate unique client ID after 5 tries")
 }
 
-func registerClient(client *model.Client, sessionKey crypt.Key) {
-	clients.Lock()
-	defer clients.Unlock()
-	clients.ByID[client.Id] = client;
-	clients.BySession[sessionKey] = client;
-	clients.ByEmail[client.Email] = client;
+func createUniqueSessionKeyLocked() (crypt.Key, error) {
+	var key crypt.Key
+	for i := 0; i < 5; i++ {
+		candidate, err := crypt.CreateKey(&key, c.GetConfig().SESSION_KEY_LENGTH)
+		if err != nil {
+			return candidate, err
+		}
+		if _, exists := clients.BySession[candidate]; !exists {
+			return candidate, nil
+		}
+	}
+	return key, fmt.Errorf("failed to generate unique session key after 5 tries")
+}
+
+func registerClientLocked(client *model.Client) {
+	clients.ByID[client.Id] = client
+	clients.ByEmail[client.Email] = client
+}
+
+func addSessionLocked(
+	client *model.Client,
+	role string,
+	email string,
+	temp bool,
+	fingerprint crypt.Hash,
+) (crypt.Key, error) {
+	sessionKey, err := createUniqueSessionKeyLocked()
+	if err != nil {
+		return sessionKey, fmt.Errorf("error adding session %v", err)
+	}
+	appendSessionLocked(client, sessionKey, fingerprint)
+	return sessionKey, nil
+}
+
+func appendSessionLocked(client *model.Client, sessionKey crypt.Key, fingerprint crypt.Hash) {
+	session := model.Session{
+		Key:         sessionKey,
+		ExpiresDt:   utils.EpochNow() + c.GetConfig().MAX_SESSION_AGE,
+		Fingerprint: fingerprint,
+	}
+	if !c.GetConfig().EXTRA_STRICT_SESSIONS {
+		session.Key = crypt.Key(fmt.Sprintf("%s%s", sessionKey, fingerprint))
+	}
+	client.Sessions[sessionKey] = session
+	clients.BySession[sessionKey] = client
 }
 
 func calculateExpiration(temp bool) utils.Epoch {

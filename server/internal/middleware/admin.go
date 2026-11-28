@@ -67,7 +67,7 @@ func GetEventReservations(req EventRequest) []ReservationResponse {
 // Requests list of all users. Access attempts to PII are logged to comply with GDPR Article 33:1,3 and Article 34:6
 func ListAllUsers(rq AuthenticateRequest) []model.Client {
 	var response []model.Client
-	var reqUser, found = state.GetClientBySession(rq.SessionKey)
+	var reqUser, found = state.GetClientBySessionCopy(rq.SessionKey)
 	var action = "list of all users"
 	var username = ""
 
@@ -121,12 +121,12 @@ func AdminChangeUserRole(rq RoleChangeRequest) SuccessResponse {
 	}
 	log.Print(logGdprFormat(username, action, true))
 
-	client, found := state.GetClientByEmail(rq.User)
+	client, found := state.GetClientByEmailCopy(rq.User)
 	if !found {
 		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
 		return failure
 	}
-	state.ChangeClientRole(client, rq.Role)
+	state.ChangeClientRole(client.Id, rq.Role)
 
 	return SuccessResponse{
 		Success: true,
@@ -146,12 +146,12 @@ func AdminRemoveUser(rq EnhancedUserRequest) SuccessResponse {
 		return failure
 	}
 	log.Print(logGdprFormat(username, action, true))
-	client, found := state.GetClientByEmail(rq.User)
+	client, found := state.GetClientByEmailCopy(rq.User)
 	if !found {
 		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
 		return failure
 	}
-	state.RemoveClient(client)
+	state.RemoveClient(client.Id)
 
 	return SuccessResponse{
 		Success: true,
@@ -186,7 +186,7 @@ func adminAuthority(sessionKey crypt.Key, fingerprint string) (bool, error) {
 
 // Checks for valid admin authority and password
 func enhancedAdminAuthority(password crypt.Key, sessionKey crypt.Key, hashPrint crypt.Hash) (bool, string, error) {
-	admin, found := state.GetClientBySession(sessionKey)
+	admin, found := state.GetClientBySessionCopy(sessionKey)
 	if !found {
 		log.Printf(
 			"Admin authentication failed: session not found Key: %v\n", sessionKey)

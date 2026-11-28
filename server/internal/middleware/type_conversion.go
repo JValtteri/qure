@@ -8,22 +8,43 @@ import (
 func reservationToResponse(res model.Reservation) ReservationResponse {
 	errorMsg := res.Error
 	if errorMsg != "" {
-		return ReservationResponse {Error: errorMsg}
+		return ReservationResponse{Error: errorMsg}
 	} else {
 		errorMsg = ""
 	}
-	return ReservationResponse {
+	return ReservationResponse{
 		Id:         res.Id,
-		EventID:	getReservationEventId(&res),
-		ClientID:	res.Client,
+		EventID:    getReservationEventId(&res),
+		ClientID:   res.Client,
 		Size:       res.Size,
 		Confirmed:  res.Confirmed,
 		Timeslot:   res.Timeslot,
 		Expiration: res.Expiration,
 		Error:      errorMsg,
-		Session:	res.Session,
-		Event: 		getReservationEvent(&res),
+		Session:    res.Session,
+		Event:      getReservationEvent(&res),
 	}
+}
+
+// reservationViewToResponse maps a small state view to the API response shape.
+// The view carries no timeslot maps, so encoding cannot observe live state.
+func reservationViewToResponse(view model.ReservationView) ReservationResponse {
+	return reservationToResponse(model.Reservation{
+		Id:         view.Id,
+		Client:     view.Client,
+		Size:       view.Size,
+		Confirmed:  view.Confirmed,
+		Timeslot:   view.Timeslot,
+		Expiration: view.Expiration,
+		Session:    view.Session,
+		Error:      view.Error,
+		Event: &model.Event{
+			ID:      view.EventID,
+			Name:    view.EventName,
+			DtStart: view.DtStart,
+			DtEnd:   view.DtEnd,
+		},
+	})
 }
 
 func getReservationEventId(res *model.Reservation) crypt.ID {
@@ -38,9 +59,9 @@ func getReservationEvent(res *model.Reservation) Event {
 		return Event{}
 	}
 	return Event{
-		ID:			res.Event.ID,
-		Name:		res.Event.Name,
-		DtStart:	res.Event.DtStart,
-		DtEnd:		res.Event.DtEnd,
+		ID:      res.Event.ID,
+		Name:    res.Event.Name,
+		DtStart: res.Event.DtStart,
+		DtEnd:   res.Event.DtEnd,
 	}
 }

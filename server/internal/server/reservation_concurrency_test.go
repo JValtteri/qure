@@ -140,9 +140,9 @@ func TestConcurrentHTTPReservationsKeepCapacity(t *testing.T) {
 		t.Fatalf("expected %d confirmed and %d queued, got %d and %d", capacity, requests-capacity, confirmed, queued)
 	}
 
-	event, err := state.GetEventCopy(eventID, true)
+	event, err := state.GetEvent(eventID, true)
 	if err != nil {
-		t.Fatalf("GetEventCopy: %v", err)
+		t.Fatalf("GetEvent: %v", err)
 	}
 	slot := event.Timeslots[1100]
 	if len(slot.Reservations) != capacity || len(slot.Queue) != requests-capacity || slot.Reserved != capacity {
@@ -223,12 +223,12 @@ func TestConcurrentHTTPAmendAndCancelOneFinalState(t *testing.T) {
 		t.Error(<-errors)
 	}
 
-	event, err := state.GetEventCopy(eventID, true)
+	event, err := state.GetEvent(eventID, true)
 	if err != nil {
-		t.Fatalf("GetEventCopy: %v", err)
+		t.Fatalf("GetEvent: %v", err)
 	}
 	slot := event.Timeslots[1100]
-	view, found := state.GetReservationViewCopy(initial.Id)
+	view, found := state.GetReservationView(initial.Id)
 	if !found {
 		if countHTTPID(slot.Reservations, initial.Id) != 0 || countHTTPID(slot.Queue, initial.Id) != 0 {
 			t.Fatalf("canceled reservation still in timeslot: %+v", slot)

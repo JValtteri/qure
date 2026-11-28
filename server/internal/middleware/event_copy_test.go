@@ -40,9 +40,9 @@ func TestGetEventsReturnsIndependentEventCopies(t *testing.T) {
 	events[0].Timeslots[1100] = slot
 	delete(events[0].Timeslots, 1100)
 
-	stored, err := state.GetEventCopy(id, true)
+	stored, err := state.GetEvent(id, true)
 	if err != nil {
-		t.Fatalf("GetEventCopy: %v", err)
+		t.Fatalf("GetEvent: %v", err)
 	}
 	if stored.LongDescription != "private long description" {
 		t.Fatalf("reply mutation changed stored description: %q", stored.LongDescription)
@@ -74,9 +74,9 @@ func TestGetEventReturnsIndependentCopy(t *testing.T) {
 	slot.Reservations[0] = "changed"
 	reply.Timeslots[1100] = slot
 
-	stored, err := state.GetEventCopy(id, true)
+	stored, err := state.GetEvent(id, true)
 	if err != nil {
-		t.Fatalf("GetEventCopy: %v", err)
+		t.Fatalf("GetEvent: %v", err)
 	}
 	if stored.Name == "changed" {
 		t.Fatalf("reply mutation changed stored name")

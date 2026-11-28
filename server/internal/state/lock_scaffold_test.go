@@ -17,14 +17,14 @@ func TestStateOwnedLocksExist(t *testing.T) {
 	reservationsMu.Unlock()
 }
 
-func TestGetClientByIDCopyReturnsClone(t *testing.T) {
+func TestGetClientByIDReturnsClone(t *testing.T) {
 	ResetClients()
 	email := "copy@example.com"
 	client, err := NewClient("test", email, crypt.Key("pw"), false)
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	got, ok := GetClientByIDCopy(client.Id)
+	got, ok := GetClientByID(client.Id)
 	if !ok {
 		t.Fatalf("expected found")
 	}
@@ -34,19 +34,19 @@ func TestGetClientByIDCopyReturnsClone(t *testing.T) {
 		t.Fatalf("original not found")
 	}
 	if orig.Email == "mutated" {
-		t.Fatalf("GetClientByIDCopy returned live client")
+		t.Fatalf("GetClientByID returned live client")
 	}
 	_ = model.Client{}
 }
 
-func TestGetClientByEmailCopyReturnsClone(t *testing.T) {
+func TestGetClientByEmailReturnsClone(t *testing.T) {
 	ResetClients()
 	email := "copy2@example.com"
 	_, err := NewClient("test", email, crypt.Key("pw"), false)
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	got, ok := GetClientByEmailCopy(email)
+	got, ok := GetClientByEmail(email)
 	if !ok {
 		t.Fatalf("expected found")
 	}
@@ -57,7 +57,7 @@ func TestGetClientByEmailCopyReturnsClone(t *testing.T) {
 	}
 }
 
-func TestGetClientBySessionCopyReturnsClone(t *testing.T) {
+func TestGetClientBySessionReturnsClone(t *testing.T) {
 	ResetClients()
 	email := "copy3@example.com"
 	client, err := NewClient("test", email, crypt.Key("pw"), false)
@@ -68,7 +68,7 @@ func TestGetClientBySessionCopyReturnsClone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}
-	got, ok := GetClientBySessionCopy(key)
+	got, ok := GetClientBySession(key)
 	if !ok {
 		t.Fatalf("expected found")
 	}
@@ -79,16 +79,16 @@ func TestGetClientBySessionCopyReturnsClone(t *testing.T) {
 	}
 }
 
-func TestGetEventCopyReturnsDeepCopy(t *testing.T) {
+func TestGetEventReturnsDeepCopy(t *testing.T) {
 	ResetEvents()
 	event := EventFromJson([]byte(`{"Name":"E","ShortDescription":"","LongDescription":"","Draft":false,"DtStart":1000,"DtEnd":2000,"StaffSlots":0,"Staff":0,"Timeslots":{"1000":{"Size":2,"Reserved":0,"Reservations":[],"Queue":[]}}}`))
 	id, err := CreateEvent(event)
 	if err != nil {
 		t.Fatalf("CreateEvent: %v", err)
 	}
-	got, err := GetEventCopy(id, true)
+	got, err := GetEvent(id, true)
 	if err != nil {
-		t.Fatalf("GetEventCopy: %v", err)
+		t.Fatalf("GetEvent: %v", err)
 	}
 	ts := got.Timeslots[1000]
 	ts.Reservations = append(ts.Reservations, "r1")
@@ -103,14 +103,14 @@ func TestGetEventCopyReturnsDeepCopy(t *testing.T) {
 	}
 }
 
-func TestGetEventsCopyReturnsDeepCopies(t *testing.T) {
+func TestGetEventsReturnsDeepCopies(t *testing.T) {
 	ResetEvents()
 	event := EventFromJson([]byte(`{"Name":"E","ShortDescription":"","LongDescription":"","Draft":false,"DtStart":1000,"DtEnd":2000,"StaffSlots":0,"Staff":0,"Timeslots":{"1000":{"Size":2,"Reserved":0,"Reservations":[],"Queue":[]}}}`))
 	_, err := CreateEvent(event)
 	if err != nil {
 		t.Fatalf("CreateEvent: %v", err)
 	}
-	copies := GetEventsCopy(true)
+	copies := GetEvents(true)
 	if len(copies) != 1 {
 		t.Fatalf("expected 1 event")
 	}
@@ -123,11 +123,10 @@ func TestGetEventsCopyReturnsDeepCopies(t *testing.T) {
 	}
 }
 
-func TestGetReservationViewCopy(t *testing.T) {
+func TestGetReservationView(t *testing.T) {
 	ResetEvents()
 	ResetClients()
-	reservations.ByID = make(map[crypt.ID]model.Reservation)
-	reservations.ByEmail = make(map[string]*model.Reservation)
+	ResetReservations()
 	event := EventFromJson([]byte(`{"Name":"E","ShortDescription":"","LongDescription":"","Draft":false,"DtStart":1000,"DtEnd":2000,"StaffSlots":0,"Staff":0,"Timeslots":{"1000":{"Size":2,"Reserved":0,"Reservations":[],"Queue":[]}}}`))
 	id, err := CreateEvent(event)
 	if err != nil {
@@ -140,7 +139,7 @@ func TestGetReservationViewCopy(t *testing.T) {
 	if res.Error != "" {
 		t.Fatalf("MakeReservation: %s", res.Error)
 	}
-	view, ok := GetReservationViewCopy(res.Id)
+	view, ok := GetReservationView(res.Id)
 	if !ok {
 		t.Fatalf("expected reservation view")
 	}

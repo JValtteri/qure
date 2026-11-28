@@ -60,7 +60,7 @@ func TestClientsReservations(t *testing.T) {
 	clients.ByEmail[email] = client
 	clients.ByID["testID"] = client
 	res		:= getTestReservation()
-	err := clients.AddReservation(client.Id, &res)
+	err := clients.AddReservationLocked(client.Id, &res)
 	if err != nil {
 		t.Fatalf("Adding reservation failed: %s\n", err)
 	}
@@ -68,7 +68,7 @@ func TestClientsReservations(t *testing.T) {
 	if len(ress) != 1 {
 		t.Errorf("Expected: %v, Got: %v\n", 1, len(ress))
 	}
-	err = clients.AddReservation("wrong id", &res)
+	err = clients.AddReservationLocked("wrong id", &res)
 	if err == nil {
 		t.Fatalf("Adding reservation with wrong id should have failed: \n")
 	}
@@ -77,27 +77,17 @@ func TestClientsReservations(t *testing.T) {
 func TestClientsSessions(t *testing.T) {
 	clients := getTestClients()
 	client := CreateClient(crypt.ID("testID"), utils.EpochNow(), email, crypt.Key(password), role)
-	key, err := client.AddSession(role, email, false, crypt.Hash("123"), &clients)
-	if err != nil {
-		t.Fatalf("Adding session failed: %s\n", err)
-	}
-	client2, ok := clients.GetClientBySession(key)
+	key := crypt.Key("session-key")
+	client.Sessions[key] = Session{Key: key}
+	clients.BySession[key] = client
+
+	client2, ok := clients.BySession[key]
 	if !ok {
 		t.Fatalf("Client not found \n")
 	}
 	if client2.Id != client.Id {
 		t.Fatalf("Client doesn't match \n")
 	}
-}
-
-func TestExerciseLocks(t *testing.T) {
-	clients := getTestClients()
-	clients.Lock()
-	// Protected from R/W
-	clients.Unlock()
-	clients.RLock()
-	// Protected from W
-	clients.RUnlock()
 }
 
 func getTestClient() Client {

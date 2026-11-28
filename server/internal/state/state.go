@@ -25,7 +25,10 @@ func Initialize() {
 	Load(c.GetConfig().DB_FILE_NAME)		// Resumes previously saved state
 }
 
+// ResetClients is a startup/test operation, not a request path.
 func ResetClients() {
+	unlock := lockClientsWrite()
+	defer unlock()
 	clients = model.Clients{
 		ByID:		make(map[crypt.ID]*model.Client),
 		BySession:	make(map[crypt.Key]*model.Client),
@@ -33,6 +36,19 @@ func ResetClients() {
 	}
 }
 
+// ResetEvents is a startup/test operation, not a request path.
 func ResetEvents() {
+	eventsMu.Lock()
+	defer eventsMu.Unlock()
 	events = make(map[crypt.ID]model.Event)
+}
+
+// ResetReservations is a startup/test operation, not a request path.
+func ResetReservations() {
+	reservationsMu.Lock()
+	defer reservationsMu.Unlock()
+	reservations = model.Reservations{
+		ByID:		make(map[crypt.ID]model.Reservation),
+		ByEmail:	make(map[string]*model.Reservation),
+	}
 }

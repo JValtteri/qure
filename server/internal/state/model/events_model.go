@@ -2,13 +2,10 @@ package model
 
 import (
 	"slices"
-	"sync"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/utils"
 )
-
-var Eventslock sync.RWMutex = sync.RWMutex{}
 
 type Event struct {
 	ID					crypt.ID

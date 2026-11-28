@@ -141,11 +141,11 @@ func TestCullExpired(t *testing.T) {
     if err != nil {
         t.Fatalf("Expected: %v, Got: %v\n", nil, err)
     }
-	clients.Lock()
+	clientsMu.Lock()
 	expiredSession := client.Sessions[key]
 	expiredSession.ExpiresDt = utils.EpochNow() - 1
 	client.Sessions[key] = expiredSession
-	clients.Unlock()
+	clientsMu.Unlock()
     expectSessions := 3
 	if len(client.Sessions) != expectSessions {
 		t.Errorf("Expected: %v, Got: %v\n", expectSessions, len(client.Sessions))
@@ -157,7 +157,7 @@ func TestCullExpired(t *testing.T) {
     if err != nil {
         t.Errorf("Expected: '%v', Got: '%v'\n", nil, err)
     }
-	_, found := clients.GetClientBySession(key)
+	_, found := GetClientBySession(key)
     expect := false
     if found != expect {
         t.Errorf("Expected: %v, Got: %v\n", expect, found)
@@ -180,8 +180,8 @@ func addPersistantSession(fingerprint crypt.Hash, client *model.Client) {
 		ExpiresDt:  now + utils.Epoch(1000),
 		Fingerprint:         fingerprint,
 	}
-	clients.Lock()
-	defer clients.Unlock()
+	clientsMu.Lock()
+	defer clientsMu.Unlock()
 	client.Sessions[sessionKey] = session
 	clients.BySession[sessionKey] = client
 }

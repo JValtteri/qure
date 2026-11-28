@@ -20,18 +20,6 @@ type Reservation struct {
 	Error		string
 }
 
-// Register is the legacy locked entry point for direct model callers.
-// Request handlers use state, which holds the locks itself and calls RegisterLocked.
-func (r *Reservation) Register(reservations *Reservations, clients *Clients) error {
-	Eventslock.Lock()
-	defer Eventslock.Unlock()
-	reservations.Lock()
-	defer reservations.Unlock()
-	clientsLock.Lock()
-	defer clientsLock.Unlock()
-	return r.RegisterLocked(reservations, clients)
-}
-
 // RegisterLocked propagates a reservation or returns an error for not enough
 // room. It implements partial reservations. The caller must hold the event,
 // reservation and client locks in that order; this method takes no locks.
@@ -45,17 +33,6 @@ func (r *Reservation) RegisterLocked(reservations *Reservations, clients *Client
 	r.updateTimeslotReservationsAndQueueLocked(reserve, queue, &timeslot, reservations, clients)
 	r.Confirmed = reserve
 	return reservations.UpdateLocked(*r, clients)
-}
-
-// Amend is the legacy locked entry point for direct model callers.
-func (r *Reservation) Amend(reservations *Reservations, clients *Clients) error {
-	Eventslock.Lock()
-	defer Eventslock.Unlock()
-	reservations.Lock()
-	defer reservations.Unlock()
-	clientsLock.Lock()
-	defer clientsLock.Unlock()
-	return r.AmendLocked(reservations, clients)
 }
 
 // AmendLocked changes an existing reservation. It takes no locks; see RegisterLocked.
@@ -76,17 +53,6 @@ func (r *Reservation) AmendLocked(reservations *Reservations, clients *Clients) 
 	r.updateTimeslotReservationsAndQueueLocked(reserve, queue, &timeslot, reservations, clients)
 	r.Confirmed = oldReservation.Confirmed + reserve
 	return reservations.UpdateLocked(*r, clients)
-}
-
-// Cancel is the legacy locked entry point for direct model callers.
-func (r *Reservation) Cancel(reservations *Reservations, clients *Clients) error {
-	Eventslock.Lock()
-	defer Eventslock.Unlock()
-	reservations.Lock()
-	defer reservations.Unlock()
-	clientsLock.Lock()
-	defer clientsLock.Unlock()
-	return r.CancelLocked(reservations, clients)
 }
 
 // CancelLocked removes a reservation and advances the queue. It takes no locks;

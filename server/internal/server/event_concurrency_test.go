@@ -204,7 +204,7 @@ func TestConcurrentEventAdminRequests(t *testing.T) {
 					}
 				case 1:
 					id := eventIDs[i%len(eventIDs)]
-					event, err := state.GetEventCopy(id, true)
+					event, err := state.GetEvent(id, true)
 					if err != nil {
 						continue // removed by another worker
 					}

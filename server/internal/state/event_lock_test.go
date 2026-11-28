@@ -34,9 +34,9 @@ func TestConcurrentEventCRUDWithCopies(t *testing.T) {
 				return
 			}
 			for i := 0; i < iterations; i++ {
-				copy, err := GetEventCopy(id, true)
+				copy, err := GetEvent(id, true)
 				if err != nil {
-					errs <- fmt.Errorf("GetEventCopy: %v", err)
+					errs <- fmt.Errorf("GetEvent: %v", err)
 					return
 				}
 				copy.Name = fmt.Sprintf("name-%d-%d", worker, i)
@@ -44,7 +44,7 @@ func TestConcurrentEventCRUDWithCopies(t *testing.T) {
 					errs <- fmt.Errorf("EditEvent: %v", err)
 					return
 				}
-				listed := GetEventsCopy(true)
+				listed := GetEvents(true)
 				for _, listedEvent := range listed {
 					_ = listedEvent.Clone()
 				}
@@ -62,7 +62,7 @@ func TestConcurrentEventCRUDWithCopies(t *testing.T) {
 	for len(errs) > 0 {
 		t.Error(<-errs)
 	}
-	if remaining := GetEventsCopy(true); len(remaining) != 0 {
+	if remaining := GetEvents(true); len(remaining) != 0 {
 		t.Fatalf("expected no events after removal, got %d", len(remaining))
 	}
 }
@@ -79,9 +79,9 @@ func TestEventEditAndReservationAmendKeepConsistentTimeslots(t *testing.T) {
 		defer wg.Done()
 		<-start
 		for i := 0; i < 40; i++ {
-			event, err := GetEventCopy(eventID, true)
+			event, err := GetEvent(eventID, true)
 			if err != nil {
-				errs <- fmt.Errorf("GetEventCopy: %v", err)
+				errs <- fmt.Errorf("GetEvent: %v", err)
 				return
 			}
 			event.Name = fmt.Sprintf("edited-%d", i)
@@ -97,9 +97,9 @@ func TestEventEditAndReservationAmendKeepConsistentTimeslots(t *testing.T) {
 		defer wg.Done()
 		<-start
 		for i := 0; i < 40; i++ {
-			event, err := GetEventCopy(eventID, true)
+			event, err := GetEvent(eventID, true)
 			if err != nil {
-				errs <- fmt.Errorf("GetEventCopy: %v", err)
+				errs <- fmt.Errorf("GetEvent: %v", err)
 				return
 			}
 			slot, found := event.Timeslots[1100]
@@ -125,9 +125,9 @@ func TestEventEditAndReservationAmendKeepConsistentTimeslots(t *testing.T) {
 	if amended.Error != "" {
 		t.Fatalf("amend reservation: %s", amended.Error)
 	}
-	stored, err := GetEventCopy(eventID, true)
+	stored, err := GetEvent(eventID, true)
 	if err != nil {
-		t.Fatalf("GetEventCopy: %v", err)
+		t.Fatalf("GetEvent: %v", err)
 	}
 	slot := stored.Timeslots[1100]
 	if slot.Size != 4 || slot.Reserved != len(slot.Reservations) {

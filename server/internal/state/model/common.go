@@ -28,13 +28,6 @@ func CreateUniqueHumanReadableID[ C *Client | Reservation ](length int, structur
     return key, err
 }
 
-func Unique[ K crypt.Key | crypt.ID | string , C *Client | Reservation ](key K, structure map[K]C) bool {
-	clientsLock.RLock()
-	defer clientsLock.RUnlock()
-	_, notUnique := structure[key]
-	return !notUnique
-}
-
 func createUnique[ K crypt.Key | crypt.ID | string ](length int, structure map[K]*Client) (K, error) {
     var newId K = ""
     var err error
@@ -43,7 +36,7 @@ func createUnique[ K crypt.Key | crypt.ID | string ](length int, structure map[K
     var keytype = K("")
     for i < maxTries {
         newId, err = crypt.CreateKey(&keytype, length)
-		if Unique(K(newId), structure) {
+		if _, exists := structure[K(newId)]; !exists {
             return K(newId), err
         }
         i++
@@ -60,7 +53,7 @@ func createUniqueHumanReadable[
     var keytype = K("")
     for i < maxTries {
         newId, err = crypt.CreateHumanReadableKey(&keytype, length)
-		if Unique(K(newId), structure) {
+		if _, exists := structure[K(newId)]; !exists {
             return K(newId), err
         }
         i++

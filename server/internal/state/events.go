@@ -9,7 +9,7 @@ import (
 	"github.com/JValtteri/qure/server/internal/utils"
 )
 
-// getEventLocked requires eventsMu and model.Eventslock to be held by state.
+// getEventLocked requires eventsMu to be held by state.
 func getEventLocked(id crypt.ID, isAdmin bool) (model.Event, bool) {
 	event, ok := events[id]
 	if !ok {
@@ -21,7 +21,7 @@ func getEventLocked(id crypt.ID, isAdmin bool) (model.Event, bool) {
 	return event, true
 }
 
-// getEventsLocked requires eventsMu and model.Eventslock to be held by state.
+// getEventsLocked requires eventsMu to be held by state.
 func getEventsLocked(isAdmin bool) []model.Event {
 	var outEvents []model.Event
 	for _, obj := range events {
@@ -35,8 +35,6 @@ func getEventsLocked(isAdmin bool) []model.Event {
 func CreateEvent(eventObj model.Event) (crypt.ID, error) {
 	eventsMu.Lock()
 	defer eventsMu.Unlock()
-	model.Eventslock.Lock()
-	defer model.Eventslock.Unlock()
 
 	id := setId(&eventObj)
 	if _, duplicate := events[id]; duplicate {
@@ -49,8 +47,6 @@ func CreateEvent(eventObj model.Event) (crypt.ID, error) {
 func EditEvent(updatedEvent model.Event) (crypt.ID, error) {
 	eventsMu.Lock()
 	defer eventsMu.Unlock()
-	model.Eventslock.Lock()
-	defer model.Eventslock.Unlock()
 
 	if _, ok := events[updatedEvent.ID]; !ok {
 		return updatedEvent.ID, fmt.Errorf("event doesn't exist")
@@ -59,33 +55,10 @@ func EditEvent(updatedEvent model.Event) (crypt.ID, error) {
 	return updatedEvent.ID, nil
 }
 
+// GetEvent returns a deep copy of the event under the state-owned event lock.
 func GetEvent(id crypt.ID, isAdmin bool) (model.Event, error) {
 	eventsMu.RLock()
 	defer eventsMu.RUnlock()
-	model.Eventslock.RLock()
-	defer model.Eventslock.RUnlock()
-
-	event, ok := getEventLocked(id, isAdmin)
-	if !ok {
-		return model.Event{}, fmt.Errorf("event not found: %v", id)
-	}
-	return event, nil
-}
-
-func GetEvents(isAdmin bool) []model.Event {
-	eventsMu.RLock()
-	defer eventsMu.RUnlock()
-	model.Eventslock.RLock()
-	defer model.Eventslock.RUnlock()
-	return getEventsLocked(isAdmin)
-}
-
-// GetEventCopy returns a deep copy of the event under the state-owned event lock.
-func GetEventCopy(id crypt.ID, isAdmin bool) (model.Event, error) {
-	eventsMu.RLock()
-	defer eventsMu.RUnlock()
-	model.Eventslock.RLock()
-	defer model.Eventslock.RUnlock()
 
 	event, ok := getEventLocked(id, isAdmin)
 	if !ok {
@@ -98,12 +71,10 @@ func GetEventCopy(id crypt.ID, isAdmin bool) (model.Event, error) {
 	return *cloned, nil
 }
 
-// GetEventsCopy returns deep copies of events under the state-owned event lock.
-func GetEventsCopy(isAdmin bool) []model.Event {
+// GetEvents returns deep copies of events under the state-owned event lock.
+func GetEvents(isAdmin bool) []model.Event {
 	eventsMu.RLock()
 	defer eventsMu.RUnlock()
-	model.Eventslock.RLock()
-	defer model.Eventslock.RUnlock()
 
 	out := getEventsLocked(isAdmin)
 	copies := make([]model.Event, 0, len(out))
@@ -116,7 +87,7 @@ func GetEventsCopy(isAdmin bool) []model.Event {
 	return copies
 }
 
-// getEventReservationIDsLocked requires eventsMu and model.Eventslock to be held.
+// getEventReservationIDsLocked requires eventsMu to be held.
 func getEventReservationIDsLocked(id crypt.ID) ([]crypt.ID, error) {
 	event, ok := getEventLocked(id, true)
 	if !ok {
@@ -125,48 +96,14 @@ func getEventReservationIDsLocked(id crypt.ID) ([]crypt.ID, error) {
 	return event.GetReservations(), nil
 }
 
-// This is an ADMIN function. Middleware must implement authentication before calling this.
-// Both locks are held for the whole read so the event and its reservations are one snapshot.
-func GetEventReservations(id crypt.ID) ([]model.Reservation, error) {
+// GetEventReservations is an ADMIN operation. Middleware must authenticate
+// before calling it. Event and reservation reads share one lock snapshot, and
+// callers receive small views rather than live reservations or events.
+func GetEventReservations(id crypt.ID) ([]model.ReservationView, error) {
 	eventsMu.RLock()
 	defer eventsMu.RUnlock()
-	model.Eventslock.RLock()
-	defer model.Eventslock.RUnlock()
 	reservationsMu.RLock()
 	defer reservationsMu.RUnlock()
-	reservations.RLock()
-	defer reservations.RUnlock()
-
-	reservationIDs, err := getEventReservationIDsLocked(id)
-	if err != nil {
-		return nil, err
-	}
-	var selectedReservations []model.Reservation
-	for _, reservationID := range reservationIDs {
-		res, found := getReservationByIDLocked(reservationID)
-		if !found {
-			continue
-		}
-		reply := res
-		if res.Event != nil {
-			reply.Event = res.Event.Clone()
-		}
-		selectedReservations = append(selectedReservations, reply)
-	}
-	return selectedReservations, nil
-}
-
-// GetEventReservationsCopy returns small reservation views from one locked
-// event/reservation snapshot. Timeslot maps are not copied for these replies.
-func GetEventReservationsCopy(id crypt.ID) ([]model.ReservationView, error) {
-	eventsMu.RLock()
-	defer eventsMu.RUnlock()
-	model.Eventslock.RLock()
-	defer model.Eventslock.RUnlock()
-	reservationsMu.RLock()
-	defer reservationsMu.RUnlock()
-	reservations.RLock()
-	defer reservations.RUnlock()
 
 	reservationIDs, err := getEventReservationIDsLocked(id)
 	if err != nil {
@@ -184,8 +121,6 @@ func GetEventReservationsCopy(id crypt.ID) ([]model.ReservationView, error) {
 func RemoveEvent(id crypt.ID) bool {
 	eventsMu.Lock()
 	defer eventsMu.Unlock()
-	model.Eventslock.Lock()
-	defer model.Eventslock.Unlock()
 
 	if _, ok := events[id]; !ok {
 		return false
@@ -196,7 +131,7 @@ func RemoveEvent(id crypt.ID) bool {
 }
 
 func ListEvents() {
-	e := GetEventsCopy(false)
+	e := GetEvents(false)
 	log.Println("Events: ", len(e))
 	for _, obj := range e {
 		log.Println("->   ", obj.Name, obj.ID)

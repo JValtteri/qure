@@ -22,7 +22,7 @@ func TestValidateBadReservation(t *testing.T) {
 	timeslot := utils.Epoch(0)
 	size := 1
 	res, _ := newReservationObject(nil, crypt.ID("bad"), timeslot, size)
-	err := res.Register(&reservations, &clients)
+	err := res.RegisterLocked(&reservations, &clients)
 	t.Logf("%v\n", err)
 	if err == nil {
 		t.Errorf("Expected: %v, Got: %v\n", "error", err)

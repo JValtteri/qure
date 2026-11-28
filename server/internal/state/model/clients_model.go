@@ -2,6 +2,7 @@ package model
 
 import (
 	"fmt"
+
 	"github.com/JValtteri/qure/server/internal/utils"
 	"github.com/JValtteri/qure/server/internal/crypt"
 )
@@ -9,13 +10,7 @@ import (
 type Clients struct {
 	ByID		map[crypt.ID]*Client		// by client ID
 	BySession	map[crypt.Key]*Client		// by session key
-	ByEmail		map[string]*Client			// by session key
-}
-
-func (c *Clients) AddReservation(id crypt.ID, reservation *Reservation) error {
-	clientsLock.Lock()
-	defer clientsLock.Unlock()
-	return c.AddReservationLocked(id, reservation)
+	ByEmail		map[string]*Client			// by email
 }
 
 // AddReservationLocked appends a reservation to a client. The caller must
@@ -23,17 +18,10 @@ func (c *Clients) AddReservation(id crypt.ID, reservation *Reservation) error {
 func (c *Clients) AddReservationLocked(id crypt.ID, reservation *Reservation) error {
 	client, ok := c.ByID[id]
 	if !ok {
-		err := fmt.Errorf("no client found with ID <%v>", id)
-		return err
+		return fmt.Errorf("no client found with ID <%v>", id)
 	}
-	client.AddReservation(reservation)
+	client.Reservations = append(client.Reservations, reservation)
 	return nil
-}
-
-func (c *Clients) RemoveReservation(id crypt.ID, reservation *Reservation) error {
-	clientsLock.Lock()
-	defer clientsLock.Unlock()
-	return c.RemoveReservationLocked(id, reservation)
 }
 
 // RemoveReservationLocked drops a reservation from a client. The caller must
@@ -41,35 +29,17 @@ func (c *Clients) RemoveReservation(id crypt.ID, reservation *Reservation) error
 func (c *Clients) RemoveReservationLocked(id crypt.ID, reservation *Reservation) error {
 	client, ok := c.ByID[id]
 	if !ok {
-		err := fmt.Errorf("no client found with ID <%v>", id)
-		return err
+		return fmt.Errorf("no client found with ID <%v>", id)
 	}
-	client.RemoveReservation(reservation)
+	filtered := make([]*Reservation, 0, len(client.Reservations))
+	for _, value := range client.Reservations {
+		if value != nil && reservation != nil && value.Id == reservation.Id {
+			continue
+		}
+		filtered = append(filtered, value)
+	}
+	client.Reservations = filtered
 	return nil
-}
-
-func (c *Clients) GetClientBySession(sessionKey crypt.Key) (*Client, bool) {
-	clientsLock.RLock()
-	defer clientsLock.RUnlock()
-	client, found := c.BySession[sessionKey]
-	return client, found
-}
-
-
-func (c *Clients) RLock() {
-	clientsLock.RLock()
-}
-
-func (c *Clients) RUnlock() {
-	clientsLock.RUnlock()
-}
-
-func (c *Clients) Lock() {
-	clientsLock.Lock()
-}
-
-func (c *Clients) Unlock() {
-	clientsLock.Unlock()
 }
 
 

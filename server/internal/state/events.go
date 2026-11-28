@@ -9,6 +9,27 @@ import (
 )
 
 
+func getEventLocked(id crypt.ID, isAdmin bool) (model.Event, bool) {
+	event, ok := events[id]
+	if !ok {
+		return model.Event{}, false
+	}
+	if event.Draft && !isAdmin {
+		return model.Event{}, false
+	}
+	return event, true
+}
+
+func getEventsLocked(isAdmin bool) []model.Event {
+	var outEvents []model.Event
+	for _, obj := range events {
+		if !obj.Draft || isAdmin {
+			outEvents = append(outEvents, obj)
+		}
+	}
+	return outEvents
+}
+
 func CreateEvent(eventObj model.Event) (crypt.ID, error) {
 	id := setId(&eventObj)
 	model.Eventslock.Lock()
@@ -55,6 +76,40 @@ func GetEvents(isAdmin bool) []model.Event {
         }
     }
     return outEvents
+}
+
+// GetEventCopy returns a deep copy of the event under the state-owned event lock.
+func GetEventCopy(id crypt.ID, isAdmin bool) (model.Event, error) {
+	eventsMu.RLock()
+	defer eventsMu.RUnlock()
+	model.Eventslock.RLock()
+	defer model.Eventslock.RUnlock()
+	event, ok := getEventLocked(id, isAdmin)
+	if !ok {
+		return model.Event{}, fmt.Errorf("event not found: %v", id)
+	}
+	cloned := event.Clone()
+	if cloned == nil {
+		return model.Event{}, fmt.Errorf("event not found: %v", id)
+	}
+	return *cloned, nil
+}
+
+// GetEventsCopy returns deep copies of events under the state-owned event lock.
+func GetEventsCopy(isAdmin bool) []model.Event {
+	eventsMu.RLock()
+	defer eventsMu.RUnlock()
+	model.Eventslock.RLock()
+	defer model.Eventslock.RUnlock()
+	out := getEventsLocked(isAdmin)
+	copies := make([]model.Event, 0, len(out))
+	for i := range out {
+		cloned := out[i].Clone()
+		if cloned != nil {
+			copies = append(copies, *cloned)
+		}
+	}
+	return copies
 }
 
 // This is an ADMIN function. Middleware must implement authentication before calling this

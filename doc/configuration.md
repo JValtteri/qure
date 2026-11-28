@@ -26,7 +26,7 @@ Technically the minimum valid config is`{}`.
 ```json
 {
     "ORIGIN_URL": "localhost",
-    "SERVER_PORT": "8000",
+    "SERVER_PORT": "5522",
     "ENABLE_TLS": false,
     "CERT_FILE": "cert.pem",
     "PRIVATE_KEY_FILE": "privkey.pem"
@@ -38,7 +38,7 @@ If a value is not present in config.json the server uses default value. Default 
 | Key | default | description |
 | :--: | :--: | -- |
 | `ORIGIN_URL` | `"localhost"` |  |
-| `SERVER_PORT` | `"8080"` | port the server is listening on |
+| `SERVER_PORT` | `"5522"` | port the server is listening on |
 | `ENABLE_TLS` | `"false"` | Should the server use HTTPS |
 | `CERT_FILE` | `"cert.pem"` | Certificate file for use with HTTPS (optional) |
 | `PRIVATE_KEY_FILE` | `"privkey.pem"` | Private key file for use with HTTPS (optional) |

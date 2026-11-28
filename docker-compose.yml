@@ -3,7 +3,7 @@ services:
     image: ghcr.io/jvaltteri/qure:latest
     container_name: qure
     ports:
-      - "8080:8080"
+      - "8080:5522"
     volumes:
       - ./config.json:/app/server/config.json:ro
       - ./db/:/app/server/db/

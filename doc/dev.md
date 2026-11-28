@@ -24,7 +24,13 @@
 
 ## Setting up dev enviroment
 
-READMEs of [frontend](./client) and [backend](./server) have specific instructions for how to setup each dev envirnoment. The frontend dev server and backend server are preconfigured to communicate with eachother, to allow testing of the API calls between them.
+**READMEs of [frontend](../client) and [backend](../server) have specific instructions for how to setup each dev envirnoment.**
+
+This project uses Vite for frontend development. It handles building and updating the Dev build, as well as building the release version.
+
+The frontend dev server and backend server are preconfigured to communicate with each other, to allow testing of the API calls between them. No further configuration is required.
+
+**To run the test server, follow the instructions below.**
 
 1. In client/ folder run:
     1. `npm install`
@@ -32,11 +38,15 @@ READMEs of [frontend](./client) and [backend](./server) have specific instructio
 1. In server/ folder run:
     1. `go run .`
 
-Access the app at `http://localhost:5173/`
+Access the app at [`http://localhost:5173/`](http://localhost:5173/)
 
 **See also detailed documentation:**
-- [Frontend Documentation](../client/README.md)
-- [Backend Documentation](../server/README.md)
+- [**Frontend Documentation**](../client/README.md)
+- [**Backend Documentation**](../server/README.md)
+
+## Configuring the server
+
+[**Configuration manual**](./configuration.md)
 
 ## Security
 
@@ -44,9 +54,9 @@ See [Security Document](./security.md)
 
 ## Data Persistance
 
-As of writing, presistance is hanled by `internal/saveload`. Saveload uses flat GOB-files. Implementation is used by used by `internal/state/persistance_api.go`. It should be easy to swap the implementation to a more serious databace, if need be.
+As of writing, persistence is handled by `internal/saveload`. Saveload uses flat GOB-files. Implementation is used by used by `internal/state/persistance_api.go`. It should be easy to swap the implementation to a more serious databace, if need be.
 
-Currently the entire state is held in memory and is only saved in file for precistance before shutdowns.
+Currently the entire state is held in memory and is only saved in file for persistence before shutdowns.
 
 ## Architecture
 

@@ -14,6 +14,7 @@
     - [Without networking](#without-networking)
     - [With networking](#with-networking)
 - [Building the frontend](#building-the-frontend)
+- [Checking for security issues and updates](#checking-for-security-issues-and-updates)
 
 #### See also:
 
@@ -62,17 +63,31 @@ npm run lint
 ```
 npm run dev
 ```
+
 #### With networking
 ```
 npm run host
 ```
-
-Access server at `http://localhost:5173/`
+Access server at [`http://localhost:5173/`](http://localhost:5173/)
 
 The dev server has been configured in `vite.config.ts` to proxy any API calls to the real backend server. To run the backend server, follow the instructions in [server/README.md](../server)
 
 ## Building the frontend
-
+This builds a production ready frontend. For various reasons - not least for **safety** - it's recommended to do production deployments of the system via Docker. A script for doing it is provided [**here**](../README.md#run-setup).
 ```
 npm run build
+```
+
+## Checking for security issues and updates
+
+This repo has **Dependabot** enabled, which should handle security critical package updates, but if the repo is unattended for an extended period of time, Dependabot will stop offering updates, requiring manual catch-up.
+
+#### To check dependencies with security issues:
+```
+npm audit
+```
+
+#### To check for outdated dependencies:
+```
+npm outdated
 ```

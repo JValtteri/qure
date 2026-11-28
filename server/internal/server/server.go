@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log"
 	"time"
-	"sync"
 	"syscall"
 	"context"
 	"net/http"
@@ -17,8 +16,6 @@ import (
 )
 
 
-var wg sync.WaitGroup
-
 func Server() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT, syscall.SIGQUIT)
 	defer stop()
@@ -29,12 +26,11 @@ func Server() {
 
 	mux := http.NewServeMux()	// Init server mux
 	setupHandlers(mux)
-	state.InitWaitGroup(&wg)	// Adds state.presistance_api to WaitGroup
 	go start(newServer(mux, c.GetConfig().SERVER_PORT))
 
 	<-ctx.Done()				// Wait for Ctrl+C or other stop signal
 	state.Save(c.GetConfig().DB_FILE_NAME)
-	wg.Wait()					// Ensures registered processes are complete before exiting
+	state.WaitForSave()			// A save already running must finish before exit
 }
 
 // loadConfigAndInitHash is the single startup path for settings. Hash

@@ -1,6 +1,8 @@
 package state
 
 import (
+	"bytes"
+	"io"
 	"log"
 	"sync"
 
@@ -9,64 +11,56 @@ import (
 	"github.com/JValtteri/qure/server/internal/state/model"
 )
 
+type gobEncoder func(
+	io.Writer,
+	map[crypt.ID]*model.Client,
+	map[crypt.ID]model.Event,
+	map[crypt.ID]model.Reservation,
+) error
 
-var wg *sync.WaitGroup
-var isSetUp = false
+type gobFileWriter func(string, []byte) error
 
-type SaveStatus struct {
-	mu			sync.RWMutex
-	inProgress	bool
-}
+// The storage seam is replaceable here: state callers only ever call Save.
+var (
+	encodeGob    gobEncoder    = saveload.EncodeGob
+	writeGobFile gobFileWriter = saveload.WriteGobFile
+)
 
-func (s *SaveStatus) Lock() {
-	s.mu.Lock()
-}
+// saveMu is held for a whole save. TryLock makes a second concurrent save a
+// no-op; WaitForSave can lock it to wait for an in-progress save at shutdown.
+var saveMu sync.Mutex
 
-func (s *SaveStatus) Unlock() {
-	s.mu.Unlock()
-}
-
-var saveStatus = SaveStatus{}
-
-
-func InitWaitGroup(group *sync.WaitGroup) {
-	isSetUp = true
-	wg = group
-}
-
-// Save() is thread safe and can be called multiple times
-// Only one instance will run
+// Save writes one consistent snapshot to filename. A save that is already
+// running makes this call return at once without touching the GOB file.
 func Save(filename string) {
-	if !isSetUp {
-		log.Fatal("Precistance is not initialized. Run AddToWaitGroup() before running Save()")
-	}
-	wg.Add(1)
-	defer wg.Done()
-	saveInProgress := reserveFile()
-	if saveInProgress {
+	if !saveMu.TryLock() {
 		return
 	}
-	defer freeFile()
-	// saveload expects the caller to hold the locks; no other package owns them.
+	defer saveMu.Unlock()
+
+	var buffer bytes.Buffer
+	if err := encodeSnapshot(&buffer); err != nil {
+		log.Printf("save: encoding snapshot: %v", err)
+		return
+	}
+	if err := writeGobFile(filename, buffer.Bytes()); err != nil {
+		log.Printf("save: writing GOB file: %v", err)
+	}
+}
+
+// encodeSnapshot holds every state lock while the encoder reads live state.
+// Once the locks are released the caller only has the buffer, never live data.
+func encodeSnapshot(buffer *bytes.Buffer) error {
 	unlock := lockAllStateRead()
 	defer unlock()
-	saveload.SaveGob(filename, &clients, &events, &reservations)
+	return encodeGob(buffer, clients.ByID, events, reservations.ByID)
 }
 
-func reserveFile() bool {
-	saveStatus.Lock()
-	defer saveStatus.Unlock()
-	if saveStatus.inProgress {
-		return true
-	}
-	saveStatus.inProgress = true
-	return false
-}
-
-func freeFile() {
-	saveStatus.Lock()
-	defer saveStatus.Unlock()
-	saveStatus.inProgress = false
+// WaitForSave blocks until any in-progress save has finished. It replaces the
+// WaitGroup handshake at shutdown, which could race with Save's Add call.
+func WaitForSave() {
+	saveMu.Lock()
+	saveMu.Unlock()
 }
 
 func Load(filename string) {

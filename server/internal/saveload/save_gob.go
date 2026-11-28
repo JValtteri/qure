@@ -1,14 +1,14 @@
 package saveload
 
 import (
-	"os"
-	"maps"
 	"encoding/gob"
+	"io"
+	"os"
+	"path/filepath"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/state/model"
 )
-
 
 type PersistedStore struct {
 	Clients			map[crypt.ID]*model.Client			// clients.byID
@@ -16,27 +16,48 @@ type PersistedStore struct {
 	Reservations	map[crypt.ID]model.Reservation		// reservations.byID
 }
 
-// SaveGob is not thread-safe by itself. The state package holds every
-// collection lock for the duration of the call.
-func SaveGob(
-	filename string,
-	clients *model.Clients,
-	events *map[crypt.ID]model.Event,
-	reservations *model.Reservations,
+// EncodeGob writes one snapshot into w. It is not thread-safe and takes no
+// locks: the state package must hold every collection lock for the duration of
+// this call so the maps and the values they point to cannot change mid-encode.
+func EncodeGob(
+	w io.Writer,
+	clients map[crypt.ID]*model.Client,
+	events map[crypt.ID]model.Event,
+	reservations map[crypt.ID]model.Reservation,
 ) error {
-	store := emptyStore()
-	maps.Copy(store.Clients, clients.ByID)
-	maps.Copy(store.Events, *events)
-	maps.Copy(store.Reservations, reservations.ByID)
+	store := PersistedStore{
+		Clients:		clients,
+		Events:			events,
+		Reservations:	reservations,
+	}
+	return gob.NewEncoder(w).Encode(store)
+}
 
-	file, err := os.Create(filename)
+// WriteGobFile installs a complete GOB snapshot at filename through a temp
+// file in the same directory and an atomic rename. A failed write or rename
+// removes the temp file and leaves any previous DB file untouched.
+func WriteGobFile(filename string, data []byte) error {
+	tempFile, err := os.CreateTemp(filepath.Dir(filename), "."+filepath.Base(filename)+".tmp-")
 	if err != nil {
 		return err
 	}
-	defer file.Close()
-
-	enc := gob.NewEncoder(file)
-	if err := enc.Encode(store); err != nil {
+	tempName := tempFile.Name()
+	if _, err := tempFile.Write(data); err != nil {
+		tempFile.Close()
+		os.Remove(tempName)
+		return err
+	}
+	if err := tempFile.Sync(); err != nil {
+		tempFile.Close()
+		os.Remove(tempName)
+		return err
+	}
+	if err := tempFile.Close(); err != nil {
+		os.Remove(tempName)
+		return err
+	}
+	if err := os.Rename(tempName, filename); err != nil {
+		os.Remove(tempName)
 		return err
 	}
 	return nil
@@ -53,14 +74,6 @@ func LoadGob(filename string) (PersistedStore, error) {
 		return store, err
 	}
 	return store, nil
-}
-
-func emptyStore() *PersistedStore {
-	return &PersistedStore {
-		Clients:		make(map[crypt.ID]*model.Client),
-		Events:			make(map[crypt.ID]model.Event),
-		Reservations:	make(map[crypt.ID]model.Reservation),
-	}
 }
 
 func init() {

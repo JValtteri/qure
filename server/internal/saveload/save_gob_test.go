@@ -1,8 +1,10 @@
 package saveload
 
 import (
+	"bytes"
 	"log"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
@@ -39,10 +41,50 @@ var resid	= crypt.ID("222")
 
 
 func TestFailLoad(t *testing.T) {
-	os.Remove(testFileName)
-	_, err := LoadGob(testFileName)
+	_, err := LoadGob(filepath.Join(t.TempDir(), testFileName))
 	if err == nil {
 		t.Fatal("Loading GOB should fail when GOB file doesn't exist")
+	}
+}
+
+func TestWriteGobFileLeavesNoPartialFileOnFailure(t *testing.T) {
+	dir := t.TempDir()
+	missingDir := filepath.Join(dir, "missing")
+	filename := filepath.Join(missingDir, testFileName)
+
+	if err := WriteGobFile(filename, []byte("snapshot")); err == nil {
+		t.Fatal("expected WriteGobFile to fail when target directory is missing")
+	}
+	if _, err := os.Stat(filename); !os.IsNotExist(err) {
+		t.Fatalf("partial GOB file left at target: %v", err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("temporary files left behind: %v", entries)
+	}
+}
+
+func TestWriteGobFileLeavesNoTempOnRenameFailure(t *testing.T) {
+	dir := t.TempDir()
+	// A directory at the target path makes the rename fail after the temp
+	// file has been written, without letting it replace the previous DB file.
+	filename := filepath.Join(dir, testFileName)
+	if err := os.Mkdir(filename, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := WriteGobFile(filename, []byte("snapshot")); err == nil {
+		t.Fatal("expected rename over a directory to fail")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != testFileName || !entries[0].IsDir() {
+		t.Fatalf("temporary files left behind or target changed: %v", entries)
 	}
 }
 
@@ -50,9 +92,13 @@ func TestSaveAndLoad(t *testing.T) {
 
 	// --- Create data and save state --- //
 	clients, events, reservations := initState()
-	err := SaveGob(testFileName, &clients, &events, &reservations)
-	if err != nil {
-		t.Error(err)
+	var buffer bytes.Buffer
+	if err := EncodeGob(&buffer, clients.ByID, events, reservations.ByID); err != nil {
+		t.Fatal(err)
+	}
+	filename := filepath.Join(t.TempDir(), testFileName)
+	if err := WriteGobFile(filename, buffer.Bytes()); err != nil {
+		t.Fatal(err)
 	}
 
 	// --- Make sure state is cleared before loading save --- //
@@ -60,7 +106,7 @@ func TestSaveAndLoad(t *testing.T) {
 	testStateIsClean(t, &clients, &reservations, events)
 
 	// --- Load state from save --- //
-	store, err := LoadGob(testFileName)
+	store, err := LoadGob(filename)
 	clients.ByID 		= store.Clients
 	events		 		= store.Events
 	reservations.ByID 	= store.Reservations
@@ -75,8 +121,6 @@ func TestSaveAndLoad(t *testing.T) {
 	res := testReservationState(t, client1, &reservations)
 	// --- Test Event --- //
 	testEventState(t, res, events)
-	// -- Clean Up --- //
-	os.Remove(testFileName)
 }
 
 func testStateIsClean(t *testing.T, clients *model.Clients, reservations *model.Reservations, events map[crypt.ID]model.Event) {

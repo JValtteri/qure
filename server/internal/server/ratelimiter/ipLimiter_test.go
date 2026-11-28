@@ -1,8 +1,12 @@
 package ratelimiter
 
 import (
-	"time"
+	"fmt"
+	"log"
+	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 
@@ -96,5 +100,78 @@ func TestCreateNewIPLimiterRule(t *testing.T) {
 	bucket = ipLimiter.GetBucket("first")
 	if !bucket.Allow() {
 		t.Fatalf("Expected: '%v', Got: '%v'\n", "ok", "not")
+	}
+}
+
+type capturedLogs struct {
+	mutex   sync.Mutex
+	lines   []string
+	newLine chan string
+}
+
+func (c *capturedLogs) Write(p []byte) (int, error) {
+	line := string(p)
+	c.mutex.Lock()
+	c.lines = append(c.lines, line)
+	c.mutex.Unlock()
+	select {
+	case c.newLine <- line:
+	default:
+	}
+	return len(p), nil
+}
+
+func TestWatchdogReportsConcurrentBlockedHits(t *testing.T) {
+	const (
+		ip              = "203.0.113.7"
+		blockedRequests = 200
+	)
+	var rule = NewLimiter(0, 0)
+	var ipLimiter = IPLimiter{
+		limitRule:		*rule,
+		buckets:		map[IP]*LimitRule{IP(ip): rule},
+		lastResetTime:	time.Now(),
+	}
+	var logs = &capturedLogs{newLine: make(chan string, 8)}
+	var previousOutput = log.Writer()
+	log.SetOutput(logs)
+	t.Cleanup(func() { log.SetOutput(previousOutput) })
+
+	// The watchdog starts before the requests so its read runs without a
+	// happens-before edge from any Allow call.
+	go ipLimiterWatchdog(&ipLimiter, 1.0/600.0, 0) // 100ms reset interval
+
+	var wg sync.WaitGroup
+	for range blockedRequests {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if rule.Allow() {
+				t.Errorf("Expected: '%v', Got: '%v'\n", false, true)
+			}
+		}()
+	}
+	wg.Wait()
+
+	var report string
+	timeout := time.After(3 * time.Second)
+reportLoop:
+	for {
+		select {
+		case line := <-logs.newLine:
+			if strings.Contains(line, ip) {
+				report = line
+				break reportLoop
+			}
+		case <-timeout:
+			logs.mutex.Lock()
+			defer logs.mutex.Unlock()
+			t.Fatalf("Watchdog did not report %s; logs: %q\n", ip, logs.lines)
+		}
+	}
+
+	var want = fmt.Sprintf("RATE LIMITER: %s: %d limiter hits", ip, blockedRequests)
+	if !strings.Contains(report, want) {
+		t.Fatalf("Expected: '%v', Got: '%v'\n", want, report)
 	}
 }

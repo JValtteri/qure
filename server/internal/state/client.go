@@ -2,12 +2,11 @@ package state
 
 import (
 	"fmt"
-	"github.com/JValtteri/qure/server/internal/crypt"
-	"github.com/JValtteri/qure/server/internal/utils"
 	c "github.com/JValtteri/qure/server/internal/config"
+	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/state/model"
+	"github.com/JValtteri/qure/server/internal/utils"
 )
-
 
 func getClientByEmailLocked(email string) (*model.Client, bool) {
 	client, found := clients.ByEmail[email]
@@ -63,12 +62,12 @@ func GetAllClients(isAdmin bool) []model.Client {
 	defer lockClientsRead()()
 	for _, v := range clients.ByEmail {
 		var redactedClient = model.Client{
-			Id: v.Id,
-			CreatedDt: v.CreatedDt,
-			ExpiresDt: v.ExpiresDt,
+			Id:          v.Id,
+			CreatedDt:   v.CreatedDt,
+			ExpiresDt:   v.ExpiresDt,
 			IsTemporary: v.IsTemporary,
-			Email: v.Email,
-			Role: v.Role,
+			Email:       v.Email,
+			Role:        v.Role,
 		}
 		clientList = append(clientList, redactedClient)
 	}
@@ -94,13 +93,9 @@ func NewClientWithSession(
 	fingerprint crypt.Hash,
 ) (crypt.ID, crypt.Key, error) {
 	defer lockClientsWrite()()
-	client, err := newClientLocked(role, email, password, false)
+	client, sessionKey, err := newClientWithSessionLocked(role, email, password, false, fingerprint)
 	if err != nil {
-		return "", "", fmt.Errorf("error creating client: %v", err)
-	}
-	sessionKey, err := addSessionLocked(client, role, email, false, fingerprint)
-	if err != nil {
-		return "", "", fmt.Errorf("error creating key: %v", err)
+		return "", "", err
 	}
 	return client.Id, sessionKey, nil
 }
@@ -126,12 +121,15 @@ func ChangeClientRole(clientID crypt.ID, role string) error {
 }
 
 func RemoveClient(clientID crypt.ID) error {
-	defer lockClientsWrite()()
+	unlock := lockReservationState()
+	defer unlock()
 	client, found := getClientByIDLocked(clientID)
 	if !found {
 		return fmt.Errorf("client not found: %v", clientID)
 	}
-	// TODO: Remove reservations
+	removeReservationsMatchingLocked(func(res model.Reservation) bool {
+		return res.Client == clientID
+	})
 	clearSessionsLocked(client)
 	delete(clients.ByEmail, client.Email)
 	delete(clients.ByID, client.Id)
@@ -149,6 +147,36 @@ func AdminClientExists() bool {
 }
 
 func newClientLocked(role string, email string, password crypt.Key, isTemp bool) (*model.Client, error) {
+	client, err := prepareClientLocked(role, email, password, isTemp)
+	if err != nil {
+		return nil, err
+	}
+	registerClientLocked(client)
+	return client, nil
+}
+
+// newClientWithSessionLocked builds the client and its first session before
+// publishing either index, so a failed session key leaves no registered client.
+func newClientWithSessionLocked(
+	role string,
+	email string,
+	password crypt.Key,
+	isTemp bool,
+	fingerprint crypt.Hash,
+) (*model.Client, crypt.Key, error) {
+	client, err := prepareClientLocked(role, email, password, isTemp)
+	if err != nil {
+		return nil, "", fmt.Errorf("error creating client: %v", err)
+	}
+	sessionKey, err := addSessionLocked(client, fingerprint)
+	if err != nil {
+		return nil, "", fmt.Errorf("error creating key: %v", err)
+	}
+	registerClientLocked(client)
+	return client, sessionKey, nil
+}
+
+func prepareClientLocked(role string, email string, password crypt.Key, isTemp bool) (*model.Client, error) {
 	if _, exists := clients.ByEmail[email]; exists {
 		return nil, fmt.Errorf("error: client email not unique")
 	}
@@ -162,36 +190,39 @@ func newClientLocked(role string, email string, password crypt.Key, isTemp bool)
 	}
 	client := model.CreateClient(id, calculateExpiration(isTemp), email, storedPassword, role)
 	client.IsTemporary = isTemp
-	registerClientLocked(client)
 	return client, nil
 }
 
 func createUniqueClientIDLocked() (crypt.ID, error) {
-	var id crypt.ID
-	for i := 0; i < 5; i++ {
-		candidate, err := crypt.CreateKey(&id, 16)
-		if err != nil {
-			return candidate, err
-		}
-		if _, exists := clients.ByID[candidate]; !exists {
-			return candidate, nil
-		}
-	}
-	return id, fmt.Errorf("failed to generate unique client ID after 5 tries")
+	return uniqueGeneratedValue("client ID",
+		func() (crypt.ID, error) {
+			var id crypt.ID
+			return crypt.CreateKey(&id, 16)
+		},
+		func(id crypt.ID) bool {
+			_, exists := clients.ByID[id]
+			return exists
+		},
+	)
 }
 
+type sessionKeyGenerator func() (crypt.Key, error)
+
+// createSessionKey is the replaceable seam for tests, like encodeGob. It is
+// only called by state operations while the client lock is held.
+var createSessionKey sessionKeyGenerator = createUniqueSessionKeyLocked
+
 func createUniqueSessionKeyLocked() (crypt.Key, error) {
-	var key crypt.Key
-	for i := 0; i < 5; i++ {
-		candidate, err := crypt.CreateKey(&key, c.GetConfig().SESSION_KEY_LENGTH)
-		if err != nil {
-			return candidate, err
-		}
-		if _, exists := clients.BySession[candidate]; !exists {
-			return candidate, nil
-		}
-	}
-	return key, fmt.Errorf("failed to generate unique session key after 5 tries")
+	return uniqueGeneratedValue("session key",
+		func() (crypt.Key, error) {
+			var key crypt.Key
+			return crypt.CreateKey(&key, c.GetConfig().SESSION_KEY_LENGTH)
+		},
+		func(key crypt.Key) bool {
+			_, exists := clients.BySession[key]
+			return exists
+		},
+	)
 }
 
 func registerClientLocked(client *model.Client) {
@@ -199,14 +230,8 @@ func registerClientLocked(client *model.Client) {
 	clients.ByEmail[client.Email] = client
 }
 
-func addSessionLocked(
-	client *model.Client,
-	role string,
-	email string,
-	temp bool,
-	fingerprint crypt.Hash,
-) (crypt.Key, error) {
-	sessionKey, err := createUniqueSessionKeyLocked()
+func addSessionLocked(client *model.Client, fingerprint crypt.Hash) (crypt.Key, error) {
+	sessionKey, err := createSessionKey()
 	if err != nil {
 		return sessionKey, fmt.Errorf("error adding session %v", err)
 	}
@@ -229,10 +254,10 @@ func appendSessionLocked(client *model.Client, sessionKey crypt.Key, fingerprint
 
 func calculateExpiration(temp bool) utils.Epoch {
 	var expire utils.Epoch = 0
-    if temp {
-        expire = utils.EpochNow() + c.GetConfig().TEMP_CLIENT_AGE
-    } else {
-        expire-- // Set expire to maximum
-    }
-    return expire
+	if temp {
+		expire = utils.EpochNow() + c.GetConfig().TEMP_CLIENT_AGE
+	} else {
+		expire-- // Set expire to maximum
+	}
+	return expire
 }

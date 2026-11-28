@@ -9,6 +9,7 @@
     - [Configure](#configure)
         - [Example config.json](#example-configjson)
 - [Run tests](#run-tests)
+    - [CI race check](#ci-race-check)
 - [Running dev server](#running-a-dev-server)
 - [Build the server](#build-the-server)
 - [Run the server](#run-the-server)
@@ -89,6 +90,10 @@ This command will
 ```
 go test -coverprofile cover.out && go tool cover -html=cover.out
 ```
+
+### CI race check
+
+The `backend-race` job in [backend-tests.yml](../.github/workflows/backend-tests.yml) runs `go test -race ./...` from the `server/` directory. The workflow only publishes the check result; it cannot require the check for pull requests. A repository admin must add `backend-race` to the required status checks in branch protection for the target branch (for example `main`). Until that repository setting is enabled, a failing race job does not block a merge.
 
 ## Running a dev server
 

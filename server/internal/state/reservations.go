@@ -3,8 +3,8 @@ package state
 import (
 	"fmt"
 
-	"github.com/JValtteri/qure/server/internal/crypt"
 	c "github.com/JValtteri/qure/server/internal/config"
+	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/state/model"
 	"github.com/JValtteri/qure/server/internal/utils"
 )
@@ -17,17 +17,28 @@ func lockReservationState() func() {
 	return lockAllStateWrite()
 }
 
+// lockReservationRead takes the reservation and client read locks in the fixed
+// order, so reservation-view getters share one snapshot and one preamble.
+func lockReservationRead() func() {
+	reservationsMu.RLock()
+	clientsMu.RLock()
+	return func() {
+		clientsMu.RUnlock()
+		reservationsMu.RUnlock()
+	}
+}
+
 // MakeReservation is a single locked transaction: session or temporary client,
 // ID generation, capacity/queue update and reply all come from one snapshot.
 func MakeReservation(
-	sessionKey			crypt.Key,
-	email 				string,
-	fingerprint 		string,
-	hashedFingerprint	crypt.Hash,
-	size 				int,
-	eventID 			crypt.ID,
-	timeslot 			utils.Epoch,
-	reservationID		crypt.ID,		// If ID is given, attempt to modify the reservation
+	sessionKey crypt.Key,
+	email string,
+	fingerprint string,
+	hashedFingerprint crypt.Hash,
+	size int,
+	eventID crypt.ID,
+	timeslot utils.Epoch,
+	reservationID crypt.ID, // If ID is given, attempt to modify the reservation
 ) model.ReservationView {
 	if !isValidSize(size) {
 		return createErrorResponse(fmt.Errorf("invalid size: '%v'", size))
@@ -87,14 +98,14 @@ func MakeReservation(
 	return model.NewReservationView(reservation)
 }
 
-func CancelReservation(sessionKey			crypt.Key,
-	email 				string,
-	fingerprint 		string,
-	hashedFingerprint	crypt.Hash,
-	size 				int,
-	eventID 			crypt.ID,
-	timeslot 			utils.Epoch,
-	reservationID		crypt.ID,		// If ID is given, attempt to modify the reservation
+func CancelReservation(sessionKey crypt.Key,
+	email string,
+	fingerprint string,
+	hashedFingerprint crypt.Hash,
+	size int,
+	eventID crypt.ID,
+	timeslot utils.Epoch,
+	reservationID crypt.ID, // If ID is given, attempt to modify the reservation
 ) model.ReservationView {
 	if reservationID == "" {
 		return model.ReservationView{Error: fmt.Sprintln("Missing reservation ID")}
@@ -174,38 +185,10 @@ func cullExpiredSessionsLocked(client *model.Client) {
 // session while the client lock is held. Uniqueness checks happen inside the
 // same critical section as the insert.
 func newTempClientForReservationLocked(email string, hashedFingerprint crypt.Hash) (*model.Client, crypt.Key, error) {
-	if _, duplicate := clients.ByEmail[email]; duplicate {
-		return nil, "", fmt.Errorf("error creating new client for reservation: error: client email not unique")
-	}
-	id, err := uniqueClientIDLocked()
+	client, sessionKey, err := newClientWithSessionLocked("guest", email, crypt.Key(""), true, hashedFingerprint)
 	if err != nil {
-		return nil, "", err
+		return nil, "", fmt.Errorf("error creating temporary client for reservation: %v", err)
 	}
-	username, err := uniqueTempEmailLocked()
-	if err != nil {
-		return nil, "", err
-	}
-	sessionKey, err := uniqueSessionKeyLocked()
-	if err != nil {
-		return nil, "", err
-	}
-
-	client := model.CreateClient(id, calculateExpiration(true), username, crypt.Key(id), "guest")
-	client.IsTemporary = true
-	client.Email = email
-
-	storedKey := sessionKey
-	if !c.GetConfig().EXTRA_STRICT_SESSIONS {
-		storedKey = crypt.Key(fmt.Sprintf("%s%s", sessionKey, hashedFingerprint))
-	}
-	client.Sessions[sessionKey] = model.Session{
-		Key:			storedKey,
-		ExpiresDt:		utils.EpochNow() + c.GetConfig().MAX_SESSION_AGE,
-		Fingerprint:	hashedFingerprint,
-	}
-	clients.ByID[client.Id] = client
-	clients.ByEmail[client.Email] = client
-	clients.BySession[sessionKey] = client
 	return client, sessionKey, nil
 }
 
@@ -254,43 +237,29 @@ func uniqueSessionKeyLocked() (crypt.Key, error) {
 // uniqueReservationIDLocked generates a human-readable ID inside the
 // reservation critical section, so concurrent creates cannot collide.
 func uniqueReservationIDLocked(length int) (crypt.ID, error) {
-	var id crypt.ID
-	for i := 0; i < 5; i++ {
-		candidate, err := crypt.CreateHumanReadableKey(&id, length)
-		if err != nil {
-			continue
-		}
-		if _, exists := reservations.ByID[candidate]; !exists {
-			return candidate, nil
-		}
-	}
-	return id, fmt.Errorf("failed to generate unique reservation ID")
+	return uniqueGeneratedValue("reservation ID",
+		func() (crypt.ID, error) {
+			var id crypt.ID
+			return crypt.CreateHumanReadableKey(&id, length)
+		},
+		func(id crypt.ID) bool {
+			_, exists := reservations.ByID[id]
+			return exists
+		},
+	)
 }
 
 func isTempClient(client *model.Client) bool {
 	return client.IsTemporary
 }
 
-// newReservationObject is used by tests that build reservations outside a
-// transaction. Handlers reach the same data through newReservationObjectLocked.
-func newReservationObject(
-	client		*model.Client,
-	eventID		crypt.ID,
-	timeslot	utils.Epoch,
-	size 		int,
-) (model.Reservation, error) {
-	eventsMu.RLock()
-	defer eventsMu.RUnlock()
-	return newReservationObjectLocked(client, eventID, timeslot, size)
-}
-
 // newReservationObjectLocked requires the event lock. It keeps the stored
 // event's timeslot map as the target for the locked mutation helpers.
 func newReservationObjectLocked(
-	client		*model.Client,
-	eventID		crypt.ID,
-	timeslot	utils.Epoch,
-	size 		int,
+	client *model.Client,
+	eventID crypt.ID,
+	timeslot utils.Epoch,
+	size int,
 ) (model.Reservation, error) {
 	event, ok := events[eventID] // Reservations are allowed to target draft events
 	if !ok {
@@ -300,13 +269,13 @@ func newReservationObjectLocked(
 		return model.Reservation{}, fmt.Errorf("error creating reservation: Client <nil>")
 	}
 	return model.Reservation{
-		Id:			crypt.ID(""),
-		Client:		client.Id,
-		Size:		size,
-		Confirmed:	0,
-		Event:		&event,
-		Timeslot:	timeslot,
-		Expiration:	timeslot + c.GetConfig().RESERVATION_OVERTIME,
+		Id:         crypt.ID(""),
+		Client:     client.Id,
+		Size:       size,
+		Confirmed:  0,
+		Event:      &event,
+		Timeslot:   timeslot,
+		Expiration: timeslot + c.GetConfig().RESERVATION_OVERTIME,
 	}, nil
 }
 
@@ -321,6 +290,67 @@ func reservationsFor(userID crypt.ID) []*model.Reservation {
 func getReservationByIDLocked(reservationID crypt.ID) (model.Reservation, bool) {
 	res, ok := reservations.ByID[reservationID]
 	return res, ok
+}
+
+// removeReservationsMatchingLocked drops every matching reservation from the
+// event timeslots, the reservation indexes and the owning clients. It requires
+// the event, reservation and client write locks in that order.
+func removeReservationsMatchingLocked(match func(model.Reservation) bool) {
+	for id, stored := range reservations.ByID {
+		if match(stored) {
+			cancelStoredReservationLocked(id, stored)
+		}
+	}
+}
+
+// cancelStoredReservationLocked uses the cancel path so a deleted account
+// advances the queue, then removes any index the cancel path could not reach.
+func cancelStoredReservationLocked(id crypt.ID, stored model.Reservation) {
+	if clients.ByID[stored.Client] == nil {
+		deleteReservationIndexesLocked(id, stored)
+		return
+	}
+
+	cancelled := stored
+	cancelled.Id = id
+	cancelled.Size = 0
+	if stored.Event != nil {
+		if event, ok := events[stored.Event.ID]; ok {
+			cancelled.Event = &event
+			err := cancelled.CancelLocked(&reservations, &clients)
+			events[stored.Event.ID] = event
+			if err == nil {
+				deleteReservationIndexesLocked(id, stored)
+				return
+			}
+		}
+	}
+	deleteReservationIndexesLocked(id, stored)
+}
+
+func deleteReservationIndexesLocked(id crypt.ID, stored model.Reservation) {
+	delete(reservations.ByID, id)
+	for email, indexed := range reservations.ByEmail {
+		if indexed != nil && indexed.Id == id {
+			delete(reservations.ByEmail, email)
+		}
+	}
+	if clients.ByID[stored.Client] == nil {
+		return
+	}
+	_ = clients.RemoveReservationLocked(stored.Client, &model.Reservation{Id: id})
+
+	// The email index holds one reservation per client, so removing one of
+	// several bookings must point it at the next surviving reservation.
+	for _, remaining := range clients.ByID[stored.Client].Reservations {
+		if remaining == nil || remaining.Id == id {
+			continue
+		}
+		if current, found := reservations.ByID[remaining.Id]; found {
+			indexed := current
+			reservations.ByEmail[clients.ByID[stored.Client].Email] = &indexed
+		}
+	}
 }
 
 // getClientReservationViewsLocked reads the authoritative reservation records
@@ -345,20 +375,14 @@ func getClientReservationViewsLocked(clientID crypt.ID) []model.ReservationView 
 // GetClientReservationViews returns small views of a client's reservations
 // from one locked snapshot. Timeslot maps are never copied for replies.
 func GetClientReservationViews(clientID crypt.ID) []model.ReservationView {
-	reservationsMu.RLock()
-	defer reservationsMu.RUnlock()
-	clientsMu.RLock()
-	defer clientsMu.RUnlock()
+	defer lockReservationRead()()
 	return getClientReservationViewsLocked(clientID)
 }
 
 // GetReservationViewsBySession resolves the session and returns small views
 // of its client's reservations from one locked snapshot.
 func GetReservationViewsBySession(sessionKey crypt.Key) []model.ReservationView {
-	reservationsMu.RLock()
-	defer reservationsMu.RUnlock()
-	clientsMu.RLock()
-	defer clientsMu.RUnlock()
+	defer lockReservationRead()()
 	client, found := getClientBySessionLocked(sessionKey)
 	if !found || client == nil {
 		return nil

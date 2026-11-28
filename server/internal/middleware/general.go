@@ -26,12 +26,7 @@ func GetEvent(eventRequest EventRequest) model.Event {
 }
 
 func GetUserReservatoions(rq UserReservationsRequest) []ReservationResponse {
-	views := state.GetReservationViewsBySession(rq.SessionKey)
-	var response []ReservationResponse
-	for _, view := range views {
-		response = append(response, reservationViewToResponse(view))
-	}
-	return response
+	return reservationViewsToResponses(state.GetReservationViewsBySession(rq.SessionKey))
 }
 
 func checkStaffStatus(rq EventRequest) bool {

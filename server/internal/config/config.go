@@ -39,7 +39,9 @@ type Config struct {
 	REQUEST_SIZE_LIMIT			int64			// Maximum allowed request size in bytes. This is to protect from excessively large requests
 }
 
-var CONFIG = Config{
+// loadedConfig is set by LoadConfig at startup and is read-only afterwards.
+// Config contains only scalar fields, so GetConfig can return a safe value copy.
+var loadedConfig = Config{
 	ORIGIN_URL:						"localhost",
 	SERVER_PORT:					"5522",
 	ENABLE_TLS:						false,
@@ -68,22 +70,30 @@ var CONFIG = Config{
 	REQUEST_SIZE_LIMIT:				30720,
 }
 
+// LoadConfig reads startup settings. It must be called before the server
+// starts handling requests; loaded values are frozen for the rest of the run.
+// There is intentionally no runtime config reload.
 func LoadConfig(configName string) {
 	raw_config := readConfig(configName)
-	unmarshal(raw_config, &CONFIG)
-	log.Printf("Server url/port: %s:%s\n", CONFIG.ORIGIN_URL, CONFIG.SERVER_PORT)
-	if CONFIG.ENABLE_TLS {
+	unmarshal(raw_config, &loadedConfig)
+	log.Printf("Server url/port: %s:%s\n", loadedConfig.ORIGIN_URL, loadedConfig.SERVER_PORT)
+	if loadedConfig.ENABLE_TLS {
 		log.Println("TLS is Enabled")
 	} else {
 		log.Println("HTTP-Only mode")
 	}
-	if CONFIG.SESSION_KEY_LENGTH < 20 || CONFIG.SESSION_KEY_LENGTH > 1000 {				// Do not allow short session keys
-		CONFIG.SESSION_KEY_LENGTH = 20
+	if loadedConfig.SESSION_KEY_LENGTH < 20 || loadedConfig.SESSION_KEY_LENGTH > 1000 {				// Do not allow short session keys
+		loadedConfig.SESSION_KEY_LENGTH = 20
 	}
-	var osThreads = runtime.GOMAXPROCS(CONFIG.MAX_THREADS)
+	var osThreads = runtime.GOMAXPROCS(loadedConfig.MAX_THREADS)
 	log.Printf("Detected %v available OS Threads\n", osThreads)
-	osThreads = runtime.GOMAXPROCS(CONFIG.MAX_THREADS)
+	osThreads = runtime.GOMAXPROCS(loadedConfig.MAX_THREADS)
 	log.Printf("Using %v threads\n", osThreads)
+}
+
+// GetConfig returns a copy of the frozen startup configuration.
+func GetConfig() Config {
+	return loadedConfig
 }
 
 func readConfig(fileName string) []byte {

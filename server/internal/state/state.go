@@ -22,7 +22,7 @@ var reservations model.Reservations = model.Reservations{
 
 
 func Initialize() {
-	Load(c.CONFIG.DB_FILE_NAME)		// Resumes previously saved state
+	Load(c.GetConfig().DB_FILE_NAME)		// Resumes previously saved state
 }
 
 func ResetClients() {

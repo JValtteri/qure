@@ -100,7 +100,7 @@ func genericHandler [R ware.Request, P ware.Response](
 	w http.ResponseWriter,	request *http.Request,
 	requestType R,			middlewareFunction func(R)P,
 ) {
-	request.Body = http.MaxBytesReader(w, request.Body, c.CONFIG.REQUEST_SIZE_LIMIT)
+	request.Body = http.MaxBytesReader(w, request.Body, c.GetConfig().REQUEST_SIZE_LIMIT)
 	req, err := loadRequestBody(request, ware.UniversalRequest{})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)

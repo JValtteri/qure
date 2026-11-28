@@ -108,7 +108,7 @@ func (client *Client) AddSession(
 	fingerprint		crypt.Hash,		clients *Clients,
 ) (crypt.Key, error) {
 	// Generate a unique session key
-	sessionKey, err := CreateUniqueKey(c.CONFIG.SESSION_KEY_LENGTH, clients.BySession)
+	sessionKey, err := CreateUniqueKey(c.GetConfig().SESSION_KEY_LENGTH, clients.BySession)
 	if err != nil {
 		return sessionKey, fmt.Errorf("error adding session %v", err)	// Should not be possible (random byte generation)
 	}
@@ -122,16 +122,16 @@ func (c *Client) ClearSessions(){
 
 func (client *Client) appendSession(sessionKey crypt.Key, fingerprint crypt.Hash, clients *Clients) {
 	var session Session
-	if c.CONFIG.EXTRA_STRICT_SESSIONS {
+	if c.GetConfig().EXTRA_STRICT_SESSIONS {
 		session = Session{
 			Key:			sessionKey,
-			ExpiresDt:		utils.EpochNow() + c.CONFIG.MAX_SESSION_AGE,
+			ExpiresDt:		utils.EpochNow() + c.GetConfig().MAX_SESSION_AGE,
 			Fingerprint:	fingerprint,
 		}
 	} else {
 		session = Session{
 			Key:			crypt.Key(fmt.Sprintf("%s%s", sessionKey, fingerprint)),
-			ExpiresDt:		utils.EpochNow() + c.CONFIG.MAX_SESSION_AGE,
+			ExpiresDt:		utils.EpochNow() + c.GetConfig().MAX_SESSION_AGE,
 			Fingerprint:	fingerprint,
 		}
 	}

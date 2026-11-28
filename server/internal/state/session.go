@@ -15,7 +15,7 @@ func ResumeSession(sessionKey crypt.Key, resumeFingerprint string) (*model.Clien
     if !found {
         return client, fmt.Errorf("no session matching key found: %v", sessionKey)
     }
-	if c.CONFIG.EXTRA_STRICT_SESSIONS && !fingerprintMatch(resumeFingerprint, client, sessionKey) {
+	if c.GetConfig().EXTRA_STRICT_SESSIONS && !fingerprintMatch(resumeFingerprint, client, sessionKey) {
         RemoveSession(sessionKey)
         return client, fmt.Errorf("fingerprint doesn't match stored fingerprint")
     }

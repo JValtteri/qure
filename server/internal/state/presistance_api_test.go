@@ -1,31 +1,30 @@
 package state
 
 import (
-	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
+	"github.com/JValtteri/qure/server/internal/saveload"
 	"github.com/JValtteri/qure/server/internal/utils"
 	"github.com/JValtteri/qure/server/internal/testjson"
 )
 
 const testFileName = "test.gob"
 const email = "temp@example.com"
-var testwg sync.WaitGroup
 
 func TestSaveLoadAndReIndexClients(t *testing.T) {
-	InitWaitGroup(&testwg)
+	filename := filepath.Join(t.TempDir(), testFileName)
 	client1, err := NewClient("test", email, crypt.Key("asdf"), true)
-	clientId := client1.Id
 	if err != nil {
 		t.Errorf("Expected: %v, Got: %v\n", nil, err)
 	}
+	clientId := client1.Id
 
-	Save(testFileName)
+	Save(filename)
 	ResetClients()
-	Load(testFileName)
-	defer os.Remove(testFileName)
+	Load(filename)
 
 	client, ok := clients.ByEmail[email]
 	if !ok {
@@ -37,7 +36,7 @@ func TestSaveLoadAndReIndexClients(t *testing.T) {
 }
 
 func TestSaveLoadAndReIndexReservations(t *testing.T) {
-	InitWaitGroup(&testwg)
+	filename := filepath.Join(t.TempDir(), testFileName)
 	ResetEvents()
 	ResetClients()
 	role := "test"
@@ -53,13 +52,15 @@ func TestSaveLoadAndReIndexReservations(t *testing.T) {
 	sessionKey, _ := AddSession(client.Id, role, email, temp, crypt.GenerateHash(fingerprint))
 	event := EventFromJson(testjson.EventJson)
 	eventID, err := CreateEvent(event)
+	if err != nil {
+		t.Fatalf("CreateEvent: %v", err)
+	}
 	event.Append(timeslot, time)
 	MakeReservation(sessionKey, email, fingerprint, crypt.GenerateHash(fingerprint), size, eventID, time, crypt.ID(""))
 
-	Save(testFileName)
+	Save(filename)
 	ResetClients()
-	Load(testFileName)
-	defer os.Remove(testFileName)
+	Load(filename)
 	if _, ok := reservations.ByEmail[email] ; !ok {
 		t.Errorf("Expected: %v, Got: %v\n", true, ok)
 	}
@@ -68,18 +69,19 @@ func TestSaveLoadAndReIndexReservations(t *testing.T) {
 	}
 }
 
-// Tests that save processes are thread safe
+// Tests that concurrent saves do not race or corrupt the GOB file.
 func TestMultipleSaves(t *testing.T) {
-	InitWaitGroup(&testwg)
+	filename := filepath.Join(t.TempDir(), testFileName)
 	var saves sync.WaitGroup
 	for i := 0; i < 3; i++ {
 		saves.Add(1)
 		go func() {
 			defer saves.Done()
-			Save(testFileName)
+			Save(filename)
 		}()
 	}
 	saves.Wait()
-	testwg.Wait()
-	os.Remove(testFileName)
+	if _, err := saveload.LoadGob(filename); err != nil {
+		t.Fatalf("saved GOB file is not readable: %v", err)
+	}
 }

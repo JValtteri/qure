@@ -20,69 +20,95 @@ type Reservation struct {
 	Error		string
 }
 
-// Propagets reservation OR get an error for not enough room
-// implements partial reservations
+// Register is the legacy locked entry point for direct model callers.
+// Request handlers use state, which holds the locks itself and calls RegisterLocked.
 func (r *Reservation) Register(reservations *Reservations, clients *Clients) error {
+	Eventslock.Lock()
+	defer Eventslock.Unlock()
+	reservations.Lock()
+	defer reservations.Unlock()
+	clientsLock.Lock()
+	defer clientsLock.Unlock()
+	return r.RegisterLocked(reservations, clients)
+}
+
+// RegisterLocked propagates a reservation or returns an error for not enough
+// room. It implements partial reservations. The caller must hold the event,
+// reservation and client locks in that order; this method takes no locks.
+func (r *Reservation) RegisterLocked(reservations *Reservations, clients *Clients) error {
 	if err := r.checkBasicValidity(); err != nil {
 		return fmt.Errorf("invalid reservation (event/client)")
 	}
-	Eventslock.Lock()
-	defer Eventslock.Unlock()
 
 	timeslot := r.getTimeslot()
 	reserve, queue := calculateNewReservation(timeslot, r)
-	r.updateTimeslotReservationsAndQueue(reserve, queue, &timeslot, reservations, clients)
+	r.updateTimeslotReservationsAndQueueLocked(reserve, queue, &timeslot, reservations, clients)
 	r.Confirmed = reserve
-	err := reservations.update(*r, clients)
-	return err
+	return reservations.UpdateLocked(*r, clients)
 }
 
+// Amend is the legacy locked entry point for direct model callers.
 func (r *Reservation) Amend(reservations *Reservations, clients *Clients) error {
+	Eventslock.Lock()
+	defer Eventslock.Unlock()
+	reservations.Lock()
+	defer reservations.Unlock()
+	clientsLock.Lock()
+	defer clientsLock.Unlock()
+	return r.AmendLocked(reservations, clients)
+}
+
+// AmendLocked changes an existing reservation. It takes no locks; see RegisterLocked.
+func (r *Reservation) AmendLocked(reservations *Reservations, clients *Clients) error {
 	if err := r.checkBasicValidity(); err != nil {
 		return fmt.Errorf("invalid reservation (event/client)")
 	}
-	oldReservation, err := r.getOldReservation(reservations)
+	oldReservation, err := r.getOldReservationLocked(reservations)
 	if err != nil {
 		return fmt.Errorf("invalid reservation (event/client)")
 	}
-	Eventslock.Lock()
-	defer Eventslock.Unlock()
 
-	var timeslot = oldReservation.getTimeslot()
-	var reserve, queue = r.calculateAmendedReservation(reservations)
+	timeslot := oldReservation.getTimeslot()
+	reserve, queue := r.calculateAmendedReservationLocked(reservations)
 	if reserve == 0 && queue == 0 {
 		return fmt.Errorf("No change")
 	}
-	r.updateTimeslotReservationsAndQueue(reserve, queue, &timeslot, reservations, clients)
+	r.updateTimeslotReservationsAndQueueLocked(reserve, queue, &timeslot, reservations, clients)
 	r.Confirmed = oldReservation.Confirmed + reserve
-	reservations.update(*r, clients)			// Sync reservations
-	return err
+	return reservations.UpdateLocked(*r, clients)
 }
 
+// Cancel is the legacy locked entry point for direct model callers.
 func (r *Reservation) Cancel(reservations *Reservations, clients *Clients) error {
+	Eventslock.Lock()
+	defer Eventslock.Unlock()
+	reservations.Lock()
+	defer reservations.Unlock()
+	clientsLock.Lock()
+	defer clientsLock.Unlock()
+	return r.CancelLocked(reservations, clients)
+}
+
+// CancelLocked removes a reservation and advances the queue. It takes no locks;
+// see RegisterLocked.
+func (r *Reservation) CancelLocked(reservations *Reservations, clients *Clients) error {
 	if err := r.checkBasicValidity(); err != nil {
 		return fmt.Errorf("invalid reservation (event/client)")
 	}
-	oldReservation, err := r.getOldReservation(reservations)
+	oldReservation, err := r.getOldReservationLocked(reservations)
 	if err != nil {
 		return fmt.Errorf("invalid reservation (event/client)")
 	}
-	Eventslock.Lock()
-	defer Eventslock.Unlock()
-
-	var timeslot = oldReservation.getTimeslot()
 	if r.Size != 0 {
 		return fmt.Errorf("Invalid size")
 	}
-	// - Remove reservation
-	//   - From event
-	//   - From user
-	//   - From reservations maps
-	// - Advance queue
-	r.removeFromReservationsAndQueue(&timeslot, reservations, clients)
+
+	// Remove the reservation from the event, the client and the indexes, then
+	// advance the queue into the freed slots.
+	timeslot := oldReservation.getTimeslot()
+	r.removeFromReservationsAndQueueLocked(&timeslot, reservations, clients)
 	r.Confirmed = 0
-	reservations.update(*r, clients)			// Sync reservations
-	return err
+	return reservations.UpdateLocked(*r, clients)
 }
 
 func (r *Reservation) checkBasicValidity() error {
@@ -99,10 +125,7 @@ func calculateNewReservation(timeslot Timeslot, r *Reservation) (int, int) {
 	return reserve, queue
 }
 
-func (r *Reservation) getOldReservation(reservations *Reservations) (Reservation, error) {
-	reservations.Lock()
-	defer reservations.Unlock()
-
+func (r *Reservation) getOldReservationLocked(reservations *Reservations) (Reservation, error) {
 	target, ok := reservations.ByID[r.Id]
 	if !ok {
 		return target, fmt.Errorf("invalid reservation id")
@@ -114,12 +137,12 @@ func (r *Reservation) getTimeslot() Timeslot {
 	return r.Event.Timeslots[r.Timeslot]
 }
 
-func (r *Reservation) calculateAmendedReservation(reservations *Reservations) (int, int) {
+func (r *Reservation) calculateAmendedReservationLocked(reservations *Reservations) (int, int) {
 	var reserve	= 0
 	var queue	= 0
 	var size	= r.Size
 
-	var oldReservation, _	= r.getOldReservation(reservations)
+	var oldReservation, _	= r.getOldReservationLocked(reservations)
 	var timeslot 			= oldReservation.getTimeslot()
 	var freeSlots			= timeslot.hasFree()
 	var inQueue				= timeslot.countInQueue(r.Id)
@@ -142,14 +165,14 @@ func (r *Reservation) calculateAmendedReservation(reservations *Reservations) (i
 	return reserve, queue
 }
 
-func (r *Reservation) updateTimeslotReservationsAndQueue(
+func (r *Reservation) updateTimeslotReservationsAndQueueLocked(
 	reserve int,			queue int,
 	timeslot *Timeslot,		reservations *Reservations,		clients *Clients,
 ) {
 	if reserve < 0 {
 		timeslot.purgeFromQueue(r.Id)
 		timeslot.removeNfromReservations(r.Id, -reserve)
-		promoteFromQueue(timeslot, reservations, clients)
+		promoteFromQueueLocked(timeslot, reservations, clients)
 	} else if queue < 0 {
 		timeslot.removeNfromQueue(r.Id, -queue)
 	} else {
@@ -160,18 +183,19 @@ func (r *Reservation) updateTimeslotReservationsAndQueue(
 	r.Event.Timeslots[r.Timeslot] = *timeslot
 }
 
-func (r *Reservation) removeFromReservationsAndQueue(
+func (r *Reservation) removeFromReservationsAndQueueLocked(
 	timeslot *Timeslot,		reservations *Reservations,		clients *Clients,
 ) {
 	timeslot.purgeFromQueue(r.Id)
 	timeslot.purgeFromReservations(r.Id)
-	promoteFromQueue(timeslot, reservations, clients)
+	promoteFromQueueLocked(timeslot, reservations, clients)
 	timeslot.Reserved = len(timeslot.Reservations)
 	r.Event.Timeslots[r.Timeslot] = *timeslot
 }
 
-// Progress the Queue; Top off reserve slots with reservations from queue
-func promoteFromQueue(timeslot *Timeslot, reservations *Reservations, clients *Clients) int {
+// promoteFromQueueLocked progresses the queue: top off reserve slots with
+// reservations from the queue. The caller holds the locks; this method takes none.
+func promoteFromQueueLocked(timeslot *Timeslot, reservations *Reservations, clients *Clients) int {
 	var promote = 0
 	freeSlots := timeslot.hasFree()
 	if freeSlots > 0 {
@@ -180,7 +204,7 @@ func promoteFromQueue(timeslot *Timeslot, reservations *Reservations, clients *C
 	}
 	if promote > 0 {
 		var fromQueue, err = timeslot.popFromQueue(promote)
-		updatePromotedReservations(fromQueue, reservations, clients)
+		updatePromotedReservationsLocked(fromQueue, reservations, clients)
 		if err != nil {
 			log.Println("error: over indexed request from queue")
 		}
@@ -189,14 +213,16 @@ func promoteFromQueue(timeslot *Timeslot, reservations *Reservations, clients *C
 	return promote
 }
 
-func updatePromotedReservations(promoted []crypt.ID, reservations *Reservations, clients *Clients) {
+func updatePromotedReservationsLocked(promoted []crypt.ID, reservations *Reservations, clients *Clients) {
 	for _, id := range promoted {
 		reservation, found := reservations.ByID[id]
 		if !found {
 			continue
 		}
 		reservation.Confirmed++
-		reservations.update(reservation, clients)
+		if err := reservations.UpdateLocked(reservation, clients); err != nil {
+			log.Printf("error updating promoted reservation %v: %v", id, err)
+		}
 		// TODO: Notify
 	}
 }

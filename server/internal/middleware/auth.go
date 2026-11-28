@@ -75,7 +75,7 @@ func MakeReservation(rq ReserveRequest) ReservationResponse {
 		rq.SessionKey,	rq.User,	rq.Fingerprint,	rq.HashPrint,
 		rq.Size,		rq.EventID,	rq.Timeslot,	rq.Id,
 	)
-	return reservationToResponse(res)	// Here a Reservation object is translated to a ReservationResponse
+	return reservationViewToResponse(res)	// The state call returns a small reservation view
 }
 
 func CancelReservation(rq ReserveRequest) ReservationResponse {
@@ -83,7 +83,7 @@ func CancelReservation(rq ReserveRequest) ReservationResponse {
 		rq.SessionKey,	rq.User,	rq.Fingerprint,	rq.HashPrint,
 		0,				rq.EventID,	rq.Timeslot,	rq.Id,
 	)
-	return reservationToResponse(res)	// Here a Reservation object is translated to a ReservationResponse
+	return reservationViewToResponse(res)	// The state call returns a small reservation view
 }
 
 func ChangePassword(rq PasswordChangeRequest) PasswordChangeResponse {

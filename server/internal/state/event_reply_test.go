@@ -9,7 +9,7 @@ import (
 	"github.com/JValtteri/qure/server/internal/utils"
 )
 
-func setupEventWithReservation(t *testing.T) (crypt.ID, model.Reservation) {
+func setupEventWithReservation(t *testing.T) (crypt.ID, model.ReservationView) {
 	t.Helper()
 	ResetEvents()
 	ResetClients()
@@ -71,7 +71,7 @@ func TestGetEventReservationsReturnsIndependentEvents(t *testing.T) {
 	if stored.Name == "changed" {
 		t.Fatalf("reply mutation changed stored event name")
 	}
-	if res.Event == nil {
+	if res.EventName == "" {
 		t.Fatalf("reservation response event is missing")
 	}
 }

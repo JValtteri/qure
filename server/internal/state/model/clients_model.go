@@ -15,6 +15,12 @@ type Clients struct {
 func (c *Clients) AddReservation(id crypt.ID, reservation *Reservation) error {
 	clientsLock.Lock()
 	defer clientsLock.Unlock()
+	return c.AddReservationLocked(id, reservation)
+}
+
+// AddReservationLocked appends a reservation to a client. The caller must
+// hold the client lock; this method takes no locks.
+func (c *Clients) AddReservationLocked(id crypt.ID, reservation *Reservation) error {
 	client, ok := c.ByID[id]
 	if !ok {
 		err := fmt.Errorf("no client found with ID <%v>", id)
@@ -27,6 +33,12 @@ func (c *Clients) AddReservation(id crypt.ID, reservation *Reservation) error {
 func (c *Clients) RemoveReservation(id crypt.ID, reservation *Reservation) error {
 	clientsLock.Lock()
 	defer clientsLock.Unlock()
+	return c.RemoveReservationLocked(id, reservation)
+}
+
+// RemoveReservationLocked drops a reservation from a client. The caller must
+// hold the client lock; this method takes no locks.
+func (c *Clients) RemoveReservationLocked(id crypt.ID, reservation *Reservation) error {
 	client, ok := c.ByID[id]
 	if !ok {
 		err := fmt.Errorf("no client found with ID <%v>", id)

@@ -26,14 +26,10 @@ func GetEvent(eventRequest EventRequest) model.Event {
 }
 
 func GetUserReservatoions(rq UserReservationsRequest) []ReservationResponse {
-	client, found := state.GetClientBySession(rq.SessionKey)
+	views := state.GetReservationViewsBySession(rq.SessionKey)
 	var response []ReservationResponse
-	if !found {
-		return response
-	}
-	reservations := client.GetReservations()
-	for _, value := range reservations {
-		response = append(response, reservationToResponse(*value))
+	for _, view := range views {
+		response = append(response, reservationViewToResponse(view))
 	}
 	return response
 }

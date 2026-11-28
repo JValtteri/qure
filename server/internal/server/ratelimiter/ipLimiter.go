@@ -65,8 +65,9 @@ func ipLimiterWatchdog(ipLimiter *IPLimiter, resetIntervalMinutes float32, alert
 	for range time.NewTicker(tick).C {
 		ipLimiter.mutex.Lock()					// LOCK
 		for ip, r := range ipLimiter.buckets {
-			if r.limiterHits > alertLimit {
-				log.Printf("RATE LIMITER: %v: %v limiter hits\n", ip, r.limiterHits)
+			hits := r.limiterHits.Load()
+			if hits > alertLimit {
+				log.Printf("RATE LIMITER: %v: %v limiter hits\n", ip, hits)
 			}
 		}
 		ipLimiter.buckets = make(map[IP]*LimitRule)

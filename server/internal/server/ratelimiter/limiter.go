@@ -8,6 +8,7 @@ package ratelimiter
 
 import (
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -18,7 +19,7 @@ type LimitRule struct {
 	maxTokens		float64
 	tokensPerMinute	float64
 	lastRefillTime	time.Time
-	limiterHits		uint64
+	limiterHits		atomic.Uint64
 	mutex			sync.Mutex
 }
 
@@ -42,7 +43,7 @@ func (r *LimitRule) Allow() bool {
 		r.tokens--
 		return true
 	}
-	r.limiterHits += 1
+	r.limiterHits.Add(1)
 	return false
 }
 
@@ -51,7 +52,6 @@ func NewLimiter(maxTokens float64, tokensPerMinute float64) *LimitRule {
 		tokens:				maxTokens,
 		maxTokens:			maxTokens,
 		tokensPerMinute:	tokensPerMinute,
-		limiterHits:		0,
 		lastRefillTime:		time.Now(),
 	}
 }

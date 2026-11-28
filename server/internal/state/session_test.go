@@ -23,7 +23,7 @@ func TestAddSessions(t *testing.T) {
     if err != nil {
         t.Fatalf("Expected: %v, Got: %v\n", nil, err)
     }
-	got, err := client.AddSession(role, email, temp, fingerprint, &clients)
+	got, err := AddSession(client.Id, role, email, temp, fingerprint)
     if err != nil {
         t.Errorf("Expected: %v, Got: %v\n", nil, err)
     }
@@ -40,7 +40,7 @@ func TestAddSessions(t *testing.T) {
         t.Errorf("Expected: %v, Got: %v\n", "found", found)
     }
 
-	got, err = client.AddSession(role, email, temp, fingerprint, &clients)
+	got, err = AddSession(client.Id, role, email, temp, fingerprint)
     if err != nil {
         t.Errorf("Expected: %v, Got: %v\n", nil, err)
     }
@@ -69,7 +69,7 @@ func TestResumeSession(t *testing.T) {
     if err != nil {
         t.Fatalf("Expected: %v, Got: %v\n", nil, err)
     }
-	key, err := client.AddSession(role, email, temp, crypt.GenerateHash(fingerprint), &clients)
+	key, err := AddSession(client.Id, role, email, temp, crypt.GenerateHash(fingerprint))
     if err != nil {
         t.Errorf("Expected: %v, Got: %v\n", nil, err)
     }
@@ -94,7 +94,7 @@ func TestResumeSessionWithChangedIp(t *testing.T) {
     if err != nil {
         t.Fatalf("Expected: %v, Got: %v\n", nil, err)
     }
-	key, err := client.AddSession(role, email, temp, crypt.GenerateHash(fingerprint0), &clients)
+	key, err := AddSession(client.Id, role, email, temp, crypt.GenerateHash(fingerprint0))
     if err != nil {
         t.Errorf("Expected: %v, Got: %v\n", nil, err)
     }
@@ -115,7 +115,7 @@ func TestResumeSessionWithWrongKey(t *testing.T) {
     if err != nil {
         t.Fatalf("Expected: %v, Got: %v\n", nil, err)
     }
-	_, err = client.AddSession(role, email, temp, crypt.GenerateHash(fingerprint), &clients)
+	_, err = AddSession(client.Id, role, email, temp, crypt.GenerateHash(fingerprint))
     if err != nil {
         t.Errorf("Expected: %v, Got: %v\n", nil, err)
     }
@@ -137,7 +137,7 @@ func TestCullExpired(t *testing.T) {
     }
     addPersistantSession(crypt.GenerateHash(fingerprint), client)
     addPersistantSession(crypt.GenerateHash(fingerprint), client)
-	key, err := client.AddSession(role, email, temp, crypt.GenerateHash(fingerprint), &clients)
+	key, err := AddSession(client.Id, role, email, temp, crypt.GenerateHash(fingerprint))
     if err != nil {
         t.Fatalf("Expected: %v, Got: %v\n", nil, err)
     }
@@ -151,7 +151,9 @@ func TestCullExpired(t *testing.T) {
 		t.Errorf("Expected: %v, Got: %v\n", expectSessions, len(client.Sessions))
 	}
 
-	err = cullExpired(&client.Sessions)
+	unlock := lockClientsWrite()
+	err = cullExpiredSessionsLocked(client)
+	unlock()
     if err != nil {
         t.Errorf("Expected: '%v', Got: '%v'\n", nil, err)
     }

@@ -43,7 +43,7 @@ func TestCreateReservationWithRegistered(t *testing.T) {
     if err != nil {
         t.Fatalf("Error in creating client: %v", err)
     }
-	sessionKey, _ := client.AddSession(role, email, temp, crypt.GenerateHash(fingerprint), &clients)
+	sessionKey, _ := AddSession(client.Id, role, email, temp, crypt.GenerateHash(fingerprint))
     event := EventFromJson(testjson.EventJson)
     eventID, err := CreateEvent(event)
 	event.Append(timeslot, time)
@@ -121,7 +121,7 @@ func TestTooSmallReservation(t *testing.T) {
     slotSize := 4
     timeslot := setTimeslot(slotSize)
     client, err := NewClient(role, email, crypt.Key("asdf"), temp)
-	sessionKey, _ := client.AddSession(role, email, temp, crypt.GenerateHash(fingerprint), &clients)
+	sessionKey, _ := AddSession(client.Id, role, email, temp, crypt.GenerateHash(fingerprint))
     event := EventFromJson(testjson.EventJson)
     eventID, err := CreateEvent(event)
 	event.Append(timeslot, time)
@@ -155,7 +155,7 @@ func TestInvalidReservation(t *testing.T) {
     eventID := crypt.ID("none")
 	timeslot := utils.Epoch(1)
     client, err := NewClient(role, email, crypt.Key("asdf"), temp)
-	key, _ := client.AddSession(role, email, temp, crypt.GenerateHash(fingerprint), &clients)
+	key, _ := AddSession(client.Id, role, email, temp, crypt.GenerateHash(fingerprint))
     if err != nil {
         t.Errorf("Unexpected error in creating event: %v", err)
     }
@@ -182,7 +182,7 @@ func TestFullSlotsReservation(t *testing.T) {
     eventID, err := CreateEvent(event)
 	event.Append(timeslot, time)
     client, err := NewClient(role, email, crypt.Key("asdf"), temp)
-	key, _ := client.AddSession(role, email, temp, crypt.GenerateHash(fingerprint), &clients)
+	key, _ := AddSession(client.Id, role, email, temp, crypt.GenerateHash(fingerprint))
     if err != nil {
         t.Errorf("Unexpected error in creating event: %v", err)
     }

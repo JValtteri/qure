@@ -64,14 +64,15 @@ func TestEditClient(t *testing.T) {
 	role := "test"
 	client, _ := NewClient(role, email, crypt.Key("asdf"), false)
 	/* Change Client Password */
-	ChangeClientPassword(client, "qwerty")
+	ChangeClientPassword(client.Id, "qwerty")
+	client, _ = GetClientByIDCopy(client.Id)
 	ok := crypt.CompareToHash("qwerty", client.Password)
 	if !ok {
 		t.Errorf("Expected: %v, Got: %v\n", true, ok)
 	}
 	var newRole = "new-test-role"
 	/* Change Client Role */
-	ChangeClientRole(client, newRole)
+	ChangeClientRole(client.Id, newRole)
 	client, ok = GetClientByEmail(email)
 	if !ok {
 		t.Errorf("Expected: %v, Got: %v\n", true, ok)
@@ -92,11 +93,11 @@ func TestRemoveClient(t *testing.T) {
     if len(id) < 16 {
         t.Errorf("Test error: Created client corrupt")
     }
-	_, err := AddSession(client, "test", email, false, "some fingerprint")
+	_, err := AddSession(client.Id, "test", email, false, "some fingerprint")
 	if err != nil {
 		t.Errorf("Test error: Adding Session failed: %v", err)
 	}
-    RemoveClient(client)
+    RemoveClient(client.Id)
     _, found := clients.ByEmail[email]
     expect := false
     if found {

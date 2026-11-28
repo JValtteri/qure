@@ -50,7 +50,7 @@ func TestSaveLoadAndReIndexReservations(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Error in creating client: %v", err)
 	}
-	sessionKey, _ := client.AddSession(role, email, temp, crypt.GenerateHash(fingerprint), &clients)
+	sessionKey, _ := AddSession(client.Id, role, email, temp, crypt.GenerateHash(fingerprint))
 	event := EventFromJson(testjson.EventJson)
 	eventID, err := CreateEvent(event)
 	event.Append(timeslot, time)
@@ -71,9 +71,15 @@ func TestSaveLoadAndReIndexReservations(t *testing.T) {
 // Tests that save processes are thread safe
 func TestMultipleSaves(t *testing.T) {
 	InitWaitGroup(&testwg)
-	go Save(testFileName)
-	go Save(testFileName)
-	go Save(testFileName)
+	var saves sync.WaitGroup
+	for i := 0; i < 3; i++ {
+		saves.Add(1)
+		go func() {
+			defer saves.Done()
+			Save(testFileName)
+		}()
+	}
+	saves.Wait()
 	testwg.Wait()
 	os.Remove(testFileName)
 }

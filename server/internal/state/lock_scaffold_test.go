@@ -64,7 +64,7 @@ func TestGetClientBySessionCopyReturnsClone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	key, err := AddSession(client, "test", email, false, "fp")
+	key, err := AddSession(client.Id, "test", email, false, "fp")
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}
@@ -135,7 +135,7 @@ func TestGetReservationViewCopy(t *testing.T) {
 	}
 	_, _ = NewClient("test", "rv@example.com", crypt.Key("pw"), false)
 	client, _ := GetClientByEmail("rv@example.com")
-	key, _ := AddSession(client, "test", "rv@example.com", false, "fp")
+	key, _ := AddSession(client.Id, "test", "rv@example.com", false, "fp")
 	res := MakeReservation(key, "rv@example.com", "fp", crypt.GenerateHash("fp"), 1, id, 1000, "")
 	if res.Error != "" {
 		t.Fatalf("MakeReservation: %s", res.Error)

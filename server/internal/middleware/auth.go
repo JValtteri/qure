@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"errors"
 	"fmt"
 	"log"
 
@@ -13,7 +14,7 @@ import (
 
 // Login with a regular account
 func Login(rq LoginRequest) (Authentication) {
-    client, found := state.GetClientByEmail(rq.User)
+    client, found := state.GetClientByEmailCopy(rq.User)
     if !found {
         return Authentication{}
     }
@@ -40,15 +41,14 @@ func AuthenticateSession(rq AuthenticateRequest) Authentication {
     if err != nil {
         return auth
     }
-	populateAuthObject(&auth, true, client.GetRole())
+	populateAuthObject(&auth, true, client.Role)
     auth.SessionKey = rq.SessionKey
-    auth.User = client.GetEmail()
+    auth.User = client.Email
     return auth
 }
 
 func Register(rq RegisterRequest) RegistrationResponse {
     role := "guest"
-    temp := false
     if len(rq.User) < c.GetConfig().MIN_USERNAME_LENGTH {
         return RegistrationResponse{
             Error: fmt.Sprintf("Username length must be at least %v characters", c.GetConfig().MIN_USERNAME_LENGTH),
@@ -59,11 +59,7 @@ func Register(rq RegisterRequest) RegistrationResponse {
             Error: fmt.Sprintf("Password length must be at least %v characters", c.GetConfig().MIN_PASSWORD_LENGTH),
         }
     }
-    client, err := state.NewClient(role, rq.User, rq.Password, temp)
-    if err != nil {
-        return RegistrationResponse{Error: fmt.Sprintf("%v", err)}
-    }
-    key, err := state.AddSession(client, role, rq.User, temp, rq.HashPrint)
+    _, key, err := state.NewClientWithSession(role, rq.User, rq.Password, rq.HashPrint)
     if err != nil {
         return RegistrationResponse{Error: fmt.Sprintf("%v", err)}
     }
@@ -96,26 +92,20 @@ func ChangePassword(rq PasswordChangeRequest) PasswordChangeResponse {
 		Success: false,
 		Error: "Authentication failed",
 	}
-	client, found := state.GetClientByEmail(rq.User)
-	if !found {
+	key, err := state.ChangePasswordAndRotate(
+		rq.User,
+		rq.SessionKey,
+		rq.Fingerprint,
+		rq.HashPrint,
+		rq.Password,
+		rq.NewPassword,
+	)
+	if errors.Is(err, state.ErrClientNotFound) {
 		log.Printf("Attempted change password on non-existant user '%v'\n", rq.User)
 		return failure
 	}
-	auth := AuthenticateSession(AuthenticateRequest{rq.SessionKey, rq.Fingerprint})
-	if !auth.Authenticated {
-		return failure
-	}
-	auth = checkPasswordAuthentication(client, rq.Password, rq.HashPrint)
-	if !auth.Authenticated {
-		return failure
-	}
-	state.ChangeClientPassword(client, rq.NewPassword)
-	// Reset all sessions as a precaution
-	// but renew current sessuion
-	client.ClearSessions()
-	key, err := state.AddSession(client, client.GetRole(), client.GetEmail(), false, rq.HashPrint)
 	if err != nil {
-		return PasswordChangeResponse{ Error: fmt.Sprintf("%v", err)}
+		return failure
 	}
 	return PasswordChangeResponse{ Success: true, SessionKey: key }
 }
@@ -125,7 +115,7 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 		Success: false,
 		Error: "Authentication failed",
 	}
-	client, found := state.GetClientByEmail(rq.User)
+	client, found := state.GetClientByEmailCopy(rq.User)
 	if !found {
 		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
 		return failure
@@ -138,7 +128,7 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	if !auth.Authenticated {
 		return failure
 	}
-	state.RemoveClient(client)
+	state.RemoveClient(client.Id)
 	return SuccessResponse{
 		Success: true,
 	}
@@ -147,18 +137,18 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 func checkPasswordAuthentication(
 	client *model.Client,  password crypt.Key,  hashedFingerprint crypt.Hash,
 ) Authentication {
-    authorized := crypt.CompareToHash(password, client.GetPasswordHash())
+    authorized := crypt.CompareToHash(password, client.Password)
     if !authorized {
-        log.Printf("Client '%v's' password didn't match\n", client.GetEmail())
+        log.Printf("Client '%v's' password didn't match\n", client.Email)
         return Authentication{}
     }
     auth := Authentication{}
-	populateAuthObject(&auth, authorized, client.GetRole())
-    key, err := state.AddSession(client, client.GetRole(), client.GetEmail(), false, hashedFingerprint)
+	populateAuthObject(&auth, authorized, client.Role)
+    key, err := state.AddSession(client.Id, client.Role, client.Email, false, hashedFingerprint)
     if err != nil {
         return Authentication{Error: fmt.Sprintf("%v", err)}
     }
-    auth.User = client.GetEmail()
+    auth.User = client.Email
     auth.SessionKey = key
     return auth
 }

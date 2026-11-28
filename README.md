@@ -16,20 +16,17 @@ A particular focus is in ensuring the system is provably compliant with GDPR and
 ![screenshot](images/Screenshot.png)
 
 
-
 ## Index
 
 - [Description](#description)
 - [Components](#components)
-- [Project Status](#project-status)
-- [Setting up dev enviroment](#setting-up-dev-enviroment)
 - [Deploying](#deploying)
 - [Copyright Notice](#copyright-notice)
 
 #### See also:
 
 - [**Documentation**](./doc/README.md)
-    - [Dev Documentation](-/doc/dev.md)
+    - [Dev Documentation](./doc/dev.md)
     - [Licenses](./doc/licenses/README.md)
 - **QuRe**
     - [Frontend Documentation](./client/README.md)
@@ -57,6 +54,8 @@ There are two docker image variants available:
 `latest` is the newest stable **release**, intended for production use. `dev` is the tip of the main branch, which - following proper practices - should be stable, but is intended as deployment test prior to proper release.
 
 ### Run setup:
+The recommended procedure for deploying using **Docker** is to run the setup script. This ensures you have the necessary **folder structure**, **users** and **config templates** ready.
+
 ```
 curl -fsSL "https://raw.githubusercontent.com/JValtteri/qure/refs/heads/main/setup.sh | sh"
 ```

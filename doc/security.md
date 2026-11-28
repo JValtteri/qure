@@ -10,6 +10,7 @@
 - [Fingerprinting](#fingerprinting)
 - [Access Conditions](#access-conditions)
 - [Data Logging](#data-logging)
+- [Why Docker](#why-docker)
 - [Potential Issues](#potential-issues)
 
 ## Collected Data
@@ -65,6 +66,19 @@ Access attempts to **personally identifiable information** (PII) are logged to c
 
 To comply with GDPR Article 14:3, the logs should be rotated once per month to reduce necessary manual work. This way any potentially identifyable information is not stored in the logs for longer than one month and no manual action is needed to remove the data.
 
+## Why Docker
+
+There are multiple reasons, but in addition to easier deployment and less "works on my machine" problems, there are significant cyber security benefits.[^1]
+
+The Docker build provided by this repo is hardened in multiple ways:
+- Docker container in itself is to a degree **isolated** from the host system.
+- The [docker-compose.yml](../docker-compose.yml) explicitly drops most **kernel capabilities**.
+- The system is built as a **static binary** inside a **scratch image**, meaning that the image doesn't contain anything but the binary itself.
+
+Together these three layers of security help protect the host system from any flaw in the reservation system.
+
+[^1]: https://trepo.tuni.fi/handle/10024/238133
+
 ## Potential Issues
 
 - [ ] **Session keys in searchable clientsBySession map are unhashed**
@@ -79,7 +93,8 @@ To comply with GDPR Article 14:3, the logs should be rotated once per month to r
     - [ ] Dates
     - [ ] Times
     - [ ] Reservation sizes
-- [ ] No request throttling mechanism implemented. Backend is suceptible to DoS attacks.
+DoS attacks.
 - [ ] Number of sessions is unlimited (Risk: out of memory crash)
 - [ ] Number of users is unlimited (Risk: out of memory crash)
 - [ ] Request performance is low (Risk: DoS)
+

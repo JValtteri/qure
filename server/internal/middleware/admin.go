@@ -57,11 +57,7 @@ func GetEventReservations(req EventRequest) []ReservationResponse {
 	if err != nil {
 		return response
 	}
-	for _, view := range eventReservations {
-		response = append(response, reservationViewToResponse(view))
-	}
-
-	return response
+	return reservationViewsToResponses(eventReservations)
 }
 
 // Requests list of all users. Access attempts to PII are logged to comply with GDPR Article 33:1,3 and Article 34:6
@@ -97,14 +93,10 @@ func AdminListUserReservatoions(rq EnhancedUserRequest) []ReservationResponse {
 	log.Print(logGdprFormat(username, action, true))
 
 	client, found := state.GetClientByEmail(rq.User)
-	var response []ReservationResponse
 	if !found {
-		return response
+		return nil
 	}
-	for _, view := range state.GetClientReservationViews(client.Id) {
-		response = append(response, reservationViewToResponse(view))
-	}
-	return response
+	return reservationViewsToResponses(state.GetClientReservationViews(client.Id))
 }
 
 func AdminChangeUserRole(rq RoleChangeRequest) SuccessResponse {

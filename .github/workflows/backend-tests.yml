@@ -59,9 +59,11 @@ jobs:
           style: flat
           github-token: "${{ secrets.GITHUB_TOKEN }}"
 
-  # Required status check for pull requests: add `backend-race` to the
-  # branch protection rules for main. Branch protection is a repo setting
-  # and cannot be enforced from this workflow file.
+  # This job publishes the `backend-race` check; it does not block merges by
+  # itself. A repository admin must add `backend-race` to the required status
+  # checks in branch protection for the target branch (e.g. main). Until that
+  # repo setting is enabled, a failing race job is informational and a pull
+  # request can still merge. Branch protection cannot be set from this file.
   backend-race:
     runs-on: ubuntu-latest
     defaults:

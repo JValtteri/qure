@@ -19,9 +19,7 @@ func setTimeslot(size int) model.Timeslot {
 func TestValidateBadReservation(t *testing.T) {
 	ResetEvents()
 	ResetClients()
-	timeslot := utils.Epoch(0)
-	size := 1
-	res, _ := newReservationObject(nil, crypt.ID("bad"), timeslot, size)
+	res := model.Reservation{}
 	err := res.RegisterLocked(&reservations, &clients)
 	t.Logf("%v\n", err)
 	if err == nil {

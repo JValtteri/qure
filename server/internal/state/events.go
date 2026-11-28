@@ -119,13 +119,17 @@ func GetEventReservations(id crypt.ID) ([]model.ReservationView, error) {
 }
 
 func RemoveEvent(id crypt.ID) bool {
-	eventsMu.Lock()
-	defer eventsMu.Unlock()
+	unlock := lockReservationState()
+	defer unlock()
 
 	if _, ok := events[id]; !ok {
 		return false
 	}
-	// TODO: Notify people with reservations that the event is cancelled
+	// Reservations are dropped with the event so none can point at a removed
+	// event. The matching helper also clears client and email indexes.
+	removeReservationsMatchingLocked(func(res model.Reservation) bool {
+		return res.Event != nil && res.Event.ID == id
+	})
 	delete(events, id)
 	return true
 }

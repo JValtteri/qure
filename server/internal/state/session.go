@@ -5,9 +5,9 @@ import (
 	"fmt"
 
 	c "github.com/JValtteri/qure/server/internal/config"
-	"github.com/JValtteri/qure/server/internal/utils"
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/state/model"
+	"github.com/JValtteri/qure/server/internal/utils"
 )
 
 var (
@@ -54,28 +54,31 @@ func ChangePasswordAndRotate(
 		return "", ErrAuthentication
 	}
 
+	// Generate the replacement key before changing anything. Once the key
+	// exists, the rest of the rotation cannot fail.
+	key, err := createSessionKey()
+	if err != nil {
+		return "", fmt.Errorf("error creating key: %v", err)
+	}
 	client.Password = newHash
 	clearSessionsLocked(client)
-	key, err := addSessionLocked(client, client.Role, client.Email, false, newSessionFingerprint)
-	if err != nil {
-		return "", err
-	}
+	appendSessionLocked(client, key, newSessionFingerprint)
 	return key, nil
 }
 
 func AddSession(
-	clientID	crypt.ID,
-	role		string,
-	email		string,
-	temp		bool,
-	fingerprint	crypt.Hash,
+	clientID crypt.ID,
+	role string,
+	email string,
+	temp bool,
+	fingerprint crypt.Hash,
 ) (crypt.Key, error) {
 	defer lockClientsWrite()()
 	client, found := getClientByIDLocked(clientID)
 	if !found {
 		return "", fmt.Errorf("client not found: %v", clientID)
 	}
-	return addSessionLocked(client, role, email, temp, fingerprint)
+	return addSessionLocked(client, fingerprint)
 }
 
 func authenticateSessionLocked(sessionKey crypt.Key, resumeFingerprint string) (*model.Client, error) {

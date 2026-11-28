@@ -1,41 +1,12 @@
 package model
 
 import (
-	"sync"
-
 	"github.com/JValtteri/qure/server/internal/crypt"
 )
 
 type Reservations struct {
-	mu      sync.RWMutex
 	ByID    map[crypt.ID]Reservation
 	ByEmail map[string]*Reservation
-}
-
-func (r *Reservations) Lock() {
-	r.mu.Lock()
-}
-
-func (r *Reservations) Unlock() {
-	r.mu.Unlock()
-}
-
-func (r *Reservations) RLock() {
-	r.mu.RLock()
-}
-
-func (r *Reservations) RUnlock() {
-	r.mu.RUnlock()
-}
-
-// Update writes a reservation to all indexes. Direct model callers use this
-// lock-taking wrapper; state callers hold the locks and use UpdateLocked.
-func (r *Reservations) Update(res Reservation, clients *Clients) error {
-	r.Lock()
-	defer r.Unlock()
-	clientsLock.Lock()
-	defer clientsLock.Unlock()
-	return r.UpdateLocked(res, clients)
 }
 
 // UpdateLocked updates reservations.ByID, reservations.ByEmail and the

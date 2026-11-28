@@ -16,6 +16,8 @@ type PersistedStore struct {
 	Reservations	map[crypt.ID]model.Reservation		// reservations.byID
 }
 
+// SaveGob is not thread-safe by itself. The state package holds every
+// collection lock for the duration of the call.
 func SaveGob(
 	filename string,
 	clients *model.Clients,
@@ -23,12 +25,6 @@ func SaveGob(
 	reservations *model.Reservations,
 ) error {
 	store := emptyStore()
-	clients.RLock()
-	reservations.RLock()
-
-	defer clients.RUnlock()
-	defer reservations.RUnlock()
-
 	maps.Copy(store.Clients, clients.ByID)
 	maps.Copy(store.Events, *events)
 	maps.Copy(store.Reservations, reservations.ByID)

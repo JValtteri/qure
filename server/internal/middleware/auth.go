@@ -14,7 +14,7 @@ import (
 
 // Login with a regular account
 func Login(rq LoginRequest) (Authentication) {
-    client, found := state.GetClientByEmailCopy(rq.User)
+    client, found := state.GetClientByEmail(rq.User)
     if !found {
         return Authentication{}
     }
@@ -115,7 +115,7 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 		Success: false,
 		Error: "Authentication failed",
 	}
-	client, found := state.GetClientByEmailCopy(rq.User)
+	client, found := state.GetClientByEmail(rq.User)
 	if !found {
 		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
 		return failure

@@ -9,3 +9,27 @@ var (
 	eventsMu       sync.RWMutex
 	reservationsMu sync.RWMutex
 )
+
+// lockAllStateRead takes every collection read lock in the fixed lock order.
+func lockAllStateRead() func() {
+	eventsMu.RLock()
+	reservationsMu.RLock()
+	clientsMu.RLock()
+	return func() {
+		clientsMu.RUnlock()
+		reservationsMu.RUnlock()
+		eventsMu.RUnlock()
+	}
+}
+
+// lockAllStateWrite takes every collection write lock in the fixed lock order.
+func lockAllStateWrite() func() {
+	eventsMu.Lock()
+	reservationsMu.Lock()
+	clientsMu.Lock()
+	return func() {
+		clientsMu.Unlock()
+		reservationsMu.Unlock()
+		eventsMu.Unlock()
+	}
+}

@@ -9,7 +9,7 @@ import (
 
 func GetEvents(rq EventRequest) []model.Event {
 	isAdmin := checkStaffStatus(rq)
-	events := state.GetEventsCopy(isAdmin)
+	events := state.GetEvents(isAdmin)
 	for i := range events {
 		events[i].LongDescription = ""
 	}
@@ -18,7 +18,7 @@ func GetEvents(rq EventRequest) []model.Event {
 
 func GetEvent(eventRequest EventRequest) model.Event {
 	isAdmin := checkStaffStatus(eventRequest)
-	event, err := state.GetEventCopy(eventRequest.EventID, isAdmin)
+	event, err := state.GetEvent(eventRequest.EventID, isAdmin)
 	if err != nil {
 		log.Printf("Error getting event: %v\n", err)
 	}

@@ -43,47 +43,16 @@ func GetClientBySession(sessionKey crypt.Key) (*model.Client, bool) {
 	return client.Clone(), found
 }
 
-// lockClientsRead and lockClientsWrite hold both the state-owned lock and the
-// legacy model lock. The model lock is still used by reservation and
-// persistence code; holding both keeps those paths consistent until they are
-// migrated in later tickets.
+// lockClientsRead and lockClientsWrite are the only client lock entry points.
+// They are private to state, so callers cannot bypass the boundary.
 func lockClientsRead() func() {
 	clientsMu.RLock()
-	clients.RLock()
-	return func() {
-		clients.RUnlock()
-		clientsMu.RUnlock()
-	}
+	return clientsMu.RUnlock
 }
 
 func lockClientsWrite() func() {
 	clientsMu.Lock()
-	clients.Lock()
-	return func() {
-		clients.Unlock()
-		clientsMu.Unlock()
-	}
-}
-
-// GetClientByEmailCopy returns a cloned client. It is safe for callers to read without holding state locks.
-func GetClientByEmailCopy(email string) (*model.Client, bool) {
-	defer lockClientsRead()()
-	client, found := getClientByEmailLocked(email)
-	return client.Clone(), found
-}
-
-// GetClientByIDCopy returns a cloned client. It is safe for callers to read without holding state locks.
-func GetClientByIDCopy(clientID crypt.ID) (*model.Client, bool) {
-	defer lockClientsRead()()
-	client, found := getClientByIDLocked(clientID)
-	return client.Clone(), found
-}
-
-// GetClientBySessionCopy returns a cloned client. It is safe for callers to read without holding state locks.
-func GetClientBySessionCopy(sessionKey crypt.Key) (*model.Client, bool) {
-	defer lockClientsRead()()
-	client, found := getClientBySessionLocked(sessionKey)
-	return client.Clone(), found
+	return clientsMu.Unlock
 }
 
 func GetAllClients(isAdmin bool) []model.Client {

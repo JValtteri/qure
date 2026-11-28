@@ -14,20 +14,7 @@ import (
 // releases them in reverse order. Callers must not call locking state helpers
 // while holding these locks.
 func lockReservationState() func() {
-	eventsMu.Lock()
-	model.Eventslock.Lock()
-	reservationsMu.Lock()
-	reservations.Lock()
-	clientsMu.Lock()
-	clients.Lock()
-	return func() {
-		clients.Unlock()
-		clientsMu.Unlock()
-		reservations.Unlock()
-		reservationsMu.Unlock()
-		model.Eventslock.Unlock()
-		eventsMu.Unlock()
-	}
+	return lockAllStateWrite()
 }
 
 // MakeReservation is a single locked transaction: session or temporary client,
@@ -294,8 +281,6 @@ func newReservationObject(
 ) (model.Reservation, error) {
 	eventsMu.RLock()
 	defer eventsMu.RUnlock()
-	model.Eventslock.RLock()
-	defer model.Eventslock.RUnlock()
 	return newReservationObjectLocked(client, eventID, timeslot, size)
 }
 
@@ -362,12 +347,8 @@ func getClientReservationViewsLocked(clientID crypt.ID) []model.ReservationView 
 func GetClientReservationViews(clientID crypt.ID) []model.ReservationView {
 	reservationsMu.RLock()
 	defer reservationsMu.RUnlock()
-	reservations.RLock()
-	defer reservations.RUnlock()
 	clientsMu.RLock()
 	defer clientsMu.RUnlock()
-	clients.RLock()
-	defer clients.RUnlock()
 	return getClientReservationViewsLocked(clientID)
 }
 
@@ -376,12 +357,8 @@ func GetClientReservationViews(clientID crypt.ID) []model.ReservationView {
 func GetReservationViewsBySession(sessionKey crypt.Key) []model.ReservationView {
 	reservationsMu.RLock()
 	defer reservationsMu.RUnlock()
-	reservations.RLock()
-	defer reservations.RUnlock()
 	clientsMu.RLock()
 	defer clientsMu.RUnlock()
-	clients.RLock()
-	defer clients.RUnlock()
 	client, found := getClientBySessionLocked(sessionKey)
 	if !found || client == nil {
 		return nil
@@ -389,12 +366,11 @@ func GetReservationViewsBySession(sessionKey crypt.Key) []model.ReservationView 
 	return getClientReservationViewsLocked(client.Id)
 }
 
-// GetReservationViewCopy returns a small reservation view copy under state-owned reservation lock.
-func GetReservationViewCopy(reservationID crypt.ID) (model.ReservationView, bool) {
+// GetReservationView returns a small reservation view copy under the
+// state-owned reservation lock.
+func GetReservationView(reservationID crypt.ID) (model.ReservationView, bool) {
 	reservationsMu.RLock()
 	defer reservationsMu.RUnlock()
-	reservations.RLock()
-	defer reservations.RUnlock()
 	res, ok := getReservationByIDLocked(reservationID)
 	if !ok {
 		return model.ReservationView{}, false

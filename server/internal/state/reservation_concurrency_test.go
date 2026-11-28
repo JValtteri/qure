@@ -15,8 +15,7 @@ func resetReservationState(t *testing.T) {
 	reset := func() {
 		ResetEvents()
 		ResetClients()
-		reservations.ByID = make(map[crypt.ID]model.Reservation)
-		reservations.ByEmail = make(map[string]*model.Reservation)
+		ResetReservations()
 	}
 	reset()
 	t.Cleanup(reset)
@@ -69,7 +68,7 @@ func TestClientReservationViewsUseStoredState(t *testing.T) {
 	if len(views) != 1 || views[0].Id != second.Id || views[0].Confirmed != 1 || views[0].EventID != eventID {
 		t.Fatalf("session reservation views did not reflect promotion: %+v", views)
 	}
-	clientCopy, found := GetClientByEmailCopy("list-second@example.com")
+	clientCopy, found := GetClientByEmail("list-second@example.com")
 	if !found {
 		t.Fatalf("client not found")
 	}
@@ -160,16 +159,16 @@ func TestConcurrentReservationsKeepCapacityQueueAndUniqueIDs(t *testing.T) {
 		t.Fatalf("expected %d confirmed and %d queued, got %d and %d", capacity, requests-capacity, confirmed, queued)
 	}
 
-	event, err := GetEventCopy(eventID, true)
+	event, err := GetEvent(eventID, true)
 	if err != nil {
-		t.Fatalf("GetEventCopy: %v", err)
+		t.Fatalf("GetEvent: %v", err)
 	}
 	slot := event.Timeslots[timeslot]
 	if len(slot.Reservations) != capacity || len(slot.Queue) != requests-capacity || slot.Reserved != capacity {
 		t.Fatalf("unexpected timeslot: %+v", slot)
 	}
 	for _, reply := range replies {
-		stored, found := GetReservationViewCopy(reply.Id)
+		stored, found := GetReservationView(reply.Id)
 		if !found || stored.Confirmed != reply.Confirmed {
 			t.Fatalf("stored reservation disagrees with reply: %+v, found=%v", stored, found)
 		}
@@ -216,12 +215,12 @@ func TestConcurrentAmendAndCancelHaveOneFinalState(t *testing.T) {
 	close(start)
 	wg.Wait()
 
-	event, err := GetEventCopy(eventID, true)
+	event, err := GetEvent(eventID, true)
 	if err != nil {
-		t.Fatalf("GetEventCopy: %v", err)
+		t.Fatalf("GetEvent: %v", err)
 	}
 	slot := event.Timeslots[timeslot]
-	view, found := GetReservationViewCopy(initial.Id)
+	view, found := GetReservationView(initial.Id)
 	if !found {
 		if countID(slot.Reservations, initial.Id) != 0 || countID(slot.Queue, initial.Id) != 0 {
 			t.Fatalf("canceled reservation is still in the timeslot: %+v", slot)
@@ -272,9 +271,9 @@ func TestQueuePromotionUpdatesConfirmedCountsOnce(t *testing.T) {
 		t.Fatalf("cancel: %s", canceled.Error)
 	}
 
-	event, err := GetEventCopy(eventID, true)
+	event, err := GetEvent(eventID, true)
 	if err != nil {
-		t.Fatalf("GetEventCopy: %v", err)
+		t.Fatalf("GetEvent: %v", err)
 	}
 	slot := event.Timeslots[timeslot]
 	if len(slot.Reservations) != capacity || len(slot.Queue) != 1 || slot.Reserved != capacity {
@@ -285,14 +284,14 @@ func TestQueuePromotionUpdatesConfirmedCountsOnce(t *testing.T) {
 		if i == len(waiting)-1 {
 			wantConfirmed = 0 // only two of the three queued slots fit
 		}
-		stored, found := GetReservationViewCopy(view.Id)
+		stored, found := GetReservationView(view.Id)
 		if !found || stored.Confirmed != wantConfirmed {
 			t.Fatalf("promoted reservation %d has confirmed=%d, want %d: %+v, found=%v", i, stored.Confirmed, wantConfirmed, stored, found)
 		}
 		if countID(slot.Reservations, view.Id) != wantConfirmed || countID(slot.Queue, view.Id) != 1-wantConfirmed {
 			t.Fatalf("promotion %d disagrees with timeslot: %+v", i, slot)
 		}
-		clientCopy, found := GetClientByIDCopy(view.Client)
+		clientCopy, found := GetClientByID(view.Client)
 		if !found {
 			t.Fatalf("client for promoted reservation %d not found", i)
 		}

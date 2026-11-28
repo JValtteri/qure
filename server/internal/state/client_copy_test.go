@@ -18,7 +18,7 @@ func TestClientCopyIsolatesMutableState(t *testing.T) {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
 
-	copied, found := GetClientByIDCopy(id)
+	copied, found := GetClientByID(id)
 	if !found {
 		t.Fatalf("Expected client copy")
 	}
@@ -40,7 +40,7 @@ func TestClientCopyIsolatesMutableState(t *testing.T) {
 	if session, found := original.Sessions[key]; !found || session.Fingerprint != fingerprint {
 		t.Fatalf("Copy mutation changed stored sessions: %+v", original.Sessions)
 	}
-	if _, found := GetClientBySessionCopy(key); !found {
+	if _, found := GetClientBySession(key); !found {
 		t.Fatalf("Copy mutation removed the session index")
 	}
 }
@@ -58,7 +58,7 @@ func TestClientMutatorsUseIDs(t *testing.T) {
 	if err := ChangeClientPassword(id, crypt.Key("new-password")); err != nil {
 		t.Fatalf("ChangeClientPassword: %v", err)
 	}
-	client, found := GetClientByIDCopy(id)
+	client, found := GetClientByID(id)
 	if !found {
 		t.Fatalf("Expected client after password change")
 	}
@@ -69,7 +69,7 @@ func TestClientMutatorsUseIDs(t *testing.T) {
 	if err := ChangeClientRole(id, "staff"); err != nil {
 		t.Fatalf("ChangeClientRole: %v", err)
 	}
-	client, found = GetClientByIDCopy(id)
+	client, found = GetClientByID(id)
 	if !found || client.Role != "staff" {
 		t.Fatalf("Role was not changed by ID: %+v", client)
 	}
@@ -81,13 +81,13 @@ func TestClientMutatorsUseIDs(t *testing.T) {
 	if err := RemoveClient(id); err != nil {
 		t.Fatalf("RemoveClient: %v", err)
 	}
-	if _, found := GetClientByIDCopy(id); found {
+	if _, found := GetClientByID(id); found {
 		t.Fatalf("Client still found by ID after removal")
 	}
-	if _, found := GetClientByEmailCopy(email); found {
+	if _, found := GetClientByEmail(email); found {
 		t.Fatalf("Client still found by email after removal")
 	}
-	if _, found := GetClientBySessionCopy(key); found {
+	if _, found := GetClientBySession(key); found {
 		t.Fatalf("Client still found by initial session after removal")
 	}
 }

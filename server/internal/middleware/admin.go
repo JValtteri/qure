@@ -53,7 +53,7 @@ func GetEventReservations(req EventRequest) []ReservationResponse {
 	if !authorized {
 		return response
 	}
-	eventReservations, err := state.GetEventReservationsCopy(req.EventID)
+	eventReservations, err := state.GetEventReservations(req.EventID)
 	if err != nil {
 		return response
 	}
@@ -67,7 +67,7 @@ func GetEventReservations(req EventRequest) []ReservationResponse {
 // Requests list of all users. Access attempts to PII are logged to comply with GDPR Article 33:1,3 and Article 34:6
 func ListAllUsers(rq AuthenticateRequest) []model.Client {
 	var response []model.Client
-	var reqUser, found = state.GetClientBySessionCopy(rq.SessionKey)
+	var reqUser, found = state.GetClientBySession(rq.SessionKey)
 	var action = "list of all users"
 	var username = ""
 
@@ -96,7 +96,7 @@ func AdminListUserReservatoions(rq EnhancedUserRequest) []ReservationResponse {
 	}
 	log.Print(logGdprFormat(username, action, true))
 
-	client, found := state.GetClientByEmailCopy(rq.User)
+	client, found := state.GetClientByEmail(rq.User)
 	var response []ReservationResponse
 	if !found {
 		return response
@@ -121,7 +121,7 @@ func AdminChangeUserRole(rq RoleChangeRequest) SuccessResponse {
 	}
 	log.Print(logGdprFormat(username, action, true))
 
-	client, found := state.GetClientByEmailCopy(rq.User)
+	client, found := state.GetClientByEmail(rq.User)
 	if !found {
 		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
 		return failure
@@ -146,7 +146,7 @@ func AdminRemoveUser(rq EnhancedUserRequest) SuccessResponse {
 		return failure
 	}
 	log.Print(logGdprFormat(username, action, true))
-	client, found := state.GetClientByEmailCopy(rq.User)
+	client, found := state.GetClientByEmail(rq.User)
 	if !found {
 		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
 		return failure
@@ -186,7 +186,7 @@ func adminAuthority(sessionKey crypt.Key, fingerprint string) (bool, error) {
 
 // Checks for valid admin authority and password
 func enhancedAdminAuthority(password crypt.Key, sessionKey crypt.Key, hashPrint crypt.Hash) (bool, string, error) {
-	admin, found := state.GetClientBySessionCopy(sessionKey)
+	admin, found := state.GetClientBySession(sessionKey)
 	if !found {
 		log.Printf(
 			"Admin authentication failed: session not found Key: %v\n", sessionKey)

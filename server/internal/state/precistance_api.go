@@ -47,6 +47,9 @@ func Save(filename string) {
 		return
 	}
 	defer freeFile()
+	// saveload expects the caller to hold the locks; no other package owns them.
+	unlock := lockAllStateRead()
+	defer unlock()
 	saveload.SaveGob(filename, &clients, &events, &reservations)
 }
 
@@ -67,6 +70,8 @@ func freeFile() {
 }
 
 func Load(filename string) {
+	unlock := lockAllStateWrite()
+	defer unlock()
 	store, err := saveload.LoadGob(filename)
 	if err != nil {
 		log.Println(err)

@@ -65,7 +65,7 @@ func TestEditClient(t *testing.T) {
 	client, _ := NewClient(role, email, crypt.Key("asdf"), false)
 	/* Change Client Password */
 	ChangeClientPassword(client.Id, "qwerty")
-	client, _ = GetClientByIDCopy(client.Id)
+	client, _ = GetClientByID(client.Id)
 	ok := crypt.CompareToHash("qwerty", client.Password)
 	if !ok {
 		t.Errorf("Expected: %v, Got: %v\n", true, ok)

@@ -57,14 +57,14 @@ func TestConcurrentRegistrationCreatesOneClientAndSession(t *testing.T) {
 		t.Fatalf("Expected exactly one successful registration, got %d: %+v", successes, responses)
 	}
 
-	client, found := state.GetClientByEmailCopy(email)
+	client, found := state.GetClientByEmail(email)
 	if !found {
 		t.Fatalf("Expected one client for %q, got none", email)
 	}
 	if len(client.Sessions) != 1 {
 		t.Fatalf("Expected exactly one session, got %d", len(client.Sessions))
 	}
-	if _, found := state.GetClientBySessionCopy(key); !found {
+	if _, found := state.GetClientBySession(key); !found {
 		t.Fatalf("Expected winning session key to resolve to a client")
 	}
 	auth := postAPI[ware.Authentication](t, authenticateSession,
@@ -138,7 +138,7 @@ func TestConcurrentPasswordChangesRotateToSingleSession(t *testing.T) {
 		t.Fatalf("Expected exactly one successful password change, got %d: %+v", successes, responses)
 	}
 
-	client, found := state.GetClientByEmailCopy(user)
+	client, found := state.GetClientByEmail(user)
 	if !found {
 		t.Fatalf("Expected client %q after password change", user)
 	}
@@ -149,7 +149,7 @@ func TestConcurrentPasswordChangesRotateToSingleSession(t *testing.T) {
 		t.Fatalf("Expected new session to belong to the client")
 	}
 	for _, oldKey := range oldKeys {
-		if _, found := state.GetClientBySessionCopy(oldKey); found {
+		if _, found := state.GetClientBySession(oldKey); found {
 			t.Fatalf("Old session %q is still valid", oldKey)
 		}
 	}
@@ -228,13 +228,13 @@ func TestConcurrentSessionResumeSurvivesExpiryCulling(t *testing.T) {
 			t.Fatalf("Live session %d should authenticate: %+v", i, response)
 		}
 	}
-	if _, found := state.GetClientBySessionCopy(liveKey); !found {
+	if _, found := state.GetClientBySession(liveKey); !found {
 		t.Fatalf("Live session was removed by expiry culling")
 	}
-	if _, found := state.GetClientBySessionCopy(expiredKey); found {
+	if _, found := state.GetClientBySession(expiredKey); found {
 		t.Fatalf("Expired session is still indexed")
 	}
-	client, found := state.GetClientByEmailCopy(user)
+	client, found := state.GetClientByEmail(user)
 	if !found {
 		t.Fatalf("Expected client %q", user)
 	}

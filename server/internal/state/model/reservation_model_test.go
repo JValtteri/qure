@@ -29,7 +29,7 @@ func TestCreateAmmendAndCancelReservations(t *testing.T) {
 	res := getTestReservation()
 	res.Client = client.Id
 	res.Event = &event
-	err := res.Register(&reservations, &clients)
+	err := res.RegisterLocked(&reservations, &clients)
 	if err != nil {
 		t.Fatalf("Validating reservation failed: %s\n", err)
 	}
@@ -92,7 +92,7 @@ func TestInitialReservationQueueFunction(t *testing.T) {
 	res.Size = 3
 	res.Client = client.Id
 	res.Event = &event
-	err := res.Register(&reservations, &clients)
+	err := res.RegisterLocked(&reservations, &clients)
 	if err != nil {
 		t.Fatalf("Validating reservation failed: %s\n", err)
 	}
@@ -133,7 +133,7 @@ func TestFullSlot(t *testing.T) {
 	res1.Size = 1
 	res1.Client = client1.Id
 	res1.Event = &event
-	err := res1.Register(&reservations, &clients)
+	err := res1.RegisterLocked(&reservations, &clients)
 	if err != nil {
 		t.Fatalf("Validating reservation failed: %s\n", err)
 	}
@@ -141,7 +141,7 @@ func TestFullSlot(t *testing.T) {
 	res2.Size = 1
 	res2.Client = client2.Id
 	res2.Event = &event
-	err = res2.Register(&reservations, &clients)
+	err = res2.RegisterLocked(&reservations, &clients)
 	if err != nil {
 		t.Fatalf("Expected no error: %s\n", err)
 	}
@@ -186,19 +186,19 @@ func TestPromoteFromQueue(t *testing.T) {
 	res1.Size = 2
 	res1.Client = client1.Id
 	res1.Event = &event
-	err1 := res1.Register(&reservations, &clients)
+	err1 := res1.RegisterLocked(&reservations, &clients)
 
 	res2 := getTestReservation()
 	res2.Size = 1
 	res2.Client = client2.Id
 	res2.Event = &event
-	err2 := res2.Register(&reservations, &clients)
+	err2 := res2.RegisterLocked(&reservations, &clients)
 
 	res3 := getTestReservation()
 	res3.Size = 2
 	res3.Client = client3.Id
 	res3.Event = &event
-	err3 := res3.Register(&reservations, &clients)
+	err3 := res3.RegisterLocked(&reservations, &clients)
 
 	if err1 != nil || err2 != nil || err3 != nil {
 		t.Fatalf("Unexpected error %v %v %v\n", err1, err2, err3)
@@ -212,7 +212,7 @@ func TestPromoteFromQueue(t *testing.T) {
 
 	// Cancel fitst reservation (two slots)
 	res1.Size = 0
-	err1 = res1.Amend(&reservations, &clients) // Amend /////  Here
+	err1 = res1.AmendLocked(&reservations, &clients) // Amend /////  Here
 	if err1 != nil {
 		t.Fatalf("Unexpected error %v\n", err1)
 	}
@@ -233,7 +233,7 @@ func firstAmendTest(t *testing.T, res *Reservation, reservations *Reservations, 
 	res.Size = newSize
 	var oldReservations = len(res.getTimeslot().Reservations)
 	var oldQueue = len(res.getTimeslot().Queue)
-	var err = res.Amend(reservations, clients) // Amend /////  Here
+	var err = res.AmendLocked(reservations, clients) // Amend /////  Here
 	if err != nil {
 		t.Fatalf("Amending reservation failed: %s\n", err)
 	}
@@ -257,7 +257,7 @@ func firstAmendTest(t *testing.T, res *Reservation, reservations *Reservations, 
 func secondAmendTest(t *testing.T, res *Reservation, reservations *Reservations, clients *Clients) {
 	res.Size = 3
 	var oldQueue = len(res.getTimeslot().Queue)
-	var err = res.Amend(reservations, clients) // Amend /////  Here
+	var err = res.AmendLocked(reservations, clients) // Amend /////  Here
 	if err != nil {
 		t.Fatalf("Amending reservation failed: %s\n", err)
 	}
@@ -278,7 +278,7 @@ func secondAmendTest(t *testing.T, res *Reservation, reservations *Reservations,
 }
 
 func amendNoChangeTest(t *testing.T, res *Reservation, reservations *Reservations, clients *Clients) {
-	var err = res.Amend(reservations, clients)
+	var err = res.AmendLocked(reservations, clients)
 	if err == nil {
 		t.Fatalf("Ammend should fail when no change is made:\n")
 	}
@@ -287,7 +287,7 @@ func amendNoChangeTest(t *testing.T, res *Reservation, reservations *Reservation
 func firstReduceAmendTest(t *testing.T, res *Reservation, reservations *Reservations, clients *Clients) {
 	res.Size = 2
 	var oldQueue = len(res.getTimeslot().Queue)
-	var err = res.Amend(reservations, clients) // Amend /////  Here
+	var err = res.AmendLocked(reservations, clients) // Amend /////  Here
 	if err != nil {
 		t.Fatalf("Amending reservation failed: %s\n", err)
 	}
@@ -310,7 +310,7 @@ func firstReduceAmendTest(t *testing.T, res *Reservation, reservations *Reservat
 func secondReduceAmendTest(t *testing.T, res *Reservation, reservations *Reservations, clients *Clients) {
 	res.Size = 1
 	var oldQueue = len(res.getTimeslot().Queue)
-	var err = res.Amend(reservations, clients) // Amend /////  Here
+	var err = res.AmendLocked(reservations, clients) // Amend /////  Here
 	if err != nil {
 		t.Fatalf("Amending reservation failed: %s\n", err)
 	}
@@ -344,7 +344,7 @@ func cancelReservationsTest(t *testing.T, res *Reservation, reservations *Reserv
 	res.Size = 0
 	var oldQueue = len(res.getTimeslot().Queue)
 
-	var err = res.Cancel(reservations, clients)
+	var err = res.CancelLocked(reservations, clients)
 	if err != nil {
 		t.Fatalf("Cancelling reservation failed: %s\n", err)
 	}

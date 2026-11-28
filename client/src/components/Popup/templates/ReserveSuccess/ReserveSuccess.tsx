@@ -18,7 +18,7 @@ function ReserveSuccess({size, time, code}: Props) {
             <p className='centered'>
                 <MarkdownRenderer content={t("notification.reserved places", {size: String(size), time: posixToDateAndTime(time)})} />
             </p>
-            <label className="small-label">Your reservation ID:</label>
+            <label className="small-label">{t("notification.your id")}:</label>
             <p className="centered reservation-code">
                 {code}
             </p>

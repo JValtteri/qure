@@ -74,13 +74,13 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
                 <button onClick={ handleClose }>{t("common.close")}</button>
                 <div className="detail-time">
                     <div>
-                        Start:
+                        {t("event.start-label")}:
                     </div>
                     <div>
                         { posixToDateAndTime(eventDetails.DtStart) }
                     </div>
                     <div>
-                        End:
+                        {t("event.end-label")}:
                     </div>
                     <div>
                         { posixToDateAndTime(eventDetails.DtEnd) }
@@ -133,7 +133,7 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
                     <div>
                         <h2 className='dialog-text'>{t("warning.deleting event")}: <i>"{eventDetails.Name}"</i></h2>
                         {show.value.eventID}
-                        <p className='dialog-text'>{t("warning.are-you-sure-delete-event?")}</p>
+                        <p className='dialog-text'>{t("warning.confirm-delete-event")}</p>
                         <p className='dialog-text'><b>{t("warning.no-takebacks")}</b></p>
                     </div>
                 </ConfirmDialog>

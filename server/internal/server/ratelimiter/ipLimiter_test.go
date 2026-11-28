@@ -39,27 +39,43 @@ func TestWatchdog(t *testing.T) {
 		buckets:		make(map[IP]*LimitRule),
 		lastResetTime:	time.Now(),
 	}
-	var bucket = ipLimiter.GetBucket("first")
+	bucket := ipLimiter.GetBucket("first")
 	bucket.tokens = 0
-	go ipLimiterWatchdog(&ipLimiter, (1/(60000.0-10)), 90)
-	bucket = ipLimiter.GetBucket("first")
-	if bucket.tokens == 60000 {
-		t.Fatalf("Expected: '%v', Got: '%v'\n", "!60000", bucket.tokens)
+	// Use a 100ms interval so the immediate checks below cannot race the tick.
+	go ipLimiterWatchdog(&ipLimiter, 100.0/60000.0, 90)
+
+	if got := ipLimiter.GetBucket("first"); got != bucket || got.tokens == 60000 {
+		t.Fatalf("Expected: '%v', Got: '%v'\n", "!60000", got.tokens)
 	}
-	time.Sleep(time.Millisecond * 4)
-	bucket = ipLimiter.GetBucket("first")
-	if bucket.tokens != 60000 {
-		t.Fatalf("Expected: '%v', Got: '%v'\n", "!60000", bucket.tokens)
+	waitForNewBucket(t, &ipLimiter, bucket)
+	if got := ipLimiter.GetBucket("first"); got.tokens != 60000 {
+		t.Fatalf("Expected: '%v', Got: '%v'\n", "60000", got.tokens)
 	}
+
+	bucket = ipLimiter.GetBucket("first")
 	bucket.tokens = 0
-	bucket = ipLimiter.GetBucket("first")
-	if bucket.tokens == 60000 {
-		t.Fatalf("Expected: '%v', Got: '%v'\n", "!60000", bucket.tokens)
+	if got := ipLimiter.GetBucket("first"); got != bucket || got.tokens == 60000 {
+		t.Fatalf("Expected: '%v', Got: '%v'\n", "!60000", got.tokens)
 	}
-	time.Sleep(time.Millisecond * 4)
-	bucket = ipLimiter.GetBucket("first")
-	if bucket.tokens != 60000 {
-		t.Fatalf("Expected: '%v', Got: '%v'\n", "60000", bucket.tokens)
+	waitForNewBucket(t, &ipLimiter, bucket)
+	if got := ipLimiter.GetBucket("first"); got.tokens != 60000 {
+		t.Fatalf("Expected: '%v', Got: '%v'\n", "60000", got.tokens)
+	}
+}
+
+func waitForNewBucket(t *testing.T, ipLimiter *IPLimiter, previous *LimitRule) {
+	t.Helper()
+	timeout := time.After(2 * time.Second)
+	for {
+		select {
+		case <-timeout:
+			t.Fatal("watchdog did not clear buckets")
+		default:
+		}
+		if ipLimiter.GetBucket("first") != previous {
+			return
+		}
+		time.Sleep(time.Millisecond)
 	}
 }
 

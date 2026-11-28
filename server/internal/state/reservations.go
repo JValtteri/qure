@@ -195,3 +195,21 @@ func reservationsFor(userID crypt.ID) []*model.Reservation {
 	}
 	return client.GetReservations()
 }
+
+func getReservationByIDLocked(reservationID crypt.ID) (model.Reservation, bool) {
+	res, ok := reservations.ByID[reservationID]
+	return res, ok
+}
+
+// GetReservationViewCopy returns a small reservation view copy under state-owned reservation lock.
+func GetReservationViewCopy(reservationID crypt.ID) (model.ReservationView, bool) {
+	reservationsMu.RLock()
+	defer reservationsMu.RUnlock()
+	reservations.RLock()
+	defer reservations.RUnlock()
+	res, ok := getReservationByIDLocked(reservationID)
+	if !ok {
+		return model.ReservationView{}, false
+	}
+	return model.NewReservationView(res), true
+}

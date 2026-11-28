@@ -77,6 +77,32 @@ func (c *Client) RemoveReservation(res *Reservation) {
 	c.Reservations = filtered
 }
 
+// Clone returns a copy of the client with mutable fields copied.
+// Sessions and Reservations containers are copied; reservation pointers are copied as references.
+func (c *Client) Clone() *Client {
+	if c == nil {
+		return nil
+	}
+	clone := *c
+	if c.Sessions != nil {
+		clone.Sessions = make(map[crypt.Key]Session, len(c.Sessions))
+		for k, v := range c.Sessions {
+			clone.Sessions[k] = v
+		}
+	}
+	if c.Reservations != nil {
+		clone.Reservations = make([]*Reservation, len(c.Reservations))
+		for i, res := range c.Reservations {
+			if res == nil {
+				continue
+			}
+			resCopy := *res
+			clone.Reservations[i] = &resCopy
+		}
+	}
+	return &clone
+}
+
 func (client *Client) AddSession(
 	role string,	email string,	temp bool,
 	fingerprint		crypt.Hash,		clients *Clients,

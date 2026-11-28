@@ -36,3 +36,25 @@ func (e *Event) GetReservations() []crypt.ID {
 	}
 	return reservationIDs
 }
+
+// Clone returns a deep copy of the event, including timeslot maps and slices.
+func (e *Event) Clone() *Event {
+	if e == nil {
+		return nil
+	}
+	clone := *e
+	if e.Timeslots != nil {
+		clone.Timeslots = make(map[utils.Epoch]Timeslot, len(e.Timeslots))
+		for k, slot := range e.Timeslots {
+			slotCopy := slot
+			if slot.Reservations != nil {
+				slotCopy.Reservations = slices.Clone(slot.Reservations)
+			}
+			if slot.Queue != nil {
+				slotCopy.Queue = slices.Clone(slot.Queue)
+			}
+			clone.Timeslots[k] = slotCopy
+		}
+	}
+	return &clone
+}

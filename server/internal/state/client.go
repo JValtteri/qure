@@ -9,6 +9,21 @@ import (
 )
 
 
+func getClientByEmailLocked(email string) (*model.Client, bool) {
+	client, found := clients.ByEmail[email]
+	return client, found
+}
+
+func getClientByIDLocked(clientID crypt.ID) (*model.Client, bool) {
+	client, found := clients.ByID[clientID]
+	return client, found
+}
+
+func getClientBySessionLocked(sessionKey crypt.Key) (*model.Client, bool) {
+	client, found := clients.BySession[sessionKey]
+	return client, found
+}
+
 func GetClientByEmail(email string) (*model.Client, bool) {
 	clients.RLock()
 	defer clients.RUnlock()
@@ -29,6 +44,36 @@ func GetClientBySession(sessionKey crypt.Key) (*model.Client, bool) {
 	defer clients.RUnlock()
 	client, found := clients.BySession[sessionKey]
 	return client, found
+}
+
+// GetClientByEmailCopy returns a cloned client. It is safe for callers to read without holding state locks.
+func GetClientByEmailCopy(email string) (*model.Client, bool) {
+	clientsMu.RLock()
+	defer clientsMu.RUnlock()
+	clients.RLock()
+	defer clients.RUnlock()
+	client, found := getClientByEmailLocked(email)
+	return client.Clone(), found
+}
+
+// GetClientByIDCopy returns a cloned client. It is safe for callers to read without holding state locks.
+func GetClientByIDCopy(clientID crypt.ID) (*model.Client, bool) {
+	clientsMu.RLock()
+	defer clientsMu.RUnlock()
+	clients.RLock()
+	defer clients.RUnlock()
+	client, found := getClientByIDLocked(clientID)
+	return client.Clone(), found
+}
+
+// GetClientBySessionCopy returns a cloned client. It is safe for callers to read without holding state locks.
+func GetClientBySessionCopy(sessionKey crypt.Key) (*model.Client, bool) {
+	clientsMu.RLock()
+	defer clientsMu.RUnlock()
+	clients.RLock()
+	defer clients.RUnlock()
+	client, found := getClientBySessionLocked(sessionKey)
+	return client.Clone(), found
 }
 
 func GetAllClients(isAdmin bool) []model.Client {

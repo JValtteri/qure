@@ -49,14 +49,14 @@ func AuthenticateSession(rq AuthenticateRequest) Authentication {
 func Register(rq RegisterRequest) RegistrationResponse {
     role := "guest"
     temp := false
-    if len(rq.User) < c.CONFIG.MIN_USERNAME_LENGTH {
+    if len(rq.User) < c.GetConfig().MIN_USERNAME_LENGTH {
         return RegistrationResponse{
-            Error: fmt.Sprintf("Username length must be at least %v characters", c.CONFIG.MIN_USERNAME_LENGTH),
+            Error: fmt.Sprintf("Username length must be at least %v characters", c.GetConfig().MIN_USERNAME_LENGTH),
         }
     }
-    if len(rq.Password) < c.CONFIG.MIN_PASSWORD_LENGTH {
+    if len(rq.Password) < c.GetConfig().MIN_PASSWORD_LENGTH {
         return RegistrationResponse{
-            Error: fmt.Sprintf("Password length must be at least %v characters", c.CONFIG.MIN_PASSWORD_LENGTH),
+            Error: fmt.Sprintf("Password length must be at least %v characters", c.GetConfig().MIN_PASSWORD_LENGTH),
         }
     }
     client, err := state.NewClient(role, rq.User, rq.Password, temp)
@@ -87,9 +87,9 @@ func CancelReservation(rq ReserveRequest) ReservationResponse {
 }
 
 func ChangePassword(rq PasswordChangeRequest) PasswordChangeResponse {
-	if len(rq.NewPassword) < c.CONFIG.MIN_PASSWORD_LENGTH {
+	if len(rq.NewPassword) < c.GetConfig().MIN_PASSWORD_LENGTH {
 		return PasswordChangeResponse{
-			Error: fmt.Sprintf("Password length must be at least %v characters", c.CONFIG.MIN_PASSWORD_LENGTH),
+			Error: fmt.Sprintf("Password length must be at least %v characters", c.GetConfig().MIN_PASSWORD_LENGTH),
 		}
 	}
 	var failure = PasswordChangeResponse{

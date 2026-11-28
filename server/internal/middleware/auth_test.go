@@ -6,7 +6,6 @@ import (
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/state"
 	"github.com/JValtteri/qure/server/internal/testjson"
-	c "github.com/JValtteri/qure/server/internal/config"
 )
 
 
@@ -246,10 +245,9 @@ func TestLogin(t *testing.T) {
 }
 
 func TestChangePassword(t *testing.T) {
-    c.CONFIG.MIN_PASSWORD_LENGTH = 3
 	user := "change@example"
 	pass := crypt.Key("12345678")
-	newPass := crypt.Key("654321")
+	newPass := crypt.Key("65432178")
 	fingerprint := "0.0.0.0"
 	got := Register(RegisterRequest{user, pass, crypt.GenerateHash(fingerprint)})
 	if got.Error != "" {

@@ -101,7 +101,7 @@ func NewClient(role string, email string, password crypt.Key, temp bool) (*model
 	var client *model.Client
 	var err error
 	var expire utils.Epoch = calculateExpiration(temp)
-	sessionKey, err := model.CreateUniqueKey(c.CONFIG.SESSION_KEY_LENGTH, clients.BySession)
+	sessionKey, err := model.CreateUniqueKey(c.GetConfig().SESSION_KEY_LENGTH, clients.BySession)
     if err != nil {
         return client, fmt.Errorf("Error creating key: %v", err)
     }
@@ -183,7 +183,7 @@ func registerClient(client *model.Client, sessionKey crypt.Key) {
 func calculateExpiration(temp bool) utils.Epoch {
 	var expire utils.Epoch = 0
     if temp {
-        expire = utils.EpochNow() + c.CONFIG.TEMP_CLIENT_AGE
+        expire = utils.EpochNow() + c.GetConfig().TEMP_CLIENT_AGE
     } else {
         expire-- // Set expire to maximum
     }

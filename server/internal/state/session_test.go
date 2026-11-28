@@ -18,7 +18,7 @@ func TestAddSessions(t *testing.T) {
     email := "session@example.com"
     fingerprint := crypt.Hash("0.0.0.0")
     temp := false
-	expect := c.CONFIG.SESSION_KEY_LENGTH
+	expect := c.GetConfig().SESSION_KEY_LENGTH
     client, err := NewClient(role, email, crypt.Key("asdf"), temp)
     if err != nil {
         t.Fatalf("Expected: %v, Got: %v\n", nil, err)
@@ -127,7 +127,6 @@ func TestResumeSessionWithWrongKey(t *testing.T) {
 
 func TestCullExpired(t *testing.T) {
     ResetClients()
-	c.CONFIG.MAX_SESSION_AGE = 0
     role := "test"
     email := "cull@example.com"
     fingerprint := "0.0.0.0"
@@ -142,6 +141,11 @@ func TestCullExpired(t *testing.T) {
     if err != nil {
         t.Fatalf("Expected: %v, Got: %v\n", nil, err)
     }
+	clients.Lock()
+	expiredSession := client.Sessions[key]
+	expiredSession.ExpiresDt = utils.EpochNow() - 1
+	client.Sessions[key] = expiredSession
+	clients.Unlock()
     expectSessions := 3
 	if len(client.Sessions) != expectSessions {
 		t.Errorf("Expected: %v, Got: %v\n", expectSessions, len(client.Sessions))
@@ -167,7 +171,7 @@ func TestCullExpired(t *testing.T) {
 }
 
 func addPersistantSession(fingerprint crypt.Hash, client *model.Client) {
-	sessionKey, _ := model.CreateUniqueKey(c.CONFIG.SESSION_KEY_LENGTH, clients.BySession)
+	sessionKey, _ := model.CreateUniqueKey(c.GetConfig().SESSION_KEY_LENGTH, clients.BySession)
 	now := utils.EpochNow()
 	var session model.Session = model.Session{
 		Key:        sessionKey,

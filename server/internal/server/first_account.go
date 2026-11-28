@@ -13,7 +13,7 @@ func setupFirstAdminUser(adminName string, keyGenerator func(*crypt.Key, int)(cr
 	if state.AdminClientExists() {
 		return
 	}
-	adminPassword, err := keyGenerator(&keyType, c.CONFIG.FIRST_PASSWORD_LENGTH)
+	adminPassword, err := keyGenerator(&keyType, c.GetConfig().FIRST_PASSWORD_LENGTH)
 	if err != nil {
 		log.Fatalf("Creating password for first admin account failed!\nThis may be a hardware issue.")
 	}

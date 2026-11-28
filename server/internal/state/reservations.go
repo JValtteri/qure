@@ -183,7 +183,7 @@ func newReservationObject(
 		Confirmed:	0,
 		Event:		&event,
 		Timeslot:	timeslot,
-		Expiration:	timeslot + c.CONFIG.RESERVATION_OVERTIME,
+		Expiration:	timeslot + c.GetConfig().RESERVATION_OVERTIME,
 	}
 	return reservation, nil
 }

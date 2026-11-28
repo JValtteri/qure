@@ -9,12 +9,25 @@ import (
 
 type Hash string
 
-var parms = &argon2id.Params{
-	Memory: c.CONFIG.HASH_MEMORY,
-	Iterations: c.CONFIG.HASH_ITERATIONS,
-	Parallelism: c.CONFIG.HASH_PARALLELISM,
-	SaltLength: 16,
-	KeyLength: 32,
+// parms holds the settings used for new hashes. It starts with the defaults
+// from config and is replaced by InitHashParameters after config is loaded.
+var parms = hashParametersFrom(c.GetConfig())
+
+// InitHashParameters builds hash settings from the loaded startup config.
+// It must run before the server starts creating hashes; saved hashes keep the
+// parameters encoded in them and do not need to be rewritten.
+func InitHashParameters() {
+	parms = hashParametersFrom(c.GetConfig())
+}
+
+func hashParametersFrom(cfg c.Config) *argon2id.Params {
+	return &argon2id.Params{
+		Memory: cfg.HASH_MEMORY,
+		Iterations: cfg.HASH_ITERATIONS,
+		Parallelism: cfg.HASH_PARALLELISM,
+		SaltLength: 16,
+		KeyLength: 32,
+	}
 }
 
 func GenerateHash [ K Key | string ](password K) Hash {

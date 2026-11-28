@@ -58,3 +58,29 @@ jobs:
           message-color: blue
           style: flat
           github-token: "${{ secrets.GITHUB_TOKEN }}"
+
+  # Required status check for pull requests: add `backend-race` to the
+  # branch protection rules for main. Branch protection is a repo setting
+  # and cannot be enforced from this workflow file.
+  backend-race:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./server
+    strategy:
+      matrix:
+        go-versions: ['1.25']
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ matrix.go-versions }}
+          cache-dependency-path: "server/go.sum"
+
+      - name: Install dependencies
+        run: go get .
+
+      - name: Test with race detector
+        run: go test -race ./...

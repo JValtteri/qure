@@ -124,8 +124,8 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	if !auth.Authenticated {
 		return failure
 	}
-	auth = checkPasswordAuthentication(client, rq.Password, rq.HashPrint)
-	if !auth.Authenticated {
+	verified, err := state.VerifyPassword(client.Id, rq.Password)
+	if err != nil || verified == nil {
 		return failure
 	}
 	state.RemoveClient(client.Id)
@@ -137,18 +137,17 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 func checkPasswordAuthentication(
 	client *model.Client,  password crypt.Key,  hashedFingerprint crypt.Hash,
 ) Authentication {
-    authorized := crypt.CompareToHash(password, client.Password)
-    if !authorized {
+    verified, key, err := state.VerifyPasswordAndAddSession(client.Id, password, hashedFingerprint)
+    if errors.Is(err, state.ErrAuthentication) {
         log.Printf("Client '%v's' password didn't match\n", client.Email)
         return Authentication{}
     }
-    auth := Authentication{}
-	populateAuthObject(&auth, authorized, client.Role)
-    key, err := state.AddSession(client.Id, client.Role, client.Email, false, hashedFingerprint)
     if err != nil {
         return Authentication{Error: fmt.Sprintf("%v", err)}
     }
-    auth.User = client.Email
+    auth := Authentication{}
+	populateAuthObject(&auth, true, verified.Role)
+    auth.User = verified.Email
     auth.SessionKey = key
     return auth
 }

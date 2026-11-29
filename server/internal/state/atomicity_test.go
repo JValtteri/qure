@@ -3,6 +3,7 @@ package state
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/utils"
@@ -104,6 +105,132 @@ func TestChangePasswordAndRotateFailureKeepsPasswordAndSessions(t *testing.T) {
 	}
 	if _, err := ResumeSession(newKey, "0.0.0.0"); err != nil {
 		t.Fatalf("new session not valid after rotation: %v", err)
+	}
+}
+
+func TestPasswordLoginCannotCreateSessionAfterRotation(t *testing.T) {
+	ResetClients()
+	t.Cleanup(ResetClients)
+
+	email := "login-rotation@example.com"
+	fingerprint := "0.0.0.0"
+	id, initialKey, err := NewClientWithSession("guest", email, crypt.Key("old-password"), crypt.GenerateHash(fingerprint))
+	if err != nil {
+		t.Fatalf("NewClientWithSession: %v", err)
+	}
+
+	reached := make(chan struct{}, 1)
+	release := make(chan struct{})
+	original := createSessionKey
+	createSessionKey = func() (crypt.Key, error) {
+		select {
+		case reached <- struct{}{}:
+		default:
+		}
+		<-release
+		return original()
+	}
+	t.Cleanup(func() { createSessionKey = original })
+
+	type loginResult struct {
+		key crypt.Key
+		err error
+	}
+	loginDone := make(chan loginResult, 1)
+	go func() {
+		_, key, err := VerifyPasswordAndAddSession(id, crypt.Key("old-password"), crypt.GenerateHash(fingerprint))
+		loginDone <- loginResult{key: key, err: err}
+	}()
+
+	select {
+	case <-reached:
+	case <-time.After(2 * time.Second):
+		t.Fatal("login never reached session creation")
+	}
+
+	type rotateResult struct {
+		key crypt.Key
+		err error
+	}
+	rotateDone := make(chan rotateResult, 1)
+	go func() {
+		key, err := ChangePasswordAndRotate(email, initialKey, fingerprint,
+			crypt.GenerateHash("new-fingerprint"), crypt.Key("old-password"), crypt.Key("new-password"))
+		rotateDone <- rotateResult{key: key, err: err}
+	}()
+
+	select {
+	case result := <-rotateDone:
+		t.Fatalf("rotation completed while login held the client lock: %+v", result)
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	close(release)
+
+	var login loginResult
+	select {
+	case login = <-loginDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("login did not finish after session keys were released")
+	}
+	if login.err != nil {
+		t.Fatalf("VerifyPasswordAndAddSession: %v", login.err)
+	}
+
+	var rotated rotateResult
+	select {
+	case rotated = <-rotateDone:
+	case <-time.After(2 * time.Second):
+		t.Fatal("rotation did not finish after login released the client lock")
+	}
+	if rotated.err != nil {
+		t.Fatalf("ChangePasswordAndRotate: %v", rotated.err)
+	}
+
+	if _, err := ResumeSession(login.key, fingerprint); err == nil {
+		t.Fatal("session created from the old password survived the rotation")
+	}
+	if _, err := ResumeSession(rotated.key, "new-fingerprint"); err != nil {
+		t.Fatalf("rotated session is not valid: %v", err)
+	}
+	client, found := GetClientByID(id)
+	if !found {
+		t.Fatal("client disappeared after rotation")
+	}
+	if len(client.Sessions) != 1 {
+		t.Fatalf("expected one session after rotation, got %d", len(client.Sessions))
+	}
+	if crypt.CompareToHash("old-password", client.Password) {
+		t.Fatal("old password still valid after rotation")
+	}
+}
+
+func TestVerifyPasswordCreatesNoSession(t *testing.T) {
+	ResetClients()
+	t.Cleanup(ResetClients)
+
+	id, _, err := NewClientWithSession("guest", "verify@example.com", crypt.Key("password"), crypt.GenerateHash("0.0.0.0"))
+	if err != nil {
+		t.Fatalf("NewClientWithSession: %v", err)
+	}
+	before := len(clients.BySession)
+
+	verified, err := VerifyPassword(id, crypt.Key("password"))
+	if err != nil {
+		t.Fatalf("VerifyPassword: %v", err)
+	}
+	if verified == nil || verified.Id != id {
+		t.Fatalf("VerifyPassword returned the wrong client: %+v", verified)
+	}
+	if len(clients.BySession) != before {
+		t.Fatalf("VerifyPassword created a session: %d -> %d", before, len(clients.BySession))
+	}
+
+	if _, err := VerifyPassword(id, crypt.Key("wrong")); !errors.Is(err, ErrAuthentication) {
+		t.Fatalf("wrong password: got %v, want %v", err, ErrAuthentication)
+	}
+	if len(clients.BySession) != before {
+		t.Fatalf("failed VerifyPassword created a session: %d -> %d", before, len(clients.BySession))
 	}
 }
 

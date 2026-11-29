@@ -1,6 +1,7 @@
 package state
 
 import (
+	"errors"
 	"fmt"
 	c "github.com/JValtteri/qure/server/internal/config"
 	"github.com/JValtteri/qure/server/internal/crypt"
@@ -148,40 +149,34 @@ func removeClientLocked(client *model.Client) {
 // under the full event -> reservation -> client write lock, so a concurrent
 // logout, session expiry, session rotation or password change cannot leave an
 // account deleted on stale credentials.
-func RemoveClientWithCredentials(
-	user string,
-	sessionKey crypt.Key,
-	fingerprint string,
-	password crypt.Key,
-) error {
-	credentials, found := sessionCredentialsCopy(sessionKey)
-	if !found {
-		if !clientEmailExists(user) {
-			return ErrClientNotFound
+func RemoveClientWithCredentials(credentials Credentials) error {
+	snapshot, matches, err := CheckPasswordBySessionKey(credentials.SessionKey, credentials.Password)
+	if err != nil {
+		// Unknown session but known target: the request may be stale, so it
+		// cannot delete anything. An unknown target is reported as not found.
+		if errors.Is(err, ErrClientNotFound) && ClientEmailExists(credentials.User) {
+			return ErrAuthentication
 		}
-		return ErrAuthentication
+		return ErrClientNotFound
 	}
-	if !comparePasswordOffLock(password, credentials.passwordHash) {
+	if !matches {
 		return ErrAuthentication
 	}
 
 	unlock := lockReservationState()
 	defer unlock()
 
-	client, unchanged := getClientWithPasswordHashLocked(credentials.clientID, credentials.passwordHash)
-	if client == nil {
+	client, err := recheckPasswordLocked(snapshot)
+	if err != nil {
+		return err
+	}
+	if _, emailFound := getClientByEmailLocked(credentials.User); !emailFound {
 		return ErrClientNotFound
 	}
-	if !unchanged {
+	if client.Email != credentials.User || snapshot.Email != credentials.User {
 		return ErrAuthentication
 	}
-	if _, emailFound := getClientByEmailLocked(user); !emailFound {
-		return ErrClientNotFound
-	}
-	if client.Email != user || credentials.email != user {
-		return ErrAuthentication
-	}
-	authorized, err := authenticateSessionLocked(sessionKey, fingerprint)
+	authorized, err := authenticateSessionLocked(credentials.SessionKey, credentials.Fingerprint)
 	if err != nil || authorized == nil || authorized.Id != client.Id {
 		return ErrAuthentication
 	}
@@ -190,7 +185,9 @@ func RemoveClientWithCredentials(
 	return nil
 }
 
-func clientEmailExists(email string) bool {
+// ClientEmailExists takes a short client read lock and reports whether the
+// email is indexed. It owns the lock, unlike the unexported ...Locked helpers.
+func ClientEmailExists(email string) bool {
 	defer lockClientsRead()()
 	_, found := getClientByEmailLocked(email)
 	return found

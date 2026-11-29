@@ -5,12 +5,17 @@
 **Blocked by:** None (can start immediately).
 
 **Status:** resolved
+Type: task
 
 - [x] Password hashing for login and enhanced password checks happens without holding the lock that guards client state.
 - [x] A password change that completes while a login is in flight leaves no session usable with the old password.
 - [x] The login/password-rotation regression test fails against a split check-then-insert implementation and passes against the fixed one.
 - [x] The test coordinates the interleaving with channels rather than fixed sleeps or timeouts.
 - [x] Full backend suite passes with the race detector.
+
+## Answer
+
+Login and enhanced password checks copy the stored hash under a short lock, compare it off-lock, then re-check the live hash under a client lock before adding a session; channel-coordinated tests prove a password rotation during the comparison leaves no usable old session.
 
 ## Comments
 

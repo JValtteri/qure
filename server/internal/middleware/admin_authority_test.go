@@ -1,23 +1,20 @@
 package middleware
 
 import (
-	"fmt"
 	"log"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 
-	c "github.com/JValtteri/qure/server/internal/config"
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/state"
 )
 
+// Fingerprint checking for enhanced admin actions is unconditional, so this
+// test deliberately leaves EXTRA_STRICT_SESSIONS at its default (off).
 func TestEnhancedAdminActionRejectsWrongFingerprint(t *testing.T) {
 	state.ResetClients()
 	t.Cleanup(state.ResetClients)
-	setStrictSessionsForTest(t, true)
 
 	const adminEmail = "enhanced-admin-mw@example.com"
 	const password = "admin-password"
@@ -202,20 +199,75 @@ func TestEnhancedAdminActionsUseSameGdprIdentity(t *testing.T) {
 	}
 }
 
-// setStrictSessionsForTest changes the process-wide config before any admin
-// action is started and restores it after the test.
-func setStrictSessionsForTest(t *testing.T, enabled bool) {
-	t.Helper()
-	original := c.GetConfig().EXTRA_STRICT_SESSIONS
-	configFile := filepath.Join(t.TempDir(), "config.json")
-	write := func(value bool) {
-		t.Helper()
-		contents := fmt.Sprintf(`{"EXTRA_STRICT_SESSIONS": %t}`, value)
-		if err := os.WriteFile(configFile, []byte(contents), 0o600); err != nil {
-			t.Fatalf("write config: %v", err)
-		}
-		c.LoadConfig(configFile)
+// An entirely unknown session key identifies no actor, so both attempts must
+// be logged as [Unknown]. The target account is not the actor and must never
+// appear in the identity field, even when the supplied password is correct.
+func TestEnhancedAdminActionsWithUnknownSessionKeepUnknownIdentity(t *testing.T) {
+	const adminEmail = "gdpr-unknown-admin@example.com"
+	const password = "admin-password"
+	const targetEmail = "gdpr-unknown-target@example.com"
+
+	for _, tc := range []struct {
+		name string
+		run  func(password crypt.Key)
+	}{
+		{
+			name: "list reservations",
+			run: func(password crypt.Key) {
+				AdminListUserReservatoions(EnhancedUserRequest{
+					User: targetEmail, SessionKey: "unknown-key", Password: password,
+				})
+			},
+		},
+		{
+			name: "change role",
+			run: func(password crypt.Key) {
+				AdminChangeUserRole(RoleChangeRequest{
+					User: targetEmail, Role: "staff", SessionKey: "unknown-key", Password: password,
+				})
+			},
+		},
+		{
+			name: "remove user",
+			run: func(password crypt.Key) {
+				AdminRemoveUser(EnhancedUserRequest{
+					User: targetEmail, SessionKey: "unknown-key", Password: password,
+				})
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			state.ResetClients()
+			t.Cleanup(state.ResetClients)
+			if _, err := state.NewClient("admin", adminEmail, crypt.Key(password), false); err != nil {
+				t.Fatalf("NewClient: %v", err)
+			}
+			if _, err := state.NewClient("guest", targetEmail, crypt.Key("target-password"), false); err != nil {
+				t.Fatalf("NewClient: %v", err)
+			}
+
+			logs := &capturedAdminLogs{newLine: make(chan string, 64)}
+			previousOutput := log.Writer()
+			log.SetOutput(logs)
+			t.Cleanup(func() { log.SetOutput(previousOutput) })
+
+			tc.run(crypt.Key(password))
+			tc.run(crypt.Key("wrong-password"))
+
+			var gdprLines []string
+			for _, line := range logs.drain() {
+				if strings.Contains(line, "[GDPR]") {
+					gdprLines = append(gdprLines, line)
+				}
+			}
+			if len(gdprLines) != 2 {
+				t.Fatalf("expected two access records, got %q", gdprLines)
+			}
+			for i, line := range gdprLines {
+				if identity := gdprIdentity(t, line); identity != "[Unknown]" {
+					t.Fatalf("GDPR record %d names %q, want [Unknown]: %q", i, identity, line)
+				}
+			}
+		})
 	}
-	write(enabled)
-	t.Cleanup(func() { write(original) })
 }

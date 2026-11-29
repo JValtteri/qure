@@ -2,39 +2,11 @@ package state
 
 import (
 	"errors"
-	"sync"
 	"testing"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/utils"
 )
-
-// pausePasswordCompares blocks every off-lock password comparison until
-// release is called. It signals each comparison so a test can wait for all
-// concurrent attempts to reach the re-check before changing live credentials.
-func pausePasswordCompares(t *testing.T, count int, finished ...<-chan struct{}) (<-chan struct{}, func()) {
-	t.Helper()
-	compared := make(chan struct{}, count)
-	resume := make(chan struct{})
-	var once sync.Once
-	release := func() { once.Do(func() { close(resume) }) }
-	original := passwordCompared
-	passwordCompared = func() {
-		select {
-		case compared <- struct{}{}:
-		default:
-		}
-		<-resume
-	}
-	t.Cleanup(func() {
-		release()
-		for _, done := range finished {
-			<-done
-		}
-		passwordCompared = original
-	})
-	return compared, release
-}
 
 type deleteAccountFixture struct {
 	email         string
@@ -94,11 +66,16 @@ func startDeleteAttempts(t *testing.T, f deleteAccountFixture, password crypt.Ke
 		dones = append(dones, done)
 		finished = append(finished, done)
 	}
-	compared, release := pausePasswordCompares(t, count, finished...)
+	compared, release := pauseAfterPasswordCompare(t, count, finished...)
 	for _, done := range dones {
 		go func(done chan struct{}) {
 			defer close(done)
-			results <- RemoveClientWithCredentials(f.email, f.key, "0.0.0.0", password)
+			results <- RemoveClientWithCredentials(Credentials{
+				User:        f.email,
+				SessionKey:  f.key,
+				Fingerprint: "0.0.0.0",
+				Password:    password,
+			})
 		}(done)
 	}
 	return deleteAttempts{results: results, compared: compared, release: release, finished: count}
@@ -175,16 +152,7 @@ func TestRemoveClientWithCredentialsRejectsExpiredSession(t *testing.T) {
 	attempts := startDeleteAttempts(t, f, crypt.Key("password"), 4)
 	attempts.awaitComparisons(t)
 
-	unlock := lockClientsWrite()
-	client, found := getClientByIDLocked(f.id)
-	if !found {
-		unlock()
-		t.Fatal("client disappeared before expiry was injected")
-	}
-	session := client.Sessions[f.key]
-	session.ExpiresDt = utils.EpochNow() - 1
-	client.Sessions[f.key] = session
-	unlock()
+	expireSessionForTest(t, f.key)
 
 	attempts.release()
 	assertDeleteRejected(t, attempts)
@@ -229,7 +197,12 @@ func TestRemoveClientWithCredentialsRejectsRotatedPassword(t *testing.T) {
 func TestRemoveClientWithCredentialsDeletesAuthorizedClient(t *testing.T) {
 	f := setupDeleteAccount(t, "delete-authorized@example.com")
 
-	if err := RemoveClientWithCredentials(f.email, f.key, "0.0.0.0", crypt.Key("password")); err != nil {
+	if err := RemoveClientWithCredentials(Credentials{
+		User:        f.email,
+		SessionKey:  f.key,
+		Fingerprint: "0.0.0.0",
+		Password:    crypt.Key("password"),
+	}); err != nil {
 		t.Fatalf("RemoveClientWithCredentials: %v", err)
 	}
 	if _, found := GetClientByEmail(f.email); found {

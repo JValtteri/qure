@@ -2,9 +2,6 @@ package state
 
 import (
 	"errors"
-	"fmt"
-	"os"
-	"path/filepath"
 	"testing"
 
 	c "github.com/JValtteri/qure/server/internal/config"
@@ -15,6 +12,32 @@ import (
 type enhancedAdminResult struct {
 	username string
 	err      error
+}
+
+// adminCredentials bundles the state-owned credential fields for test calls.
+func adminCredentials(email string, password crypt.Key, sessionKey crypt.Key, fingerprint string) Credentials {
+	return Credentials{
+		User:        email,
+		Password:    password,
+		SessionKey:  sessionKey,
+		Fingerprint: fingerprint,
+	}
+}
+
+// expireSessionForTest is a clearly marked setup helper: it writes the
+// internal session map under the client write lock to force a session expiry
+// that cannot be produced deterministically through a public operation.
+func expireSessionForTest(t *testing.T, sessionKey crypt.Key) {
+	t.Helper()
+	unlock := lockClientsWrite()
+	defer unlock()
+	client, found := clients.BySession[sessionKey]
+	if !found {
+		t.Fatal("session not found before expiry was injected")
+	}
+	session := client.Sessions[sessionKey]
+	session.ExpiresDt = utils.EpochNow() - 1
+	client.Sessions[sessionKey] = session
 }
 
 func TestEnhancedAdminAuthorityRejectsRevokedSession(t *testing.T) {
@@ -31,10 +54,10 @@ func TestEnhancedAdminAuthorityRejectsRevokedSession(t *testing.T) {
 
 	done := make(chan enhancedAdminResult, 1)
 	finished := make(chan struct{})
-	compared, release := pauseAfterPasswordCompare(t, finished)
+	compared, release := pauseAfterPasswordCompare(t, 1, finished)
 	go func() {
 		defer close(finished)
-		username, err := VerifyEnhancedAdminAuthority(password, sessionKey, fingerprint)
+		username, err := VerifyEnhancedAdminAuthority(adminCredentials(email, password, sessionKey, fingerprint))
 		done <- enhancedAdminResult{username: username, err: err}
 	}()
 
@@ -70,10 +93,10 @@ func TestEnhancedAdminAuthorityRejectsPasswordChangeAfterStart(t *testing.T) {
 
 	done := make(chan enhancedAdminResult, 1)
 	finished := make(chan struct{})
-	compared, release := pauseAfterPasswordCompare(t, finished)
+	compared, release := pauseAfterPasswordCompare(t, 1, finished)
 	go func() {
 		defer close(finished)
-		username, err := VerifyEnhancedAdminAuthority(oldPassword, sessionKey, fingerprint)
+		username, err := VerifyEnhancedAdminAuthority(adminCredentials(email, oldPassword, sessionKey, fingerprint))
 		done <- enhancedAdminResult{username: username, err: err}
 	}()
 
@@ -90,7 +113,7 @@ func TestEnhancedAdminAuthorityRejectsPasswordChangeAfterStart(t *testing.T) {
 	if result.username != email {
 		t.Fatalf("GDPR identity: got %q, want %q", result.username, email)
 	}
-	if username, err := VerifyEnhancedAdminAuthority(crypt.Key("new-password"), sessionKey, fingerprint); err != nil || username != email {
+	if username, err := VerifyEnhancedAdminAuthority(adminCredentials(email, crypt.Key("new-password"), sessionKey, fingerprint)); err != nil || username != email {
 		t.Fatalf("new password did not authorize: username %q, err %v", username, err)
 	}
 }
@@ -109,10 +132,10 @@ func TestEnhancedAdminAuthorityRejectsRoleChangeAfterStart(t *testing.T) {
 
 	done := make(chan enhancedAdminResult, 1)
 	finished := make(chan struct{})
-	compared, release := pauseAfterPasswordCompare(t, finished)
+	compared, release := pauseAfterPasswordCompare(t, 1, finished)
 	go func() {
 		defer close(finished)
-		username, err := VerifyEnhancedAdminAuthority(password, sessionKey, fingerprint)
+		username, err := VerifyEnhancedAdminAuthority(adminCredentials(email, password, sessionKey, fingerprint))
 		done <- enhancedAdminResult{username: username, err: err}
 	}()
 
@@ -132,7 +155,7 @@ func TestEnhancedAdminAuthorityRejectsRoleChangeAfterStart(t *testing.T) {
 	if err := ChangeClientRole(id, "admin"); err != nil {
 		t.Fatalf("restore role: %v", err)
 	}
-	if username, err := VerifyEnhancedAdminAuthority(password, sessionKey, fingerprint); err != nil || username != email {
+	if username, err := VerifyEnhancedAdminAuthority(adminCredentials(email, password, sessionKey, fingerprint)); err != nil || username != email {
 		t.Fatalf("restored admin role did not authorize: username %q, err %v", username, err)
 	}
 }
@@ -144,31 +167,22 @@ func TestEnhancedAdminAuthorityRejectsExpiredSession(t *testing.T) {
 	const email = "enhanced-expiry@example.com"
 	const fingerprint = "0.0.0.0"
 	password := crypt.Key("admin-password")
-	id, sessionKey, err := NewClientWithSession("admin", email, password, crypt.GenerateHash(fingerprint))
+	_, sessionKey, err := NewClientWithSession("admin", email, password, crypt.GenerateHash(fingerprint))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
 
 	done := make(chan enhancedAdminResult, 1)
 	finished := make(chan struct{})
-	compared, release := pauseAfterPasswordCompare(t, finished)
+	compared, release := pauseAfterPasswordCompare(t, 1, finished)
 	go func() {
 		defer close(finished)
-		username, err := VerifyEnhancedAdminAuthority(password, sessionKey, fingerprint)
+		username, err := VerifyEnhancedAdminAuthority(adminCredentials(email, password, sessionKey, fingerprint))
 		done <- enhancedAdminResult{username: username, err: err}
 	}()
 
 	<-compared
-	unlock := lockClientsWrite()
-	client, found := getClientByIDLocked(id)
-	if !found {
-		unlock()
-		t.Fatal("admin client disappeared before expiry")
-	}
-	session := client.Sessions[sessionKey]
-	session.ExpiresDt = utils.EpochNow() - 1
-	client.Sessions[sessionKey] = session
-	unlock()
+	expireSessionForTest(t, sessionKey)
 	release()
 
 	result := <-done
@@ -180,28 +194,13 @@ func TestEnhancedAdminAuthorityRejectsExpiredSession(t *testing.T) {
 	}
 }
 
-// setExtraStrictSessions changes the startup config before any goroutine is
-// started and restores it afterwards; config is a process-wide value.
-func setExtraStrictSessions(t *testing.T, enabled bool) {
-	t.Helper()
-	original := c.GetConfig().EXTRA_STRICT_SESSIONS
-	configFile := filepath.Join(t.TempDir(), "config.json")
-	write := func(value bool) {
-		t.Helper()
-		contents := fmt.Sprintf(`{"EXTRA_STRICT_SESSIONS": %t}`, value)
-		if err := os.WriteFile(configFile, []byte(contents), 0o600); err != nil {
-			t.Fatalf("write config: %v", err)
-		}
-		c.LoadConfig(configFile)
-	}
-	write(enabled)
-	t.Cleanup(func() { write(original) })
-}
-
 func TestEnhancedAdminAuthorityRejectsWrongFingerprint(t *testing.T) {
 	ResetClients()
 	t.Cleanup(ResetClients)
-	setExtraStrictSessions(t, true)
+	// Test setup only: set the startup config directly before any goroutine
+	// starts, then restore it. There is no runtime config reload.
+	restoreStrict := c.SetExtraStrictSessionsForTest(true)
+	t.Cleanup(restoreStrict)
 
 	const email = "enhanced-fingerprint@example.com"
 	const fingerprint = "correct-print"
@@ -216,12 +215,38 @@ func TestEnhancedAdminAuthorityRejectsWrongFingerprint(t *testing.T) {
 		t.Fatalf("AddSession: %v", err)
 	}
 
-	if username, err := VerifyEnhancedAdminAuthority(password, wrongKey, fingerprint); err == nil {
+	if username, err := VerifyEnhancedAdminAuthority(adminCredentials(email, password, wrongKey, fingerprint)); err == nil {
 		t.Fatalf("authorization succeeded with a mismatched fingerprint for %q", username)
 	} else if username != email {
 		t.Fatalf("GDPR identity: got %q, want %q", username, email)
 	}
-	if username, err := VerifyEnhancedAdminAuthority(password, sessionKey, fingerprint); err != nil || username != email {
+	if username, err := VerifyEnhancedAdminAuthority(adminCredentials(email, password, sessionKey, fingerprint)); err != nil || username != email {
+		t.Fatalf("matching fingerprint did not authorize: username %q, err %v", username, err)
+	}
+}
+
+// The enhanced admin transaction checks the supplied fingerprint on its own,
+// so a counterfeit session key cannot authorize an admin action when the
+// optional EXTRA_STRICT_SESSIONS mode is left at its default (off).
+func TestEnhancedAdminAuthorityRejectsWrongFingerprintByDefault(t *testing.T) {
+	ResetClients()
+	t.Cleanup(ResetClients)
+
+	const email = "enhanced-default-fingerprint@example.com"
+	const fingerprint = "correct-print"
+	password := crypt.Key("admin-password")
+	_, sessionKey, err := NewClientWithSession("admin", email, password, crypt.GenerateHash(fingerprint))
+	if err != nil {
+		t.Fatalf("NewClientWithSession: %v", err)
+	}
+
+	if username, err := VerifyEnhancedAdminAuthority(adminCredentials(email, password, sessionKey, "wrong-print")); err == nil {
+		t.Fatalf("authorization succeeded with a mismatched fingerprint for %q", username)
+	} else if username != email {
+		t.Fatalf("GDPR identity: got %q, want %q", username, email)
+	}
+
+	if username, err := VerifyEnhancedAdminAuthority(adminCredentials(email, password, sessionKey, fingerprint)); err != nil || username != email {
 		t.Fatalf("matching fingerprint did not authorize: username %q, err %v", username, err)
 	}
 }
@@ -233,22 +258,28 @@ func TestEnhancedAdminAuthorityCreatesNoSession(t *testing.T) {
 	const email = "enhanced-no-session@example.com"
 	const fingerprint = "0.0.0.0"
 	password := crypt.Key("admin-password")
-	_, sessionKey, err := NewClientWithSession("admin", email, password, crypt.GenerateHash(fingerprint))
+	id, sessionKey, err := NewClientWithSession("admin", email, password, crypt.GenerateHash(fingerprint))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
-	before := len(clients.BySession)
+	client, found := GetClientByID(id)
+	if !found {
+		t.Fatal("admin client not found")
+	}
+	before := len(client.Sessions)
 
-	if username, err := VerifyEnhancedAdminAuthority(password, sessionKey, fingerprint); err != nil || username != email {
+	if username, err := VerifyEnhancedAdminAuthority(adminCredentials(email, password, sessionKey, fingerprint)); err != nil || username != email {
 		t.Fatalf("authorization failed: username %q, err %v", username, err)
 	}
-	if len(clients.BySession) != before {
-		t.Fatalf("successful check created a session: %d -> %d", before, len(clients.BySession))
+	client, found = GetClientByID(id)
+	if !found || len(client.Sessions) != before {
+		t.Fatalf("successful check created a session: %d -> %d", before, len(client.Sessions))
 	}
-	if _, err := VerifyEnhancedAdminAuthority(crypt.Key("wrong-password"), sessionKey, fingerprint); !errors.Is(err, ErrAuthentication) {
+	if _, err := VerifyEnhancedAdminAuthority(adminCredentials(email, crypt.Key("wrong-password"), sessionKey, fingerprint)); !errors.Is(err, ErrAuthentication) {
 		t.Fatalf("wrong password: got %v, want %v", err, ErrAuthentication)
 	}
-	if len(clients.BySession) != before {
-		t.Fatalf("failed check created a session: %d -> %d", before, len(clients.BySession))
+	client, found = GetClientByID(id)
+	if !found || len(client.Sessions) != before {
+		t.Fatalf("failed check created a session: %d -> %d", before, len(client.Sessions))
 	}
 }

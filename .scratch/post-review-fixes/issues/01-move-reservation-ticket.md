@@ -5,11 +5,16 @@
 **Blocked by:** None (can start immediately).
 
 **Status:** resolved
+Type: task
 
 - [x] The ticket about canonical reservation timeslots is filed under a feature directory whose name describes reservation timeslot consistency.
 - [x] Its status, acceptance criteria and review comments are preserved verbatim in the move.
 - [x] No duplicate ticket remains under the original directory.
 - [x] Frontier scanning still finds the ticket as an open, unblocked issue.
+
+## Answer
+
+The reservation-timeslot ticket now lives in its own subject-named feature directory with status, criteria and comments preserved verbatim and no duplicate left behind.
 
 ## Comments
 

@@ -39,21 +39,21 @@ func Save(filename string) {
 	defer saveMu.Unlock()
 
 	var buffer bytes.Buffer
-	if err := encodeSnapshot(&buffer); err != nil {
-		log.Printf("save: encoding snapshot: %v", err)
+	// Save owns the locks: encoding reads live state, then the locks are
+	// released before the buffer is written to disk.
+	var encodeErr error
+	func() {
+		unlock := lockAllStateRead()
+		defer unlock()
+		encodeErr = encodeGob(&buffer, clients.ByID, events, reservations.ByID)
+	}()
+	if encodeErr != nil {
+		log.Printf("save: encoding snapshot: %v", encodeErr)
 		return
 	}
 	if err := writeGobFile(filename, buffer.Bytes()); err != nil {
 		log.Printf("save: writing GOB file: %v", err)
 	}
-}
-
-// encodeSnapshot holds every state lock while the encoder reads live state.
-// Once the locks are released the caller only has the buffer, never live data.
-func encodeSnapshot(buffer *bytes.Buffer) error {
-	unlock := lockAllStateRead()
-	defer unlock()
-	return encodeGob(buffer, clients.ByID, events, reservations.ByID)
 }
 
 // WaitForSave blocks until any in-progress save has finished. It replaces the
@@ -70,17 +70,17 @@ func Load(filename string) {
 	if err != nil {
 		log.Println(err)
 	} else {
-		clients.ByID		= store.Clients
-		events				= store.Events
-		reservations.ByID	= store.Reservations
+		clients.ByID = store.Clients
+		events = store.Events
+		reservations.ByID = store.Reservations
 		rebuildIndexes()
 	}
 }
 
 func rebuildIndexes() {
 	log.Println("Re-indexing state data...")
-	restoreClients()								// Clients: bySession, byEmail
-	reIndexReservations()							// Reservations: byEmail
+	restoreClients()      // Clients: bySession, byEmail
+	reIndexReservations() // Reservations: byEmail
 }
 
 func restoreClients() {
@@ -122,11 +122,11 @@ func removeInvalidReservationFromEvent(reservation model.Reservation) {
 	var eventReservations = timeslot.Reservations
 	var eventQueue = timeslot.Queue
 	// remove invalid from Reservations and Queue
-	eventReservations	= model.FilterFrom(eventReservations, reservation.Id)
-	eventQueue			= model.FilterFrom(eventQueue, reservation.Id)
+	eventReservations = model.FilterFrom(eventReservations, reservation.Id)
+	eventQueue = model.FilterFrom(eventQueue, reservation.Id)
 	// Substitute back modified lists
-	timeslot.Reservations	= eventReservations
-	timeslot.Queue 			= eventQueue
+	timeslot.Reservations = eventReservations
+	timeslot.Queue = eventQueue
 	timeslot.Reserved = len(eventReservations)
 	reservation.Event.Timeslots[reservation.Timeslot] = timeslot
 }

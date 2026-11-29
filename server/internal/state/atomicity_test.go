@@ -24,11 +24,12 @@ func failSessionKeys(t *testing.T) func() {
 }
 
 // pauseAfterPasswordCompare pauses every off-lock password comparison until
-// release is called. The caller passes channels closed by each spawned
-// goroutine so cleanup unblocks them and waits before restoring the seam.
-func pauseAfterPasswordCompare(t *testing.T, finished ...<-chan struct{}) (<-chan struct{}, func()) {
+// release is called. count is the number of comparisons the test expects to
+// coordinate; the caller passes channels closed by each spawned goroutine so
+// cleanup unblocks them and waits before restoring the seam.
+func pauseAfterPasswordCompare(t *testing.T, count int, finished ...<-chan struct{}) (<-chan struct{}, func()) {
 	t.Helper()
-	compared := make(chan struct{}, 1)
+	compared := make(chan struct{}, count)
 	resume := make(chan struct{})
 	var once sync.Once
 	release := func() { once.Do(func() { close(resume) }) }
@@ -160,7 +161,7 @@ func TestPasswordLoginCannotCreateSessionAfterRotation(t *testing.T) {
 	rotateDone := make(chan rotateResult, 1)
 	loginFinished := make(chan struct{})
 	rotateFinished := make(chan struct{})
-	compared, release := pauseAfterPasswordCompare(t, loginFinished, rotateFinished)
+	compared, release := pauseAfterPasswordCompare(t, 1, loginFinished, rotateFinished)
 
 	go func() {
 		defer close(loginFinished)
@@ -221,7 +222,7 @@ func TestVerifyPasswordDoesNotBlockClientWrites(t *testing.T) {
 	}
 	verifyDone := make(chan verifyResult, 1)
 	verifyFinished := make(chan struct{})
-	compared, release := pauseAfterPasswordCompare(t, verifyFinished)
+	compared, release := pauseAfterPasswordCompare(t, 1, verifyFinished)
 
 	go func() {
 		defer close(verifyFinished)

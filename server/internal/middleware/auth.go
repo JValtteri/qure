@@ -115,12 +115,12 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 		Success: false,
 		Error: "Authentication failed",
 	}
-	err := state.RemoveClientWithCredentials(
-		rq.User,
-		rq.SessionKey,
-		rq.Fingerprint,
-		rq.Password,
-	)
+	err := state.RemoveClientWithCredentials(state.Credentials{
+		User:        rq.User,
+		SessionKey:  rq.SessionKey,
+		Fingerprint: rq.Fingerprint,
+		Password:    rq.Password,
+	})
 	if errors.Is(err, state.ErrClientNotFound) {
 		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
 		return failure

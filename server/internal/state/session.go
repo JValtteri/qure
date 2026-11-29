@@ -17,21 +17,73 @@ var (
 	ErrAuthentication = errors.New("authentication failed")
 )
 
-// passwordCompared is a replaceable seam for tests that need to pause after
-// an off-lock password comparison and before the caller re-checks the live
-// hash. It is a no-op in production.
+// passwordCompared is a production no-op seam. It exists only so tests can
+// coordinate, through channels alone, the point between an off-lock password
+// comparison and the caller's locked re-check. There is no other public seam
+// that can pause that interval without reaching into state internals, and no
+// production behaviour depends on the hook.
 var passwordCompared = func() {}
 
-// clientPasswordHashCopy copies the stored hash under a short client read
-// lock. The copy is safe to compare off-lock, but callers must re-check the
-// live hash before acting on the result of that comparison.
-func clientPasswordHashCopy(clientID crypt.ID) (crypt.Hash, bool) {
-	defer lockClientsRead()()
+// Credentials bundles the fields supplied with an enhanced state operation.
+// State owns the type so middleware can pass its request fields without state
+// importing middleware. User is the target account for deletion; the authority
+// check identifies the acting client from the session instead.
+type Credentials struct {
+	User        string
+	SessionKey  crypt.Key
+	Fingerprint string
+	Password    crypt.Key
+}
+
+// CredentialsSnapshot is a short-lived copy of the identity and stored hash
+// needed for an off-lock password comparison. Acting on it requires a live
+// re-check under a client lock, because the hash may change after the copy.
+type CredentialsSnapshot struct {
+	ClientID     crypt.ID
+	Email        string
+	PasswordHash crypt.Hash
+}
+
+// CheckPasswordByClientID takes a short client read lock to copy the stored
+// hash, releases it, then compares the password off-lock. The caller MUST
+// re-check the live hash under a client lock (see recheckPasswordLocked)
+// before using the result.
+func CheckPasswordByClientID(clientID crypt.ID, password crypt.Key) (CredentialsSnapshot, bool, error) {
+	unlock := lockClientsRead()
 	client, found := getClientByIDLocked(clientID)
 	if !found {
-		return "", false
+		unlock()
+		return CredentialsSnapshot{}, false, ErrClientNotFound
 	}
-	return client.Password, true
+	snapshot := credentialsSnapshotLocked(client)
+	unlock()
+	return snapshot, comparePasswordOffLock(password, snapshot.PasswordHash), nil
+}
+
+// CheckPasswordBySessionKey takes a short client read lock to resolve the
+// session and copy its client's stored hash, releases it, then compares the
+// password off-lock. The caller MUST re-check the live hash under a client
+// lock before using the result.
+func CheckPasswordBySessionKey(sessionKey crypt.Key, password crypt.Key) (CredentialsSnapshot, bool, error) {
+	unlock := lockClientsRead()
+	client, found := getClientBySessionLocked(sessionKey)
+	if !found {
+		unlock()
+		return CredentialsSnapshot{}, false, ErrClientNotFound
+	}
+	snapshot := credentialsSnapshotLocked(client)
+	unlock()
+	return snapshot, comparePasswordOffLock(password, snapshot.PasswordHash), nil
+}
+
+// credentialsSnapshotLocked copies from a live client. It takes no lock: the
+// caller must hold the client lock.
+func credentialsSnapshotLocked(client *model.Client) CredentialsSnapshot {
+	return CredentialsSnapshot{
+		ClientID:     client.Id,
+		Email:        client.Email,
+		PasswordHash: client.Password,
+	}
 }
 
 // comparePasswordOffLock compares a password against a copied hash without
@@ -43,38 +95,29 @@ func comparePasswordOffLock(password crypt.Key, copiedHash crypt.Hash) bool {
 	return match
 }
 
-// sessionCredentials is a short-lived copy of the identity and password hash
-// belonging to a session. It is safe to use off-lock only after a live re-check.
-type sessionCredentials struct {
-	clientID     crypt.ID
-	email        string
-	passwordHash crypt.Hash
-}
-
-// sessionCredentialsCopy resolves a client from the session index under a
-// short client read lock and copies what an off-lock credential check needs.
-func sessionCredentialsCopy(sessionKey crypt.Key) (sessionCredentials, bool) {
-	defer lockClientsRead()()
-	client, found := getClientBySessionLocked(sessionKey)
-	if !found {
-		return sessionCredentials{}, false
-	}
-	return sessionCredentials{
-		clientID:     client.Id,
-		email:        client.Email,
-		passwordHash: client.Password,
-	}, true
-}
-
-// getClientWithPasswordHashLocked reads the live client under the caller's
-// client lock and reports whether its stored hash still equals expected. The
-// string comparison is cheap enough for the re-check after an off-lock compare.
-func getClientWithPasswordHashLocked(clientID crypt.ID, expected crypt.Hash) (*model.Client, bool) {
-	client, found := getClientByIDLocked(clientID)
+// clientWithStoredHashLocked reads the live client under the caller's client
+// lock and reports whether its stored password hash is still the copied one.
+// The string comparison is cheap enough for the re-check after an off-lock
+// compare. It takes no lock itself.
+func clientWithStoredHashLocked(snapshot CredentialsSnapshot) (*model.Client, bool) {
+	client, found := getClientByIDLocked(snapshot.ClientID)
 	if !found {
 		return nil, false
 	}
-	return client, client.Password == expected
+	return client, client.Password == snapshot.PasswordHash
+}
+
+// recheckPasswordLocked validates an off-lock comparison against the live
+// stored hash. It takes no lock: the caller must hold the client lock.
+func recheckPasswordLocked(snapshot CredentialsSnapshot) (*model.Client, error) {
+	client, storedHashUnchanged := clientWithStoredHashLocked(snapshot)
+	if client == nil {
+		return nil, ErrClientNotFound
+	}
+	if !storedHashUnchanged {
+		return nil, ErrAuthentication
+	}
+	return client, nil
 }
 
 func ResumeSession(sessionKey crypt.Key, resumeFingerprint string) (*model.Client, error) {
@@ -150,21 +193,18 @@ func VerifyPasswordAndAddSession(
 	password crypt.Key,
 	hashedFingerprint crypt.Hash,
 ) (*model.Client, crypt.Key, error) {
-	storedHash, found := clientPasswordHashCopy(clientID)
-	if !found {
-		return nil, "", ErrClientNotFound
+	snapshot, matches, err := CheckPasswordByClientID(clientID, password)
+	if err != nil {
+		return nil, "", err
 	}
-	if !comparePasswordOffLock(password, storedHash) {
+	if !matches {
 		return nil, "", ErrAuthentication
 	}
 
 	defer lockClientsWrite()()
-	client, unchanged := getClientWithPasswordHashLocked(clientID, storedHash)
-	if client == nil {
-		return nil, "", ErrClientNotFound
-	}
-	if !unchanged {
-		return nil, "", ErrAuthentication
+	client, err := recheckPasswordLocked(snapshot)
+	if err != nil {
+		return nil, "", err
 	}
 	key, err := addSessionLocked(client, hashedFingerprint)
 	if err != nil {
@@ -177,58 +217,62 @@ func VerifyPasswordAndAddSession(
 // under a short client read lock before returning a copy. It creates no
 // session, for callers that only need an authorization decision.
 func VerifyPassword(clientID crypt.ID, password crypt.Key) (*model.Client, error) {
-	storedHash, found := clientPasswordHashCopy(clientID)
-	if !found {
-		return nil, ErrClientNotFound
+	snapshot, matches, err := CheckPasswordByClientID(clientID, password)
+	if err != nil {
+		return nil, err
 	}
-	if !comparePasswordOffLock(password, storedHash) {
+	if !matches {
 		return nil, ErrAuthentication
 	}
 
 	defer lockClientsRead()()
-	client, unchanged := getClientWithPasswordHashLocked(clientID, storedHash)
-	if client == nil {
-		return nil, ErrClientNotFound
-	}
-	if !unchanged {
-		return nil, ErrAuthentication
+	client, err := recheckPasswordLocked(snapshot)
+	if err != nil {
+		return nil, err
 	}
 	return client.Clone(), nil
 }
 
 // VerifyEnhancedAdminAuthority authorizes an enhanced admin action against the
-// live client that owns sessionKey. The slow password comparison runs off-lock;
-// its result is only used after a final write-locked section has re-checked the
-// live password hash, session (including expiry and fingerprint) and role.
-// The email comes from that one live snapshot for both success and failure, so
-// GDPR access records name the same client. A completely unknown session key
-// returns an empty identity. No session is created.
-func VerifyEnhancedAdminAuthority(password crypt.Key, sessionKey crypt.Key, fingerprint string) (string, error) {
-	credentials, found := sessionCredentialsCopy(sessionKey)
-	if !found {
+// live client that owns the supplied session. The slow password comparison runs
+// off-lock; its result is only used after a final write-locked section has
+// re-checked the live password hash, session (including expiry and fingerprint)
+// and role. The email comes from that one live snapshot for both success and
+// failure, so GDPR access records name the same client. Empty identity is used
+// only when the session key resolves to no client at all: there is no actor to
+// name in that case, and the target account is never substituted for the actor.
+// No session is created.
+func VerifyEnhancedAdminAuthority(credentials Credentials) (string, error) {
+	snapshot, passwordMatches, err := CheckPasswordBySessionKey(credentials.SessionKey, credentials.Password)
+	if err != nil {
 		return "", ErrAuthentication
 	}
-	passwordMatches := comparePasswordOffLock(password, credentials.passwordHash)
 
 	defer lockClientsWrite()()
-	sessionClient, found := getClientBySessionLocked(sessionKey)
+	sessionClient, found := getClientBySessionLocked(credentials.SessionKey)
 	if !found {
 		// The session was revoked while the password was checked. The key was
 		// known when the request started, so keep that snapshot's identity.
-		return credentials.email, ErrAuthentication
+		return snapshot.Email, ErrAuthentication
 	}
-	if sessionClient.Id != credentials.clientID {
+	if sessionClient.Id != snapshot.ClientID {
 		return sessionClient.Email, ErrAuthentication
 	}
-	client, unchanged := getClientWithPasswordHashLocked(credentials.clientID, credentials.passwordHash)
+	client, storedHashUnchanged := clientWithStoredHashLocked(snapshot)
 	if client == nil {
 		return sessionClient.Email, ErrClientNotFound
 	}
-	if !passwordMatches || !unchanged || client.Email != sessionClient.Email {
+	if !passwordMatches || !storedHashUnchanged || client.Email != sessionClient.Email {
 		return client.Email, ErrAuthentication
 	}
-	authorized, err := authenticateSessionLocked(sessionKey, fingerprint)
+	authorized, err := authenticateSessionLocked(credentials.SessionKey, credentials.Fingerprint)
 	if err != nil || authorized == nil || authorized.Id != client.Id {
+		return client.Email, ErrAuthentication
+	}
+	// Enhanced admin authority always checks the fingerprint against this
+	// client's stored session, even when EXTRA_STRICT_SESSIONS is off. Other
+	// session paths keep their existing config-driven fingerprint behaviour.
+	if !fingerprintMatchLocked(credentials.Fingerprint, client, credentials.SessionKey) {
 		return client.Email, ErrAuthentication
 	}
 	if client.Role != "admin" {

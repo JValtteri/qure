@@ -5,12 +5,17 @@
 **Blocked by:** 02: Keep password checks off the client lock.
 
 **Status:** resolved
+Type: task
 
 - [x] Session validity, password verification and account deletion are decided against one consistent view of the client.
 - [x] If the session is revoked or expires after the request starts, the account is not deleted.
 - [x] If the password changes after the request starts, the account is not deleted on the old password.
 - [x] Tests cover both stale-session and stale-password deletion attempts under concurrent load.
 - [x] Full backend suite passes with the race detector.
+
+## Answer
+
+Account deletion uses one state-owned credentials bundle and authorizes against one live client: password hash, email binding and session identity/validity are re-checked under the full lock before reservations, sessions and indexes are removed.
 
 ## Comments
 

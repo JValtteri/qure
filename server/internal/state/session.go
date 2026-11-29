@@ -196,6 +196,47 @@ func VerifyPassword(clientID crypt.ID, password crypt.Key) (*model.Client, error
 	return client.Clone(), nil
 }
 
+// VerifyEnhancedAdminAuthority authorizes an enhanced admin action against the
+// live client that owns sessionKey. The slow password comparison runs off-lock;
+// its result is only used after a final write-locked section has re-checked the
+// live password hash, session (including expiry and fingerprint) and role.
+// The email comes from that one live snapshot for both success and failure, so
+// GDPR access records name the same client. A completely unknown session key
+// returns an empty identity. No session is created.
+func VerifyEnhancedAdminAuthority(password crypt.Key, sessionKey crypt.Key, fingerprint string) (string, error) {
+	credentials, found := sessionCredentialsCopy(sessionKey)
+	if !found {
+		return "", ErrAuthentication
+	}
+	passwordMatches := comparePasswordOffLock(password, credentials.passwordHash)
+
+	defer lockClientsWrite()()
+	sessionClient, found := getClientBySessionLocked(sessionKey)
+	if !found {
+		// The session was revoked while the password was checked. The key was
+		// known when the request started, so keep that snapshot's identity.
+		return credentials.email, ErrAuthentication
+	}
+	if sessionClient.Id != credentials.clientID {
+		return sessionClient.Email, ErrAuthentication
+	}
+	client, unchanged := getClientWithPasswordHashLocked(credentials.clientID, credentials.passwordHash)
+	if client == nil {
+		return sessionClient.Email, ErrClientNotFound
+	}
+	if !passwordMatches || !unchanged || client.Email != sessionClient.Email {
+		return client.Email, ErrAuthentication
+	}
+	authorized, err := authenticateSessionLocked(sessionKey, fingerprint)
+	if err != nil || authorized == nil || authorized.Id != client.Id {
+		return client.Email, ErrAuthentication
+	}
+	if client.Role != "admin" {
+		return client.Email, ErrAuthentication
+	}
+	return client.Email, nil
+}
+
 func authenticateSessionLocked(sessionKey crypt.Key, resumeFingerprint string) (*model.Client, error) {
 	client, found := getClientBySessionLocked(sessionKey)
 	if !found {

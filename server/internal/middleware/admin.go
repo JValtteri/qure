@@ -85,7 +85,7 @@ func AdminListUserReservatoions(rq EnhancedUserRequest) []ReservationResponse {
 	var failure []ReservationResponse
 	var action = fmt.Sprintf("list user: '%s's' reservations", rq.User)
 
-	authorized, username, _ := enhancedAdminAuthority(rq.Password, rq.SessionKey)
+	authorized, username, _ := enhancedAdminAuthority(rq.Password, rq.SessionKey, rq.Fingerprint)
 	if !authorized {
 		log.Print(logGdprFormat(username, action, false))
 		return failure
@@ -106,7 +106,7 @@ func AdminChangeUserRole(rq RoleChangeRequest) SuccessResponse {
 	}
 	var action = fmt.Sprintf("change user: '%s's' role to '%s'", rq.User, rq.Role)
 
-	authorized, username, _ := enhancedAdminAuthority(rq.Password, rq.SessionKey)
+	authorized, username, _ := enhancedAdminAuthority(rq.Password, rq.SessionKey, rq.Fingerprint)
 	if !authorized {
 		log.Print(logGdprFormat(username, action, false))
 		return failure
@@ -132,7 +132,7 @@ func AdminRemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	}
 	var action = fmt.Sprintf("delete user: '%s's' role", rq.User)
 
-	authorized, username, _ := enhancedAdminAuthority(rq.Password, rq.SessionKey)
+	authorized, username, _ := enhancedAdminAuthority(rq.Password, rq.SessionKey, rq.Fingerprint)
 	if !authorized {
 		log.Print(logGdprFormat(username, action, false))
 		return failure
@@ -177,26 +177,15 @@ func adminAuthority(sessionKey crypt.Key, fingerprint string) (bool, error) {
 }
 
 // Checks for valid admin authority and password without creating a session.
-func enhancedAdminAuthority(password crypt.Key, sessionKey crypt.Key) (bool, string, error) {
-	admin, found := state.GetClientBySession(sessionKey)
-	if !found {
-		log.Printf(
-			"Admin authentication failed: session not found Key: %v\n", sessionKey)
-		return false, "", fmt.Errorf("Authentication failed")
+// The returned identity is the same live client snapshot on success and
+// failure, so callers can use it for both GDPR access records.
+func enhancedAdminAuthority(password crypt.Key, sessionKey crypt.Key, fingerprint string) (bool, string, error) {
+	username, err := state.VerifyEnhancedAdminAuthority(password, sessionKey, fingerprint)
+	if err != nil {
+		log.Printf("Admin authentication failed: Key: %v, authError: %v\n", sessionKey, err)
+		return false, username, fmt.Errorf("Authentication failed")
 	}
-	verified, err := state.VerifyPassword(admin.Id, password)
-	if err != nil || verified == nil || verified.Role != "admin" {
-		role := ""
-		if verified != nil {
-			role = verified.Role
-		}
-		log.Printf(
-			"Admin authentication failed: Role: %v, Key: %v, authError: %v\n",
-			role, sessionKey, err,
-		)
-		return false, admin.Email, fmt.Errorf("Authentication failed")
-	}
-	return true, verified.Email, nil
+	return true, username, nil
 }
 
 func logGdprFormat(username string, requestedAction string, success bool) string {

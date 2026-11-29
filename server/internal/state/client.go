@@ -127,13 +127,73 @@ func RemoveClient(clientID crypt.ID) error {
 	if !found {
 		return fmt.Errorf("client not found: %v", clientID)
 	}
+	removeClientLocked(client)
+	return nil
+}
+
+// removeClientLocked performs the full account cleanup. It requires the
+// event -> reservation -> client write locks held by the caller.
+func removeClientLocked(client *model.Client) {
 	removeReservationsMatchingLocked(func(res model.Reservation) bool {
-		return res.Client == clientID
+		return res.Client == client.Id
 	})
 	clearSessionsLocked(client)
 	delete(clients.ByEmail, client.Email)
 	delete(clients.ByID, client.Id)
+}
+
+// RemoveClientWithCredentials authorizes account deletion against the same
+// live client that owns the session and then deletes that client. The slow
+// password comparison runs off-lock; every decision that changes state is made
+// under the full event -> reservation -> client write lock, so a concurrent
+// logout, session expiry, session rotation or password change cannot leave an
+// account deleted on stale credentials.
+func RemoveClientWithCredentials(
+	user string,
+	sessionKey crypt.Key,
+	fingerprint string,
+	password crypt.Key,
+) error {
+	credentials, found := sessionCredentialsCopy(sessionKey)
+	if !found {
+		if !clientEmailExists(user) {
+			return ErrClientNotFound
+		}
+		return ErrAuthentication
+	}
+	if !comparePasswordOffLock(password, credentials.passwordHash) {
+		return ErrAuthentication
+	}
+
+	unlock := lockReservationState()
+	defer unlock()
+
+	client, unchanged := getClientWithPasswordHashLocked(credentials.clientID, credentials.passwordHash)
+	if client == nil {
+		return ErrClientNotFound
+	}
+	if !unchanged {
+		return ErrAuthentication
+	}
+	if _, emailFound := getClientByEmailLocked(user); !emailFound {
+		return ErrClientNotFound
+	}
+	if client.Email != user || credentials.email != user {
+		return ErrAuthentication
+	}
+	authorized, err := authenticateSessionLocked(sessionKey, fingerprint)
+	if err != nil || authorized == nil || authorized.Id != client.Id {
+		return ErrAuthentication
+	}
+
+	removeClientLocked(client)
 	return nil
+}
+
+func clientEmailExists(email string) bool {
+	defer lockClientsRead()()
+	_, found := getClientByEmailLocked(email)
+	return found
 }
 
 func AdminClientExists() bool {

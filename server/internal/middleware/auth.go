@@ -115,20 +115,19 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 		Success: false,
 		Error: "Authentication failed",
 	}
-	client, found := state.GetClientByEmail(rq.User)
-	if !found {
+	err := state.RemoveClientWithCredentials(
+		rq.User,
+		rq.SessionKey,
+		rq.Fingerprint,
+		rq.Password,
+	)
+	if errors.Is(err, state.ErrClientNotFound) {
 		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
 		return failure
 	}
-	auth := AuthenticateSession(AuthenticateRequest{rq.SessionKey, rq.Fingerprint})
-	if !auth.Authenticated {
+	if err != nil {
 		return failure
 	}
-	verified, err := state.VerifyPassword(client.Id, rq.Password)
-	if err != nil || verified == nil {
-		return failure
-	}
-	state.RemoveClient(client.Id)
 	return SuccessResponse{
 		Success: true,
 	}

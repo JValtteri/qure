@@ -296,3 +296,49 @@ func TestRemoveUser(t *testing.T) {
 		t.Errorf("Expected: %v, Got: %v\n", false, auth.Authenticated)
 	}
 }
+
+// Deletion must be authorized against the client that owns the session, not
+// against an unrelated account that happens to match the request's email.
+func TestRemoveUserRejectsSessionBelongingToAnotherUser(t *testing.T) {
+	state.ResetClients()
+	fingerprint := "0.0.0.0"
+	owner := Register(RegisterRequest{"owner@example", crypt.Key("ownerpassword"), crypt.GenerateHash(fingerprint)})
+	if owner.Error != "" {
+		t.Fatalf("owner registration: %v", owner.Error)
+	}
+	victim := Register(RegisterRequest{"victim@example", crypt.Key("victimpassword"), crypt.GenerateHash(fingerprint)})
+	if victim.Error != "" {
+		t.Fatalf("victim registration: %v", victim.Error)
+	}
+
+	got := RemoveUser(EnhancedUserRequest{
+		User:        "victim@example",
+		SessionKey:  owner.SessionKey,
+		Fingerprint: fingerprint,
+		HashPrint:   crypt.GenerateHash(fingerprint),
+		Password:    crypt.Key("victimpassword"),
+	})
+	if got.Success || got.Error != "Authentication failed" {
+		t.Fatalf("deletion with another user's session: got %+v, want failed authentication", got)
+	}
+	if _, found := state.GetClientByEmail("victim@example"); !found {
+		t.Fatal("victim account was deleted using another user's session")
+	}
+}
+
+func TestRemoveUserReportsUnknownUser(t *testing.T) {
+	state.ResetClients()
+	got := RemoveUser(EnhancedUserRequest{
+		User:        "missing@example",
+		SessionKey:  "not-a-session",
+		Fingerprint: "0.0.0.0",
+		Password:    crypt.Key("12345678"),
+	})
+	if got.Success {
+		t.Fatal("deletion of an unknown user succeeded")
+	}
+	const want = "User 'missing@example' not found\n"
+	if got.Error != want {
+		t.Fatalf("unknown user response: got %q, want %q", got.Error, want)
+	}
+}

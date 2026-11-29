@@ -43,6 +43,29 @@ func comparePasswordOffLock(password crypt.Key, copiedHash crypt.Hash) bool {
 	return match
 }
 
+// sessionCredentials is a short-lived copy of the identity and password hash
+// belonging to a session. It is safe to use off-lock only after a live re-check.
+type sessionCredentials struct {
+	clientID     crypt.ID
+	email        string
+	passwordHash crypt.Hash
+}
+
+// sessionCredentialsCopy resolves a client from the session index under a
+// short client read lock and copies what an off-lock credential check needs.
+func sessionCredentialsCopy(sessionKey crypt.Key) (sessionCredentials, bool) {
+	defer lockClientsRead()()
+	client, found := getClientBySessionLocked(sessionKey)
+	if !found {
+		return sessionCredentials{}, false
+	}
+	return sessionCredentials{
+		clientID:     client.Id,
+		email:        client.Email,
+		passwordHash: client.Password,
+	}, true
+}
+
 // getClientWithPasswordHashLocked reads the live client under the caller's
 // client lock and reports whether its stored hash still equals expected. The
 // string comparison is cheap enough for the re-check after an off-lock compare.

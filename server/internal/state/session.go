@@ -81,6 +81,46 @@ func AddSession(
 	return addSessionLocked(client, fingerprint)
 }
 
+// VerifyPasswordAndAddSession re-reads the client by ID, checks the password
+// against the live hash, and inserts the session while holding one client
+// write lock. A password change cannot interleave between the check and the
+// insert, so a login that started with an old password cannot create a session
+// after that password was rotated.
+func VerifyPasswordAndAddSession(
+	clientID crypt.ID,
+	password crypt.Key,
+	hashedFingerprint crypt.Hash,
+) (*model.Client, crypt.Key, error) {
+	defer lockClientsWrite()()
+	client, found := getClientByIDLocked(clientID)
+	if !found {
+		return nil, "", ErrClientNotFound
+	}
+	if !crypt.CompareToHash(password, client.Password) {
+		return nil, "", ErrAuthentication
+	}
+	key, err := addSessionLocked(client, hashedFingerprint)
+	if err != nil {
+		return nil, "", err
+	}
+	return client.Clone(), key, nil
+}
+
+// VerifyPassword checks a password against the client's live hash under one
+// client read lock. It creates no session, for callers that only need an
+// authorization decision rather than a new login.
+func VerifyPassword(clientID crypt.ID, password crypt.Key) (*model.Client, error) {
+	defer lockClientsRead()()
+	client, found := getClientByIDLocked(clientID)
+	if !found {
+		return nil, ErrClientNotFound
+	}
+	if !crypt.CompareToHash(password, client.Password) {
+		return nil, ErrAuthentication
+	}
+	return client.Clone(), nil
+}
+
 func authenticateSessionLocked(sessionKey crypt.Key, resumeFingerprint string) (*model.Client, error) {
 	client, found := getClientBySessionLocked(sessionKey)
 	if !found {

@@ -17,6 +17,43 @@ var (
 	ErrAuthentication = errors.New("authentication failed")
 )
 
+// passwordCompared is a replaceable seam for tests that need to pause after
+// an off-lock password comparison and before the caller re-checks the live
+// hash. It is a no-op in production.
+var passwordCompared = func() {}
+
+// clientPasswordHashCopy copies the stored hash under a short client read
+// lock. The copy is safe to compare off-lock, but callers must re-check the
+// live hash before acting on the result of that comparison.
+func clientPasswordHashCopy(clientID crypt.ID) (crypt.Hash, bool) {
+	defer lockClientsRead()()
+	client, found := getClientByIDLocked(clientID)
+	if !found {
+		return "", false
+	}
+	return client.Password, true
+}
+
+// comparePasswordOffLock compares a password against a copied hash without
+// holding any state lock. Call passwordCompared afterwards so tests can pause
+// between the comparison and the caller's locked re-check.
+func comparePasswordOffLock(password crypt.Key, copiedHash crypt.Hash) bool {
+	match := crypt.CompareToHash(password, copiedHash)
+	passwordCompared()
+	return match
+}
+
+// getClientWithPasswordHashLocked reads the live client under the caller's
+// client lock and reports whether its stored hash still equals expected. The
+// string comparison is cheap enough for the re-check after an off-lock compare.
+func getClientWithPasswordHashLocked(clientID crypt.ID, expected crypt.Hash) (*model.Client, bool) {
+	client, found := getClientByIDLocked(clientID)
+	if !found {
+		return nil, false
+	}
+	return client, client.Password == expected
+}
+
 func ResumeSession(sessionKey crypt.Key, resumeFingerprint string) (*model.Client, error) {
 	defer lockClientsWrite()()
 	client, err := authenticateSessionLocked(sessionKey, resumeFingerprint)
@@ -81,22 +118,29 @@ func AddSession(
 	return addSessionLocked(client, fingerprint)
 }
 
-// VerifyPasswordAndAddSession re-reads the client by ID, checks the password
-// against the live hash, and inserts the session while holding one client
-// write lock. A password change cannot interleave between the check and the
-// insert, so a login that started with an old password cannot create a session
-// after that password was rotated.
+// VerifyPasswordAndAddSession checks the password without holding a client
+// lock, then re-acquires the write lock and confirms the live hash is still
+// the one verified before inserting a session. A rotation that finishes during
+// the comparison therefore leaves no session for the old password.
 func VerifyPasswordAndAddSession(
 	clientID crypt.ID,
 	password crypt.Key,
 	hashedFingerprint crypt.Hash,
 ) (*model.Client, crypt.Key, error) {
-	defer lockClientsWrite()()
-	client, found := getClientByIDLocked(clientID)
+	storedHash, found := clientPasswordHashCopy(clientID)
 	if !found {
 		return nil, "", ErrClientNotFound
 	}
-	if !crypt.CompareToHash(password, client.Password) {
+	if !comparePasswordOffLock(password, storedHash) {
+		return nil, "", ErrAuthentication
+	}
+
+	defer lockClientsWrite()()
+	client, unchanged := getClientWithPasswordHashLocked(clientID, storedHash)
+	if client == nil {
+		return nil, "", ErrClientNotFound
+	}
+	if !unchanged {
 		return nil, "", ErrAuthentication
 	}
 	key, err := addSessionLocked(client, hashedFingerprint)
@@ -106,16 +150,24 @@ func VerifyPasswordAndAddSession(
 	return client.Clone(), key, nil
 }
 
-// VerifyPassword checks a password against the client's live hash under one
-// client read lock. It creates no session, for callers that only need an
-// authorization decision rather than a new login.
+// VerifyPassword checks a password off-lock and then re-checks the live hash
+// under a short client read lock before returning a copy. It creates no
+// session, for callers that only need an authorization decision.
 func VerifyPassword(clientID crypt.ID, password crypt.Key) (*model.Client, error) {
-	defer lockClientsRead()()
-	client, found := getClientByIDLocked(clientID)
+	storedHash, found := clientPasswordHashCopy(clientID)
 	if !found {
 		return nil, ErrClientNotFound
 	}
-	if !crypt.CompareToHash(password, client.Password) {
+	if !comparePasswordOffLock(password, storedHash) {
+		return nil, ErrAuthentication
+	}
+
+	defer lockClientsRead()()
+	client, unchanged := getClientWithPasswordHashLocked(clientID, storedHash)
+	if client == nil {
+		return nil, ErrClientNotFound
+	}
+	if !unchanged {
 		return nil, ErrAuthentication
 	}
 	return client.Clone(), nil

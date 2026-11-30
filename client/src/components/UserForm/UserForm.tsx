@@ -21,7 +21,6 @@ const UserListView = lazy( () => import('../UserListView/UserListView'));
 
 
 const selectedReservation = signal("none");
-const loadingEvents = signal(false);
 
 interface Props {
     user: Signal<{username: string, loggedIn: boolean, role: string}>;
@@ -29,7 +28,7 @@ interface Props {
     requestedUpdate: Signal<boolean>;
 }
 
-function UserForm({user, show}: Props) {
+function UserForm({user, show, requestedUpdate}: Props) {
     useSignals();
     const {t} = useTranslation();
 
@@ -48,12 +47,11 @@ function UserForm({user, show}: Props) {
 
     const [reservations, setReservations] = useState(new Array<ReservationResponse>());
 
-
-    const updateReservationsHandler = updateReservations(setReservations);
+    const { fetch: updateReservationsHandler } = updateReservations(setReservations);
 
     useEffect(() => {
         updateReservationsHandler();
-    }, [show.value, showPopup]);
+    }, [show.value, updateReservationsHandler]);
 
     useEffect(()=> {
         if (mode == 2 && adminMode == 1) {
@@ -120,13 +118,15 @@ function UserForm({user, show}: Props) {
         email: string,
         size: number,
         eventID: string,
-    timeslot: number) => {
+        timeslot: number) => {
         try {
             const reservation = await amendReservation(reservationID, email, size, eventID, timeslot);
             if (reservation.Error != "" ) {
                 setPopupMessage(reservation.Error);
             } else {
                 setPopupMessage("Success");
+                requestedUpdate.value = !requestedUpdate.value;
+                await updateReservationsHandler();
             }
             selectedReservation.value = "none";
         } catch (error: any) {
@@ -142,7 +142,10 @@ function UserForm({user, show}: Props) {
             if (reservation.Error != "" ) {
                 setPopupMessage(reservation.Error);
             } else {
+                setReservations(current => current.filter(item => item.Id != reservationID));
                 setPopupMessage("Success");
+                requestedUpdate.value = !requestedUpdate.value;
+                await updateReservationsHandler();
             }
             selectedReservation.value = "none";
         } catch (error: any) {
@@ -337,23 +340,20 @@ export default UserForm;
 
 function updateReservations(
     setReservations: React.Dispatch<React.SetStateAction<Array<ReservationResponse>>>
-): () => Promise<void> {
-    return async () => {
-        if (loadingEvents.value == true) {
-            return;
-        }
-        loadingEvents.value = true;
-        try {
-            await listReservations()
-            .then(value => {
-                if (value != null) {
+): { fetch: () => Promise<void> } {
+    let generation = 0;
+    return {
+        fetch: async () => {
+            const request = ++generation;
+            try {
+                const value = await listReservations();
+                if (request == generation && value != null) {
                     setReservations(value);
                 }
-            });
-        } catch (error: any) {
-            console.warn(error.message);
+            } catch (error: any) {
+                console.warn(error.message);
+            }
         }
-        loadingEvents.value = false;
     };
 }
 

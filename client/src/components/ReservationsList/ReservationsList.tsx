@@ -33,13 +33,11 @@ export default ReservationsList;
 
 
 function makeChildren(reservations: ReservationResponse[], selectedSlot: Signal<string>, update: ()=>Promise<void>): ReactNode[] {
-    let children: ReactNode[] = [];
-    reservations = reservations.sort( (a, b) => a.Timeslot - b.Timeslot );
-    children = reservations.map( (item: ReservationResponse) => {
-        console.log()
-        return makeListElement(item, item.EventID, item.Event.Name, item.Timeslot, selectedSlot, update);
-    })
-    return children;
+    return [...reservations]
+        .sort( (a, b) => a.Timeslot - b.Timeslot )
+        .map( (item: ReservationResponse) => {
+            return makeListElement(item, item.EventID, item.Event.Name, item.Timeslot, selectedSlot, update);
+        });
 }
 
 function makeListElement(

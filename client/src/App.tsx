@@ -54,7 +54,7 @@ function App() {
                     {(show.value.eventID != "none" && show.value.view == "" ) &&
                         <DetailCard show={show} user={user} requestedUpdate={requestedUpdate} />}
                     {["account", "inspect"].includes(show.value.view) &&
-                        <UserForm user={user} show={show} />}
+                        <UserForm user={user} show={show} requestedUpdate={requestedUpdate} />}
                     {show.value.view == "editor" &&
                         <EventCreation show={show} update={ updateEventsHandler } />}
                 </Suspense>

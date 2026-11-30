@@ -161,16 +161,30 @@ button:disabled {
     border-color: var(--yellow-color) !important;
 }
 
-input, select, textarea {
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   border-radius: 8px;
   color: var(--font-color);
   border-color: var(--input-boarder-color);
   background-color: var(--input-background-color);
 }
 
-input, select {
+input:not([type="checkbox"]):not([type="radio"]), select {
   height: min-content;
   font-size: medium;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--active-color);
+  color-scheme: dark;
+  vertical-align: middle;
+  cursor: pointer;
 }
 
 textarea {

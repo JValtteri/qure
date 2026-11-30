@@ -1,3 +1,5 @@
+import './PolicyAccept.css';
+
 import { useTranslation } from "../../context/TranslationContext"
 import PrivacyPolicy from "../PrivacyPolicy/PrivacyPolicy"
 
@@ -15,9 +17,12 @@ function PolicyAccept({hidden, onChange, id, className}: Props) {
     }
 
     return (
-        <label id={id} className={`gdpr-label ${className}`} htmlFor="gdpr-accept" hidden={hidden}>
-            {t("login.policy")} <PrivacyPolicy /> <input type='checkbox' onChange={handleChanged}></input>
-        </label>
+        <div id={id} className={`gdpr-label ${className}`} hidden={hidden}>
+            <label htmlFor="gdpr-accept">
+                {t("login.policy")} <input id="gdpr-accept" type="checkbox" onChange={handleChanged}></input>
+            </label>
+            <PrivacyPolicy />
+        </div>
     )
 }
 

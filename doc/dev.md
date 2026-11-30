@@ -19,7 +19,7 @@
 |       | [Frontend](./client/README.md) | [Backend](./server/README.md) |
 | ----- | :-------------------: | :----: |
 | Lang  | TypeScript <br> React |   Go   |
-| vers. | >=5.8.3 <br> >=19.1.1 | >=1.24 |
+| vers. | >=5.8.3 <br> >=19.1.1 | >=1.25 |
 | Tools | npm, Vite             |        |
 
 ## Setting up dev enviroment
@@ -47,6 +47,14 @@ Access the app at [`http://localhost:5173/`](http://localhost:5173/)
 ## Configuring the server
 
 [**Configuration manual**](./configuration.md)
+
+## Releases
+
+1. **Passing unit tests are a requirement for merging to main (rebase preferred).**
+1. **Merging to main triggers a docker build. The image is tagged `dev`. It should be considered a *release candidate* for doing test deployments.**
+1. **Releases are created manually, once satisfied `main` is ready for release. On release, a new docker build is triggered, this time tagged as `latest` and `vX.X.X` according to the latest release tag.**
+
+---
 
 ## Security
 

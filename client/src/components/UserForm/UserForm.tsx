@@ -26,6 +26,7 @@ const loadingEvents = signal(false);
 interface Props {
     user: Signal<{username: string, loggedIn: boolean, role: string}>;
     show: Signal<{eventID: string, view: string}>;
+    requestedUpdate: Signal<boolean>;
 }
 
 function UserForm({user, show}: Props) {

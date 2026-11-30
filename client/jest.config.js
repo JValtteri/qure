@@ -1,11 +1,20 @@
 import { createDefaultPreset } from "ts-jest";
 
-const tsJestTransformCfg = createDefaultPreset().transform;
+const tsJestTransformCfg = createDefaultPreset({
+  tsconfig: {
+    esModuleInterop: true,
+    jsx: "react-jsx",
+  },
+}).transform;
 
 /** @type {import("jest").Config} **/
 export default {
-  testEnvironment: "node",
-  testMatch: ['<rootDir>/src/**/test.*.ts'],
+  testEnvironment: "jsdom",
+  setupFilesAfterEnv: ["<rootDir>/src/test-setup.ts"],
+  testMatch: ['<rootDir>/src/**/test.*.ts', '<rootDir>/src/**/test.*.tsx'],
+  moduleNameMapper: {
+    "\\.(css|scss)$": "<rootDir>/src/test-style-mock.ts",
+  },
   transform: {
     ...tsJestTransformCfg,
   },

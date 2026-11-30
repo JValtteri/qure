@@ -26,15 +26,15 @@ function TitleBar({title, icon, showLogin, user, show: show}: Props) {
     useSignals();
     const { t } = useTranslation();
 
-    const handleLogout = () => {
+    const handleLogout = async () => {
         try {
-            logout();
+            await logout();
+            clearCookie("sessionKey");
+            user.value = { username: "", loggedIn: false, role: ""};
+            show.value = {eventID: "none", view: ""};
         } catch (error: any) {
             console.warn(error.message);
         }
-        clearCookie("sessionKey");
-        user.value = { username: "", loggedIn: false, role: ""};
-        show.value = {eventID: "none", view: ""};
     };
 
     const handleLogin = () => showLogin.value=true;

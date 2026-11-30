@@ -24,15 +24,15 @@ function EventList({items, show, user, update}: Props) {
     useSignals();
     const { t } = useTranslation();
 
-    items = items.sort( (a, b) => a.DtStart - b.DtStart );
+    const sortedItems = [...items].sort( (a, b) => a.DtStart - b.DtStart );
     const children: ReactNode[] = (
-        items.map( (item: EventResponse) => {
+        sortedItems.map( (item: EventResponse) => {
             return makeListElement(item, show, update);
         })
     );
     return (
         <Frame reactive={false} className='list-body'>
-            {items.length === 0 && <p>{t("tools.no-matches")}</p>}
+            {sortedItems.length === 0 && <p>{t("tools.no-matches")}</p>}
             {children}
             <AddCard onClick={ () => show.value = showEditor() } hidden={user.value.role != "admin"} />
         </Frame>

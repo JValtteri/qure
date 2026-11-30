@@ -1,6 +1,6 @@
 import './App.css'
 
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { signal } from '@preact/signals-react';
 import { useSignals } from "@preact/signals-react/runtime";
 
@@ -23,8 +23,6 @@ const show = signal({eventID: "none", view: ""});
 const user = signal({username: "", loggedIn: false, role: ""});
 const requestedUpdate = signal(true);
 
-const loadingEvents = signal(false);
-
 
 function App() {
     useSignals();
@@ -32,23 +30,48 @@ function App() {
     const [errorVisible, setErrorVisible] = useState(false);
     const [serverError, setServerError] = useState("");
     const [events, setEvents] = useState(new Array<EventResponse>());
+    const eventsGeneration = useRef(0);
+    const previousAuth = useRef("");
 
-    const updateEventsHandler = updateEvents(setEvents);
+    const authKey = `${user.value.loggedIn}|${user.value.username}|${user.value.role}`;
 
-    useEffect(() => {
-        updateEventsHandler();
-    }, [requestedUpdate.value]);
+    const updateEventsHandler = () => {
+        const request = ++eventsGeneration.current;
+        return fetchEvents()
+            .then(value => {
+                if (request == eventsGeneration.current && value != null) {
+                    setEvents(value);
+                }
+            })
+            .catch((error: unknown) => {
+                const message = error instanceof Error ? error.message : String(error);
+                console.warn(message);
+            });
+    };
 
     useEffect(() => {
         resumeSession(setServerError, setErrorVisible, user, showLogin);
     }, []);
+
+    useEffect(() => {
+        if (previousAuth.current && previousAuth.current !== authKey) {
+            eventsGeneration.current += 1;
+            setEvents([]);
+        }
+        previousAuth.current = authKey;
+        void updateEventsHandler();
+    }, [requestedUpdate.value, authKey]);
+
+    const visibleEvents = canSeeDrafts(user.value.role)
+        ? events
+        : events.filter(event => !event.Draft);
 
     return (
         <>
             <div className='view'>
                 <TitleBar title='' showLogin={showLogin} user={user} show={show}/>
                 <Suspense fallback={<Spinner />}>
-                    <EventList show={show} items={events} user={user} update={ updateEventsHandler } />
+                    <EventList show={show} items={visibleEvents} user={user} update={ updateEventsHandler } />
                 </Suspense>
                 <Suspense fallback={<Spinner />}>
                     {(show.value.eventID != "none" && show.value.view == "" ) &&
@@ -72,25 +95,8 @@ function App() {
     )
 }
 
-export default App
-
-
-function updateEvents(setEvents: React.Dispatch<React.SetStateAction<EventResponse[]>>): () => Promise<void> {
-    return async () => {
-        if (loadingEvents.value == true) {
-            return;
-        }
-        loadingEvents.value = true;
-        try {
-            await fetchEvents()
-                .then(value => {
-                    if (value != null) {
-                        setEvents(value);
-                    }
-                });
-        } catch (error: any) {
-            console.warn(error.message);
-        }
-        loadingEvents.value = false;
-    };
+function canSeeDrafts(role: string): boolean {
+    return role === "admin" || role === "staff";
 }
+
+export default App

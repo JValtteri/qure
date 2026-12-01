@@ -54,7 +54,7 @@ func MakeReservation(
 		}
 	}
 
-	client, err := resumeSessionForReservationLocked(sessionKey, fingerprint, !isNewReservation)
+	client, err := authenticateSessionLocked(sessionKey, fingerprint)
 	if err != nil && !isNewReservation {
 		return createErrorResponse(fmt.Errorf("couldn't validate session: %v", err))
 	}
@@ -121,7 +121,7 @@ func CancelReservation(sessionKey crypt.Key,
 		return createErrorResponse(fmt.Errorf("Invalid reservation ID: '%v'", reservationID))
 	}
 
-	client, err := resumeSessionForReservationLocked(sessionKey, fingerprint, true)
+	client, err := authenticateSessionLocked(sessionKey, fingerprint)
 	if err != nil {
 		return createErrorResponse(fmt.Errorf("couldn't validate session: %v", err))
 	}
@@ -147,40 +147,6 @@ func createErrorResponse(err error) model.ReservationView {
 	return model.ReservationView{Error: fmt.Sprintf("%v", err)}
 }
 
-// resumeSessionForReservationLocked resumes a session while the client lock is
-// held. When required is false a missing session means the caller may create a
-// temporary client, so no error is returned for a missing key.
-func resumeSessionForReservationLocked(sessionKey crypt.Key, fingerprint string, required bool) (*model.Client, error) {
-	client, found := clients.BySession[sessionKey]
-	if !found {
-		if required {
-			return nil, fmt.Errorf("no session matching key found: %v", sessionKey)
-		}
-		return nil, nil
-	}
-
-	if c.GetConfig().EXTRA_STRICT_SESSIONS {
-		session, found := client.Sessions[sessionKey]
-		if !found || !crypt.CompareToHash(fingerprint, session.Fingerprint) {
-			delete(client.Sessions, sessionKey)
-			delete(clients.BySession, sessionKey)
-			return client, fmt.Errorf("fingerprint doesn't match stored fingerprint")
-		}
-	}
-	cullExpiredSessionsLocked(client)
-	return client, nil
-}
-
-func cullExpiredSessionsLocked(client *model.Client) {
-	now := utils.EpochNow()
-	for key, session := range client.Sessions {
-		if now >= session.ExpiresDt {
-			delete(client.Sessions, key)
-			delete(clients.BySession, key)
-		}
-	}
-}
-
 // newTempClientForReservationLocked inserts a temporary client and its first
 // session while the client lock is held. Uniqueness checks happen inside the
 // same critical section as the insert.
@@ -190,48 +156,6 @@ func newTempClientForReservationLocked(email string, hashedFingerprint crypt.Has
 		return nil, "", fmt.Errorf("error creating temporary client for reservation: %v", err)
 	}
 	return client, sessionKey, nil
-}
-
-func uniqueClientIDLocked() (crypt.ID, error) {
-	var id crypt.ID
-	for i := 0; i < 5; i++ {
-		candidate, err := crypt.CreateKey(&id, 16)
-		if err != nil {
-			continue
-		}
-		if _, exists := clients.ByID[candidate]; !exists {
-			return candidate, nil
-		}
-	}
-	return id, fmt.Errorf("failed to generate unique client ID")
-}
-
-func uniqueTempEmailLocked() (string, error) {
-	var email string
-	for i := 0; i < 5; i++ {
-		candidate, err := crypt.CreateKey(&email, 16)
-		if err != nil {
-			continue
-		}
-		if _, exists := clients.ByEmail[candidate]; !exists {
-			return candidate, nil
-		}
-	}
-	return email, fmt.Errorf("failed to generate unique temporary client email")
-}
-
-func uniqueSessionKeyLocked() (crypt.Key, error) {
-	var key crypt.Key
-	for i := 0; i < 5; i++ {
-		candidate, err := crypt.CreateKey(&key, c.GetConfig().SESSION_KEY_LENGTH)
-		if err != nil {
-			continue
-		}
-		if _, exists := clients.BySession[candidate]; !exists {
-			return candidate, nil
-		}
-	}
-	return key, fmt.Errorf("failed to generate unique session key")
 }
 
 // uniqueReservationIDLocked generates a human-readable ID inside the

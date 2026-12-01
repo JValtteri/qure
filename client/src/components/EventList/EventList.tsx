@@ -34,7 +34,12 @@ function EventList({items, show, user, update}: Props) {
         <Frame reactive={false} className='list-body'>
             {sortedItems.length === 0 && <p>{t("tools.no-matches")}</p>}
             {children}
-            <AddCard onClick={ () => show.value = showEditor() } hidden={user.value.role != "admin"} />
+            <AddCard
+                onClick={ () => {
+                    // eslint-disable-next-line react-hooks/immutability -- preact signal
+                    show.value = showEditor();
+                } }
+                hidden={user.value.role != "admin"} />
         </Frame>
     )
 }

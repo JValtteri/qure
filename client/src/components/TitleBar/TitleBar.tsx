@@ -28,23 +28,34 @@ function TitleBar({title, icon, showLogin, user, show: show}: Props) {
 
     const handleLogout = async () => {
         try {
-            await logout();
+            const resp = await logout();
+            if (resp.Error) {
+                console.warn(resp.Error);
+                return;
+            }
             clearCookie("sessionKey");
+            // eslint-disable-next-line react-hooks/immutability -- preact signal
             user.value = { username: "", loggedIn: false, role: ""};
+            // eslint-disable-next-line react-hooks/immutability -- preact signal
             show.value = {eventID: "none", view: ""};
-        } catch (error: any) {
-            console.warn(error.message);
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : String(error);
+            console.warn(message);
         }
     };
 
-    const handleLogin = () => showLogin.value=true;
+    const handleLogin = () => {
+        // eslint-disable-next-line react-hooks/immutability -- preact signal
+        showLogin.value = true;
+    };
 
     const handleHamburgerMenu = () => {
+        // eslint-disable-next-line react-hooks/immutability -- preact signal
         show.value = {
             "eventID": "none",
             "view": show.value.view == "account" ? "" : "account",
-        }
-    }
+        };
+    };
 
     return (
         <Frame className='title'>

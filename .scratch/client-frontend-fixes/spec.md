@@ -1,6 +1,6 @@
 # Client frontend bug fixes
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 

@@ -24,4 +24,6 @@ Today the only refetch after delete is indirect: `setShowPopup(true)` changes an
 
 `ReservationsList.tsx:37` also sorts the state array in place. Sort a copy while touching this flow.
 
-- Merged `client-fixes/02-reservations` into `client-frontend-fixes-integration`. `UserForm` now removes a cancelled reservation optimistically on success, refetches explicitly, applies the same explicit refresh/requestedUpdate pattern to amend, decouples loading from `showPopup`, and replaces the shared drop guard with request sequencing. `ReservationsList` sorts a copy instead of mutating state. Added a regression test for delete+refresh behavior. Verification: `cd client && npm test -- --runInBand` passed in the ticket worktree and on integration after merges; `npm run lint` still fails due pre-existing baseline errors; `npm run build` pending final integration verification.
+## Answer
+
+Merged `client-fixes/02-reservations` into `client-frontend-fixes-integration`. `UserForm` now removes a cancelled reservation optimistically on success, refetches explicitly, applies the same explicit refresh/requestedUpdate pattern to amend, decouples loading from `showPopup`, and replaces the shared drop guard with request sequencing. `ReservationsList` sorts a copy instead of mutating state. Added a regression test for delete+refresh behavior. Verification: `cd client && npm test -- --runInBand` passed on integration; `npm run build` passed on integration; `npm run lint` still fails due pre-existing baseline errors unrelated to this change.

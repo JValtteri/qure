@@ -60,6 +60,8 @@ function App() {
         }
         previousAuth.current = authKey;
         void updateEventsHandler();
+        // requestedUpdate.value is a preact signal read via useSignals(); it must trigger refetch.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [requestedUpdate.value, authKey]);
 
     const visibleEvents = canSeeDrafts(user.value.role)

@@ -1,9 +1,12 @@
 package state
 
 import (
+	"bytes"
+	"path/filepath"
 	"testing"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
+	"github.com/JValtteri/qure/server/internal/saveload"
 	"github.com/JValtteri/qure/server/internal/state/model"
 	"github.com/JValtteri/qure/server/internal/testjson"
 	"github.com/JValtteri/qure/server/internal/utils"
@@ -71,6 +74,130 @@ func TestRemoveClientClearsReservationIndexes(t *testing.T) {
 	}
 	if len(listed) != 1 || listed[0].Id != other.Id || listed[0].Confirmed != 1 {
 		t.Fatalf("remaining reservation was not promoted: %+v", listed)
+	}
+}
+
+// A client may hold several reservations in the same event, including queued
+// ones. Deleting the account must remove every one of them, not just the first
+// or the index that happens to be referenced by email.
+func TestRemoveClientClearsAllOfItsReservations(t *testing.T) {
+	resetReservationState(t)
+	const slot utils.Epoch = 1100
+	eventID := setupReservationEvent(t, 2, slot)
+
+	email := "delete-multiple@example.com"
+	key := setupReservationClient(t, email)
+	first := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 2, eventID, slot, "")
+	if first.Error != "" {
+		t.Fatalf("first reservation: %s", first.Error)
+	}
+	second := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, slot, "")
+	if second.Error != "" || second.Confirmed != 0 {
+		t.Fatalf("second reservation should be queued: %+v", second)
+	}
+
+	otherEmail := "delete-multiple-other@example.com"
+	otherKey := setupReservationClient(t, otherEmail)
+	other := MakeReservation(otherKey, otherEmail, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, slot, "")
+	if other.Error != "" || other.Confirmed != 0 {
+		t.Fatalf("other reservation should be queued: %+v", other)
+	}
+
+	client, found := GetClientByEmail(email)
+	if !found {
+		t.Fatal("client not found before removal")
+	}
+	if err := RemoveClient(client.Id); err != nil {
+		t.Fatalf("RemoveClient: %v", err)
+	}
+
+	for _, res := range []model.ReservationView{first, second} {
+		if _, found := GetReservationView(res.Id); found {
+			t.Fatalf("deleted client's reservation %v still found", res.Id)
+		}
+	}
+	if stored, found := reservations.ByEmail[email]; found {
+		t.Fatalf("deleted client's email still indexed in reservations: %+v", stored)
+	}
+
+	event, err := GetEvent(eventID, true)
+	if err != nil {
+		t.Fatalf("GetEvent: %v", err)
+	}
+	for _, id := range []crypt.ID{first.Id, second.Id} {
+		if countID(event.Timeslots[slot].Reservations, id) != 0 || countID(event.Timeslots[slot].Queue, id) != 0 {
+			t.Fatalf("timeslot still references deleted reservation %v: %+v", id, event.Timeslots[slot])
+		}
+	}
+
+	// The other client's queued reservation must advance into a freed slot.
+	listed, err := GetEventReservations(eventID)
+	if err != nil {
+		t.Fatalf("GetEventReservations: %v", err)
+	}
+	if len(listed) != 1 || listed[0].Id != other.Id || listed[0].Confirmed != 1 {
+		t.Fatalf("remaining reservation was not promoted: %+v", listed)
+	}
+}
+
+// Reservations left behind by an already-removed client must not survive a
+// reload, and their ids must be gone from the stored event timeslots too.
+func TestLoadRemovesReservationsForDeletedClient(t *testing.T) {
+	resetReservationState(t)
+	const slot utils.Epoch = 1100
+	eventID := setupReservationEvent(t, 2, slot)
+
+	email := "load-deleted@example.com"
+	key := setupReservationClient(t, email)
+	res := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 2, eventID, slot, "")
+	if res.Error != "" {
+		t.Fatalf("MakeReservation: %s", res.Error)
+	}
+	client, found := GetClientByEmail(email)
+	if !found {
+		t.Fatal("client not found before removal")
+	}
+
+	first := filepath.Join(t.TempDir(), "db.gob")
+	Save(first)
+	store, err := saveload.LoadGob(first)
+	if err != nil {
+		t.Fatalf("LoadGob: %v", err)
+	}
+	// Simulate a persisted snapshot where the client was deleted but its
+	// reservation was not (for example, data written by an older version).
+	delete(store.Clients, client.Id)
+
+	var encoded bytes.Buffer
+	if err := saveload.EncodeGob(&encoded, store.Clients, store.Events, store.Reservations); err != nil {
+		t.Fatalf("EncodeGob: %v", err)
+	}
+	second := filepath.Join(t.TempDir(), "db-deleted-client.gob")
+	if err := saveload.WriteGobFile(second, encoded.Bytes()); err != nil {
+		t.Fatalf("WriteGobFile: %v", err)
+	}
+
+	ResetEvents()
+	ResetClients()
+	ResetReservations()
+	Load(second)
+
+	if _, found := GetClientByID(client.Id); found {
+		t.Fatal("deleted client was restored by the load")
+	}
+	if _, found := GetReservationView(res.Id); found {
+		t.Fatal("deleted client's reservation was restored by the load")
+	}
+	if stored, found := reservations.ByEmail[email]; found {
+		t.Fatalf("deleted client's email was re-indexed by the load: %+v", stored)
+	}
+
+	event, err := GetEvent(eventID, true)
+	if err != nil {
+		t.Fatalf("GetEvent: %v", err)
+	}
+	if countID(event.Timeslots[slot].Reservations, res.Id) != 0 || countID(event.Timeslots[slot].Queue, res.Id) != 0 {
+		t.Fatalf("loaded event still references deleted reservation: %+v", event.Timeslots[slot])
 	}
 }
 

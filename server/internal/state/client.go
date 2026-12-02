@@ -138,6 +138,9 @@ func removeClientLocked(client *model.Client) {
 	removeReservationsMatchingLocked(func(res model.Reservation) bool {
 		return res.Client == client.Id
 	})
+	// The email index is keyed by the deleted account. Emails are unique, so
+	// anything still under this email is stale even if it survived cleanup.
+	delete(reservations.ByEmail, client.Email)
 	clearSessionsLocked(client)
 	delete(clients.ByEmail, client.Email)
 	delete(clients.ByID, client.Id)

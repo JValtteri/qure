@@ -79,6 +79,11 @@ func Load(filename string) {
 
 func rebuildIndexes() {
 	log.Println("Re-indexing state data...")
+	// Always rebuild derived indexes from the loaded records so entries for a
+	// removed client or reservation cannot survive a reload.
+	clients.BySession = make(map[crypt.Key]*model.Client)
+	clients.ByEmail = make(map[string]*model.Client)
+	reservations.ByEmail = make(map[string]*model.Reservation)
 	restoreClients()      // Clients: bySession, byEmail
 	reIndexReservations() // Reservations: byEmail
 }
@@ -92,21 +97,18 @@ func restoreClients() {
 
 func reIndexReservations() {
 	var invalidReservations []crypt.ID
-	for _, reservation := range reservations.ByID {
-		if reservation.Client == "" {
-			break
-		}
+	for id, reservation := range reservations.ByID {
 		// This shouldn't be needed, but if the data becomes desynced, this
-		// prevents saveload from crashing and cleans up the worst offenders
-		if clients.ByID[reservation.Client] == nil {
-			invalidReservations = append(invalidReservations, reservation.Id)
-			if reservation.Event != nil {
-				removeInvalidReservationFromEvent(reservation)
-			}
+		// prevents saveload from crashing and cleans up the worst offenders.
+		// A malformed record must not stop the rest of the index rebuild.
+		if reservation.Client == "" || clients.ByID[reservation.Client] == nil {
+			invalidReservations = append(invalidReservations, id)
+			removeInvalidReservationFromEvent(reservation)
 			continue
 		}
 		clientEmail := clients.ByID[reservation.Client].Email
-		reservations.ByEmail[clientEmail] = &reservation
+		indexed := reservation
+		reservations.ByEmail[clientEmail] = &indexed
 	}
 	// If any dangling reservations are encountered, they are removed
 	for _, invalidReservationID := range invalidReservations {
@@ -116,19 +118,25 @@ func reIndexReservations() {
 }
 
 // This shouldn't be needed, but if the data becomes desynced,
-// this is used to clean dangling reservations
+// this is used to clean dangling reservations. The canonical event is read from
+// the events map because a decoded reservation may hold its own event copy.
 func removeInvalidReservationFromEvent(reservation model.Reservation) {
-	var timeslot = reservation.Event.Timeslots[reservation.Timeslot]
-	var eventReservations = timeslot.Reservations
-	var eventQueue = timeslot.Queue
-	// remove invalid from Reservations and Queue
-	eventReservations = model.FilterFrom(eventReservations, reservation.Id)
-	eventQueue = model.FilterFrom(eventQueue, reservation.Id)
-	// Substitute back modified lists
-	timeslot.Reservations = eventReservations
-	timeslot.Queue = eventQueue
-	timeslot.Reserved = len(eventReservations)
-	reservation.Event.Timeslots[reservation.Timeslot] = timeslot
+	if reservation.Event == nil {
+		return
+	}
+	event, found := events[reservation.Event.ID]
+	if !found {
+		return
+	}
+	timeslot, found := event.Timeslots[reservation.Timeslot]
+	if !found {
+		return
+	}
+	timeslot.Reservations = model.FilterFrom(timeslot.Reservations, reservation.Id)
+	timeslot.Queue = model.FilterFrom(timeslot.Queue, reservation.Id)
+	timeslot.Reserved = len(timeslot.Reservations)
+	event.Timeslots[reservation.Timeslot] = timeslot
+	events[event.ID] = event
 }
 
 func reIndexClientBySession(client *model.Client) {

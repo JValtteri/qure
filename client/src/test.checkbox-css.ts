@@ -10,6 +10,6 @@ describe("checkbox CSS", () => {
     expect(css).toContain('input[type="checkbox"]');
     expect(css).toContain("accent-color");
     expect(css).toContain("color-scheme: dark");
-    expect(css).toContain("width: 24px;");
+    expect(css).toContain("width: 16px;");
   });
 });

@@ -82,44 +82,61 @@ function LoginDialog({showLogin, user}: Props) {
     setRegisterErr("");
   }
 
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (newAccount) {
+      void signUp();
+    } else {
+      void submit();
+    }
+  }
+
   return(
-    <Dialog className='login grid' hidden={ showLogin.value===false }>
-      <label id='email-label' htmlFor="email">{t("common.email")}:</label>
-      <input
-        type="email"
-        id="email"
-        value={username}
-        onChange={e => setUsername(e.target.value)}
-        required
-      />
-      <label id='password-label' htmlFor="password">{t("common.password")}:</label>
-      <input
-        type="password"
-        id="password"
-        className='password'
-        value={password}
-        onChange={e => setPassword(e.target.value)}
-        required
-      />
-      <label id='password-confirm-label' htmlFor="password-confirm" hidden={!newAccount}>{t("user.confirm-password")}:</label>
-      <input
-        type="password"
-        id="password-confirm"
-        value={password2}
-        onChange={e => setPassword2(e.target.value)}
-        hidden={!newAccount}
-      />
-      <div className='new-account'>
-        <label htmlFor="new-account">{t("login.new account")}:</label>
-        <input id="new-account" type="checkbox" checked={newAccount} onChange={handleNewAccount} ></input>
-      </div>
-      <PolicyAccept id="policy-accept" hidden={!newAccount} onChange={setPolicyAccepted} />
-      <div className='buttons'>
-        <button onClick={submit} hidden={newAccount} className='selected'>{t("login.login")}</button>
-        <button onClick={signUp} hidden={!newAccount} className='selected'>{t("login.signup")}</button>
-        <button onClick={ () => showLogin.value=false }>{t("common.cancel")}</button>
-      </div>
-      <div id="register-error">{registerErr}</div>
+    <Dialog hidden={ showLogin.value===false }>
+      <form className='login grid' onSubmit={handleSubmit} autoComplete="on">
+        <label id='email-label' htmlFor="email">{t("common.email")}:</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          autoComplete="username"
+          value={username}
+          onChange={e => setUsername(e.target.value)}
+          required
+        />
+        <label id='password-label' htmlFor="password">{t("common.password")}:</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          autoComplete={newAccount ? "new-password" : "current-password"}
+          className='password'
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+          required
+        />
+        <label id='password-confirm-label' htmlFor="password-confirm" hidden={!newAccount}>{t("user.confirm-password")}:</label>
+        <input
+          type="password"
+          id="password-confirm"
+          name="password-confirm"
+          autoComplete="new-password"
+          value={password2}
+          onChange={e => setPassword2(e.target.value)}
+          hidden={!newAccount}
+        />
+        <div className='new-account'>
+          <label htmlFor="new-account">{t("login.new account")}:</label>
+          <input id="new-account" type="checkbox" checked={newAccount} onChange={handleNewAccount} ></input>
+        </div>
+        <PolicyAccept id="policy-accept" hidden={!newAccount} onChange={setPolicyAccepted} />
+        <div className='buttons'>
+          <button type="submit" hidden={newAccount} className='selected'>{t("login.login")}</button>
+          <button type="submit" hidden={!newAccount} className='selected'>{t("login.signup")}</button>
+          <button type="button" onClick={ () => showLogin.value=false }>{t("common.cancel")}</button>
+        </div>
+        <div id="register-error">{registerErr}</div>
+      </form>
     </Dialog>
   )
 }

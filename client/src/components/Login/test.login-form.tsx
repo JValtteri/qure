@@ -63,6 +63,8 @@ test("login credentials are submitted through a native form for password manager
     const loginButton = screen.getByRole("button", { name: "login.login" });
 
     expect(form).not.toBeNull();
+    expect(form).toHaveAttribute("novalidate");
+    expect(email).toHaveAttribute("type", "text");
     expect(email).toHaveAttribute("autocomplete", "username");
     expect(password).toHaveAttribute("autocomplete", "current-password");
     expect(loginButton).toHaveAttribute("type", "submit");
@@ -70,6 +72,29 @@ test("login credentials are submitted through a native form for password manager
     fireEvent.change(email, { target: { value: "user@example.com" } });
     fireEvent.change(password, { target: { value: "hunter2" } });
     fireEvent.submit(form!);
+
+    await waitFor(() => {
+        expect(loginMock).toHaveBeenCalledWith("user@example.com", "hunter2");
+    });
+});
+
+test("clicking the sign in button submits the form", async () => {
+    loginMock.mockResolvedValue({
+        User: "user@example.com",
+        Authenticated: true,
+        Role: "user",
+        SessionKey: "session-key",
+        Error: "",
+    });
+
+    renderLoginDialog();
+    const email = screen.getByLabelText(/common\.email/) as HTMLInputElement;
+    const password = screen.getByLabelText(/common\.password/) as HTMLInputElement;
+    const loginButton = screen.getByRole("button", { name: "login.login" });
+
+    fireEvent.change(email, { target: { value: "user@example.com" } });
+    fireEvent.change(password, { target: { value: "hunter2" } });
+    fireEvent.click(loginButton);
 
     await waitFor(() => {
         expect(loginMock).toHaveBeenCalledWith("user@example.com", "hunter2");

@@ -58,6 +58,11 @@ export const TranslationProvider = ( {children, defaultLanguage}: Props ) => {
         }
     };
 
+    // Keep the document language in sync with the selected UI language
+    useEffect(() => {
+        document.documentElement.lang = language;
+    }, [language]);
+
     // Load translations dynamically
     useEffect(() => {
         loadTranslations();

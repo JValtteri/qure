@@ -1,6 +1,6 @@
 .detail-time{
     display: grid;
-    grid-template-columns: 3em auto;
+    grid-template-columns: 4em auto;
     color: var(--secondary-font-color);
     font-size: 0.95em;
 }
@@ -11,7 +11,7 @@
 
 .detail-footer {
     display: grid;
-    grid-template-columns: auto 5em 4em;
+    grid-template-columns: auto 6.5em 3.5em;
     text-align: right;
     color: var(--secondary-font-color);
     font-size: 0.95em;
@@ -19,5 +19,6 @@
 }
 
 .footer-text {
-    margin: auto;
+    align-self: center;
+    justify-self: end;
 }

@@ -6,6 +6,7 @@ import { useSignals } from "@preact/signals-react/runtime";
 
 import { cycleDay, dateAndTimeToPosix, posixToTime } from '../../../utils/utils';
 import { useTranslation } from "../../../context/TranslationContext";
+import TimeInput from "../../TimeInput/TimeInput";
 
 interface Props {
     startTime: string;
@@ -105,14 +106,17 @@ function TimeslotEditor({ startTime, date, timeslot }: Props) {
         const isFirstRow = index === 0;
         const isLastRow = index === timeslots.length - 1;
 
+        const timeInputId = `timeslot-time-${index}`;
+
         return (
             <div key={index} className='timeslot-editor-row'>
-                <label>{index + 1}.</label>
-                <input
-                    type="time"
+                <label htmlFor={timeInputId}>{index + 1}.</label>
+                <TimeInput
+                    id={timeInputId}
                     value={ isFirstRow ? startTime : timeslot.time}
-                    onChange={(e) => handleTimeChange(index, e.target.value)}
+                    onChange={(value) => handleTimeChange(index, value)}
                     disabled={isFirstRow}
+                    required={!isFirstRow}
                 />
                 <label className="timeslot-label" htmlFor="group-size">{t("event.group-size")}:</label>
                 <input

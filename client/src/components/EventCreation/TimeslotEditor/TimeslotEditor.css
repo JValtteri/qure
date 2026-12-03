@@ -5,6 +5,10 @@
     column-gap: 0.8em;
 }
 
+.timeslot-editor-row .time-input {
+    width: 100%;
+}
+
 .timeslot-label {
     text-align: right;
 }

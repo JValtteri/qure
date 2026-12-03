@@ -12,6 +12,8 @@ import { useTranslation } from "../../context/TranslationContext";
 
 import Frame from "../common/Frame/Frame";
 import Popup from "../Popup/Popup";
+import TimeInput from "../TimeInput/TimeInput";
+import { clearInvalidTimeInputs, markInvalidTimeInputs } from "../TimeInput/timeInput";
 import TimeslotEditor from "./TimeslotEditor/TimeslotEditor";
 
 
@@ -34,6 +36,7 @@ function EventCreation ({show, update}: Props) {
     const [endTime,   setEndTime]   = useState("");
     const [shortDesc, setShortDesc] = useState("");
     const [longDesc, setLongDesc]   = useState("");
+    const [timeInputResetKey, setTimeInputResetKey] = useState(0);
 
     // State info for editing event
     const [eventId, setEventId]     = useState(show.value.eventID);
@@ -82,12 +85,19 @@ function EventCreation ({show, update}: Props) {
             if (endTT <= startTT) {
                 endTT = cycleDay(endTT);
             }
+
+            const timeslotInputs = document.querySelector(".timeslots");
+            if (timeslotInputs && !markInvalidTimeInputs(timeslotInputs)) {
+                return;
+            }
+
             const timeslots = timeslotSignal.value;
             if (eventId == "none") {
                 try {
                     makeEvent(eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
                         .then( (value ) => {
                             removeWrongLabelFromInputs(dateInput, startInput, endInput);
+                            clearInvalidTimeInputs(document);
                             setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
                             clearForm();
                             hideEditor(show);
@@ -102,6 +112,7 @@ function EventCreation ({show, update}: Props) {
                     editEvent(eventId, eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
                         .then( (value ) => {
                             removeWrongLabelFromInputs(dateInput, startInput, endInput);
+                            clearInvalidTimeInputs(document);
                             setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
                             clearForm();
                             hideEditor(show);
@@ -129,6 +140,7 @@ function EventCreation ({show, update}: Props) {
         setStartTime("");
         setEndTime("");
         timeslotSignal.value = new Map()
+        setTimeInputResetKey(key => key + 1);
     };
 
     const populateForm = () => {
@@ -168,10 +180,10 @@ function EventCreation ({show, update}: Props) {
                 <input id="date" type="date" value={startDate} onChange={e => setStartDate(e.target.value)} required></input>
 
                 <label className="form-label" htmlFor="start-time">{t("event.start")}</label>
-                <input id="start-time" type="time" value={startTime} onChange={e => setStartTime(e.target.value)} required></input>
+                <TimeInput key={`start-time-${timeInputResetKey}`} id="start-time" value={startTime} onChange={setStartTime} required />
 
                 <label className="form-label" htmlFor="end-time">{t("event.end")}</label>
-                <input id="end-time" type="time" value={endTime} onChange={e => setEndTime(e.target.value)} required></input>
+                <TimeInput key={`end-time-${timeInputResetKey}`} id="end-time" value={endTime} onChange={setEndTime} required />
 
                 <label className="form-label" htmlFor="short-description">{t("event.short name")}</label>
                 <input id="short-desctiption" value={shortDesc} onChange={e => setShortDesc(e.target.value)} required></input>

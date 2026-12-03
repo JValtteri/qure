@@ -93,12 +93,12 @@ function LoginDialog({showLogin, user}: Props) {
 
   return(
     <Dialog hidden={ showLogin.value===false }>
-      <form className='login grid' onSubmit={handleSubmit} autoComplete="on">
+      <form className='login grid' onSubmit={handleSubmit} autoComplete="on" noValidate>
         <label id='email-label' htmlFor="email">{t("common.email")}:</label>
         <input
-          type="email"
+          type="text"
           id="email"
-          name="email"
+          name="username"
           autoComplete="username"
           value={username}
           onChange={e => setUsername(e.target.value)}

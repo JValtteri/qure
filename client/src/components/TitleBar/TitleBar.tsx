@@ -9,6 +9,7 @@ import LanguageSelector from '../LanguageSelector/LanguageSelector';
 import { logout } from '../../api/api';
 import { clearCookie } from '../../utils/cookie';
 import { useTranslation } from '../../context/TranslationContext';
+import { closeEvent, closeView, loggedOut, openLoginDialog, setView } from '../../state/appState';
 
 import './TitleBar.css';
 
@@ -16,13 +17,12 @@ import './TitleBar.css';
 interface Props {
     title?: string;
     icon?: string;
-    showLogin: Signal<boolean>;
     user: Signal<{username: string, loggedIn: boolean, role: string}>;
     show: Signal<{eventID: string, view: string}>;
 }
 
 
-function TitleBar({title, icon, showLogin, user, show: show}: Props) {
+function TitleBar({title, icon, user, show: show}: Props) {
     useSignals();
     const { t } = useTranslation();
 
@@ -34,10 +34,7 @@ function TitleBar({title, icon, showLogin, user, show: show}: Props) {
                 return;
             }
             clearCookie("sessionKey");
-            // eslint-disable-next-line react-hooks/immutability -- preact signal
-            user.value = { username: "", loggedIn: false, role: ""};
-            // eslint-disable-next-line react-hooks/immutability -- preact signal
-            show.value = {eventID: "none", view: ""};
+            loggedOut();
         } catch (error: unknown) {
             const message = error instanceof Error ? error.message : String(error);
             console.warn(message);
@@ -45,16 +42,16 @@ function TitleBar({title, icon, showLogin, user, show: show}: Props) {
     };
 
     const handleLogin = () => {
-        // eslint-disable-next-line react-hooks/immutability -- preact signal
-        showLogin.value = true;
+        openLoginDialog();
     };
 
     const handleHamburgerMenu = () => {
-        // eslint-disable-next-line react-hooks/immutability -- preact signal
-        show.value = {
-            "eventID": "none",
-            "view": show.value.view == "account" ? "" : "account",
-        };
+        if (show.value.view == "account") {
+            closeView();
+            return;
+        }
+        closeEvent();
+        setView("account");
     };
 
     return (

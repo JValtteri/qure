@@ -6,6 +6,7 @@ import { useSignals } from "@preact/signals-react/runtime";
 
 import { login, registerUser } from '../../api/api';
 import { useTranslation } from '../../context/TranslationContext';
+import { closeLoginDialog, loginSucceeded } from '../../state/appState';
 
 import Dialog from '../common/Dialog/Dialog';
 import PolicyAccept from '../PolicyAccept/PolicyAccept';
@@ -14,10 +15,9 @@ import PolicyAccept from '../PolicyAccept/PolicyAccept';
 
 interface Props {
     showLogin: Signal<boolean>;
-    user: Signal<{"username": string, "loggedIn": boolean, "role": string}>;
 }
 
-function LoginDialog({showLogin, user}: Props) {
+function LoginDialog({showLogin}: Props) {
   useSignals();
   const {t} = useTranslation();
 
@@ -36,12 +36,11 @@ function LoginDialog({showLogin, user}: Props) {
     let auth = null;
     try {
         auth = await login(username, password);
-    } catch (error: any) {
-        console.warn(error.message);
+    } catch (error: unknown) {
+        console.warn(error instanceof Error ? error.message : String(error));
     }
     if ( auth != null ) {
-      showLogin.value = false;
-      user.value = { username: username, loggedIn: true, role: auth.Role};
+      loginSucceeded(username, auth.Role);
       removeWrongLabelFromCredentials(emailInput, passInput);
       setPassword("");
     } else {
@@ -61,20 +60,18 @@ function LoginDialog({showLogin, user}: Props) {
       passInput2?.classList.remove("wrong");
 
       try {
-        registerUser(username, password)
-            .then((reg) => {
-                setRegisterErr(t(reg.Error));
-                if (reg.Error) {
-                    return;
-                }
-                user.value = { username: username, loggedIn: true, role: ""};
-                setNewAccount(false);
-                showLogin.value=false;
-            });
-        } catch (error: any) {
-            setRegisterErr(t(error.message));
-            console.warn(error.message);
+        const reg = await registerUser(username, password);
+        setRegisterErr(t(reg.Error));
+        if (reg.Error) {
+            return;
         }
+        loginSucceeded(username, "");
+        setNewAccount(false);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        setRegisterErr(t(message));
+        console.warn(message);
+      }
   }
 
   const handleNewAccount = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -133,7 +130,7 @@ function LoginDialog({showLogin, user}: Props) {
         <div className='buttons'>
           <button type="submit" hidden={newAccount} className='selected'>{t("login.login")}</button>
           <button type="submit" hidden={!newAccount} className='selected'>{t("login.signup")}</button>
-          <button type="button" onClick={ () => showLogin.value=false }>{t("common.cancel")}</button>
+          <button type="button" onClick={ closeLoginDialog }>{t("common.cancel")}</button>
         </div>
         <div id="register-error">{registerErr}</div>
       </form>

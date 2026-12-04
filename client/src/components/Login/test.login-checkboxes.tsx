@@ -28,10 +28,7 @@ function mockSignal<T>(value: T): Signal<T> {
 
 function renderLoginDialog() {
     return render(
-        <LoginDialog
-            showLogin={mockSignal(true)}
-            user={mockSignal({ username: "", loggedIn: false, role: "" })}
-        />
+        <LoginDialog showLogin={mockSignal(true)} />
     );
 }
 

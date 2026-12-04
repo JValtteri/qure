@@ -95,7 +95,7 @@ function ReservationForm({showDialog, eventID, timeslots, requestedUpdate, user}
                 showDialog.value=false;
             }
             if (!user.value.loggedIn) {
-                resumeSession(undefined, undefined, user, undefined);
+                resumeSession();
             }
         } catch (error: any) {
             setReservationConfiramtion(<ReserveFailed error={error.message} />);

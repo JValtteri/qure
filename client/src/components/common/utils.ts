@@ -1,5 +1,6 @@
 import { Signal } from "@preact/signals-react";
 import { authenticate, fetchEvent, type EventResponse } from "../../api/api";
+import { sessionRestored } from "../../state/appState";
 
 
 export function loadDetails(
@@ -28,21 +29,21 @@ export function loadDetails(
 }
 
 export async function resumeSession(
-    setServerError: React.Dispatch<React.SetStateAction<string>> | undefined,
-    setErrorVisible: React.Dispatch<React.SetStateAction<boolean>> | undefined,
-    user: Signal<{ username: string, loggedIn: boolean, role: string}>,
-    showLogin: Signal<boolean> | undefined
+    setServerError?: React.Dispatch<React.SetStateAction<string>>,
+    setErrorVisible?: React.Dispatch<React.SetStateAction<boolean>>
 ): Promise<void> {
     try {
         const auth = await authenticate();
         if ( auth != null ) {
-        if (showLogin) {
-            showLogin.value = false;
+            sessionRestored(auth.User, auth.Role);
         }
-        user.value = { username: auth.User, loggedIn: true, role: auth.Role};
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (setServerError) {
+            setServerError(message);
         }
-    } catch (error) {
-        setServerError && setServerError(`${error}`);
-        setErrorVisible && setErrorVisible(true);
+        if (setErrorVisible) {
+            setErrorVisible(true);
+        }
     }
 }

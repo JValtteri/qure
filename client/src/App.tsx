@@ -1,6 +1,6 @@
 import './App.css'
 
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSignals } from "@preact/signals-react/runtime";
 
 import { fetchEvents, type EventResponse } from './api/api';
@@ -28,8 +28,9 @@ function App() {
     const previousAuth = useRef("");
 
     const authKey = `${user.value.loggedIn}|${user.value.username}|${user.value.role}`;
+    const refreshToken = requestedUpdate.value;
 
-    const updateEventsHandler = () => {
+    const updateEventsHandler = useCallback(() => {
         const request = ++eventsGeneration.current;
         return fetchEvents()
             .then(value => {
@@ -41,10 +42,10 @@ function App() {
                 const message = error instanceof Error ? error.message : String(error);
                 console.warn(message);
             });
-    };
+    }, []);
 
     useEffect(() => {
-        resumeSession(setServerError, setErrorVisible, user, showLogin);
+        resumeSession(setServerError, setErrorVisible);
     }, []);
 
     useEffect(() => {
@@ -54,9 +55,7 @@ function App() {
         }
         previousAuth.current = authKey;
         void updateEventsHandler();
-        // requestedUpdate.value is a preact signal read via useSignals(); it must trigger refetch.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [requestedUpdate.value, authKey]);
+    }, [refreshToken, authKey, updateEventsHandler]);
 
     const visibleEvents = canSeeDrafts(user.value.role)
         ? events
@@ -65,7 +64,7 @@ function App() {
     return (
         <>
             <div className='view'>
-                <TitleBar title='' showLogin={showLogin} user={user} show={show}/>
+                <TitleBar title='' user={user} show={show}/>
                 <Suspense fallback={<Spinner />}>
                     <EventList show={show} items={visibleEvents} user={user} update={ updateEventsHandler } />
                 </Suspense>
@@ -80,7 +79,7 @@ function App() {
             </div>
             <Suspense>
                 { showLogin &&
-                    <LoginDialog showLogin={showLogin} user={user}/> }
+                    <LoginDialog showLogin={showLogin}/> }
                 { errorVisible &&
                     <Popup show={errorVisible} onHide={() => setErrorVisible(false)} className='error'>
                         {serverError}

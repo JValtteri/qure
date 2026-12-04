@@ -17,6 +17,7 @@ jest.mock('./context/TranslationContext', () => ({
 
 import App from './App';
 import { authenticate, fetchEvents, login, logout, type EventResponse } from './api/api';
+import { resetAppState } from './state/appState';
 
 const published: EventResponse = {
     ID: 1,
@@ -41,6 +42,7 @@ const draft: EventResponse = {
 describe('App event visibility across auth changes', () => {
     beforeEach(() => {
         jest.clearAllMocks();
+        resetAppState();
     });
 
     test('logging out hides a draft immediately and refetches events', async () => {

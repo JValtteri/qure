@@ -1,10 +1,10 @@
 import './App.css'
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { signal } from '@preact/signals-react';
 import { useSignals } from "@preact/signals-react/runtime";
 
 import { fetchEvents, type EventResponse } from './api/api';
+import { requestedUpdate, show, showLogin, user } from './state/appState';
 
 import Spinner from './components/Spinner/Spinner';
 import TitleBar from './components/TitleBar/TitleBar'
@@ -16,12 +16,6 @@ const LoginDialog = lazy(() => import('./components/Login/Login'));
 const EventCreation = lazy(() => import('./components/EventCreation/EventCreation'));
 const UserForm = lazy( () => import('./components/UserForm/UserForm'));
 const Popup = lazy(() => import('./components/Popup/Popup'));
-
-
-const showLogin = signal( false );
-const show = signal({eventID: "none", view: ""});
-const user = signal({username: "", loggedIn: false, role: ""});
-const requestedUpdate = signal(true);
 
 
 function App() {

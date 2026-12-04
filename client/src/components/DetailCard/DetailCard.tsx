@@ -7,7 +7,7 @@ import { useSignals } from "@preact/signals-react/runtime";
 import { deleteEvent, type EventResponse, type Timeslot } from "../../api/api";
 import { countSlots, posixToDateAndTime } from '../../utils/utils';
 import { loadDetails } from '../common/utils';
-import { useTranslation } from '../../context/TranslationContext';
+import { useTranslation } from '../../context/useTranslation';
 
 import Frame from "../common/Frame/Frame";
 import ReservationForm from '../ReservationForm/ReservationForm';

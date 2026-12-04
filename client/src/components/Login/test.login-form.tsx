@@ -16,7 +16,7 @@ jest.mock("@preact/signals-react", () => ({
     },
 }));
 jest.mock("@preact/signals-react/runtime", () => ({ useSignals: () => {} }));
-jest.mock("../../context/TranslationContext", () => ({
+jest.mock("../../context/useTranslation", () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock("../../api/api", () => ({

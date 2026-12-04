@@ -5,7 +5,7 @@ import type { Signal } from "@preact/signals-react";
 import { useSignals } from "@preact/signals-react/runtime";
 
 import { cycleDay, dateAndTimeToPosix, posixToTime } from '../../../utils/utils';
-import { useTranslation } from "../../../context/TranslationContext";
+import { useTranslation } from "../../../context/useTranslation";
 import TimeInput from "../../TimeInput/TimeInput";
 
 interface Props {

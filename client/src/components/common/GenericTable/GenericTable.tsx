@@ -3,7 +3,7 @@ import './GenericTabel.css';
 import { useState, useMemo } from 'react';
 
 import { posixToDateAndTime, posixToTime } from '../../../utils/utils';
-import { useTranslation } from '../../../context/TranslationContext';
+import { useTranslation } from '../../../context/useTranslation';
 
 
 

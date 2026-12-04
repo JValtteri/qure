@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { signal } from '@preact/signals-react';
 
 import { adminDeleteUser, changeUserRole, listAllClients, type ClientResponse } from '../../api/api';
-import { useTranslation } from '../../context/TranslationContext';
+import { useTranslation } from '../../context/useTranslation';
 
 import Frame from '../common/Frame/Frame';
 import GenericTable from '../common/GenericTable/GenericTable';

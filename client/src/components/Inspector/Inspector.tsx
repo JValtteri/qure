@@ -5,7 +5,7 @@ import { Signal } from "@preact/signals-react";
 import { useSignals } from "@preact/signals-react/runtime";
 
 import { listEventReservations, type ReservationResponse } from '../../api/api';
-import { useTranslation } from "../../context/TranslationContext";
+import { useTranslation } from "../../context/useTranslation";
 
 import Frame from "../common/Frame/Frame";
 import GenericTable from "../common/GenericTable/GenericTable";

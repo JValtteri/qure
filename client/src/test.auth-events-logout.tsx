@@ -11,7 +11,7 @@ jest.mock('./api/api', () => ({
     login: jest.fn(),
 }));
 
-jest.mock('./context/TranslationContext', () => ({
+jest.mock('./context/useTranslation', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 

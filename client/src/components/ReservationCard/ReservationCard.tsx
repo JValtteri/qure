@@ -5,7 +5,7 @@ import { useSignals } from "@preact/signals-react/runtime";
 
 import type { ReservationResponse } from '../../api/api';
 import { posixToDateAndTime, isPast } from '../../utils/utils';
-import { useTranslation } from '../../context/TranslationContext';
+import { useTranslation } from '../../context/useTranslation';
 
 import Dialog from "../common/Dialog/Dialog";
 

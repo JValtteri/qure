@@ -5,7 +5,7 @@ import { useSignals } from "@preact/signals-react/runtime";
 
 import { type ClientResponse } from '../../api/api';
 import { posixToDateAndTime } from '../../utils/utils';
-import { useTranslation } from "../../context/TranslationContext";
+import { useTranslation } from "../../context/useTranslation";
 
 import Dialog from "../common/Dialog/Dialog";
 

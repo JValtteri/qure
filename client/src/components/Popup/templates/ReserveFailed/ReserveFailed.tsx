@@ -1,4 +1,4 @@
-import { useTranslation } from "../../../../context/TranslationContext";
+import { useTranslation } from "../../../../context/useTranslation";
 
 interface Props {
     error: string;

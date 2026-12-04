@@ -2,7 +2,7 @@ import './ConfirmDialog.css'
 
 import type { ReactNode } from "react";
 
-import { useTranslation } from '../../../context/TranslationContext';
+import { useTranslation } from '../../../context/useTranslation';
 import Dialog from "../Dialog/Dialog";
 
 

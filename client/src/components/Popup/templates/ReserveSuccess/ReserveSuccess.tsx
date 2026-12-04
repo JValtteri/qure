@@ -1,4 +1,4 @@
-import { useTranslation } from "../../../../context/TranslationContext";
+import { useTranslation } from "../../../../context/useTranslation";
 import { posixToDateAndTime } from "../../../../utils/utils";
 import MarkdownRenderer from "../../../MarkdownRenderer/MarkdownRenderer";
 

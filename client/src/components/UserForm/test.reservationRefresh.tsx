@@ -20,8 +20,8 @@ jest.mock('../../api/api', () => ({
     editPassword: jest.fn(),
 }));
 
-// TranslationContext loads locales through import.meta.glob, which Jest cannot execute.
-jest.mock('../../context/TranslationContext', () => ({
+// Mock the translation hook so components can render with plain translation keys.
+jest.mock('../../context/useTranslation', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 

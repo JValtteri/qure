@@ -5,7 +5,7 @@ import { Signal } from '@preact/signals-react';
 import { useSignals } from "@preact/signals-react/runtime";
 
 import { login, registerUser } from '../../api/api';
-import { useTranslation } from '../../context/TranslationContext';
+import { useTranslation } from '../../context/useTranslation';
 import { closeLoginDialog, loginSucceeded } from '../../state/appState';
 
 import Dialog from '../common/Dialog/Dialog';

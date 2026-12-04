@@ -10,7 +10,7 @@ import AddCard from '../AddCard/AddCard';
 
 import type { EventResponse } from '../../api/api';
 import { countSlots, posixToDateAndTime } from '../../utils/utils';
-import { useTranslation } from '../../context/TranslationContext';
+import { useTranslation } from '../../context/useTranslation';
 
 
 interface Props {

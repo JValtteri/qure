@@ -8,7 +8,7 @@ import LanguageSelector from '../LanguageSelector/LanguageSelector';
 
 import { logout } from '../../api/api';
 import { clearCookie } from '../../utils/cookie';
-import { useTranslation } from '../../context/TranslationContext';
+import { useTranslation } from '../../context/useTranslation';
 import { closeEvent, closeView, loggedOut, openLoginDialog, setView } from '../../state/appState';
 
 import './TitleBar.css';

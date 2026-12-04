@@ -8,7 +8,7 @@ import ListCard from '../common/ListCard/ListCard';
 
 import type { Timeslot } from "../../api/api";
 import { posixToDateAndTime, posixToTime } from '../../utils/utils';
-import { useTranslation } from '../../context/TranslationContext';
+import { useTranslation } from '../../context/useTranslation';
 
 interface Props {
     timeslots:     Map<number, Timeslot>;

@@ -6,7 +6,7 @@ import { useSignals } from '@preact/signals-react/runtime';
 
 import { deleteUser, editPassword, listReservations, amendReservation, cancelReservation } from '../../api/api';
 import type { ReservationResponse } from '../../api/api';
-import { useTranslation } from '../../context/TranslationContext';
+import { useTranslation } from '../../context/useTranslation';
 
 import Frame from '../common/Frame/Frame';
 import Popup from '../Popup/Popup';

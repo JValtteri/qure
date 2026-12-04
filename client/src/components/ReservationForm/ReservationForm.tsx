@@ -16,7 +16,7 @@ import ReserveSuccess from '../Popup/templates/ReserveSuccess/ReserveSuccess';
 import PolicyAccept from '../PolicyAccept/PolicyAccept';
 import PrivacyPolicy from '../PrivacyPolicy/PrivacyPolicy';
 import { resumeSession } from '../common/utils';
-import { useTranslation } from '../../context/TranslationContext';
+import { useTranslation } from '../../context/useTranslation';
 import MarkdownRenderer from '../MarkdownRenderer/MarkdownRenderer';
 
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { useTranslation } from '../../context/TranslationContext';
+import { useTranslation } from '../../context/useTranslation';
 
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 

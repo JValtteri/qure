@@ -1,6 +1,6 @@
 import './PolicyAccept.css';
 
-import { useTranslation } from "../../context/TranslationContext"
+import { useTranslation } from "../../context/useTranslation"
 import PrivacyPolicy from "../PrivacyPolicy/PrivacyPolicy"
 
 interface Props {

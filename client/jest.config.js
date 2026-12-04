@@ -4,6 +4,7 @@ const tsJestTransformCfg = createDefaultPreset({
   tsconfig: {
     esModuleInterop: true,
     jsx: "react-jsx",
+    resolveJsonModule: true,
   },
 }).transform;
 

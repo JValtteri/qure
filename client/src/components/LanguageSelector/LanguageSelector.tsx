@@ -2,17 +2,12 @@
 // Initial version generated with Devstral-small-2:24b
 
 import "./LanguageSelector.css";
-import { useTranslation } from "../../context/TranslationContext";
-import { getLocalStorage } from "../../utils/local_storage";
+import { useTranslation } from "../../context/useTranslation";
+import { isLanguage } from "../../context/translations";
+import { setLocalStorage } from "../../utils/local_storage";
 
-interface Props {
-}
-
-function LanguageSelector({}: Props) {
+function LanguageSelector() {
     const { language, setLanguage } = useTranslation();
-    if (getLocalStorage("locale") != "") {
-        setLanguage(getLocalStorage("locale"));
-    }
 
     return (
         <div>
@@ -20,8 +15,12 @@ function LanguageSelector({}: Props) {
                 id="language-selector"
                 value={language}
                 onChange={e => {
-                    setLanguage(e.target.value);
-                    localStorage.setItem("locale", e.target.value);
+                    const nextLanguage = e.target.value;
+                    if (!isLanguage(nextLanguage)) {
+                        return;
+                    }
+                    setLanguage(nextLanguage);
+                    setLocalStorage("locale", nextLanguage);
                 }}
             >
                 <option value="fi">🇫🇮</option>

@@ -1,14 +1,14 @@
 import "./EventCreation.css";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSignals } from "@preact/signals-react/runtime";
 import { signal, type Signal } from "@preact/signals-react";
 
 import { dateAndTimeToPosix, cycleDay, posixToTime, posixToDate } from "../../utils/utils";
 import type { EventResponse } from "../../api/api";
-import { makeEvent, editEvent } from "../../api/api";
-import { loadDetails } from "../common/utils";
+import { fetchEvent, makeEvent, editEvent } from "../../api/api";
 import { useTranslation } from "../../context/useTranslation";
+import { closeView, type AppView } from "../../state/appState";
 
 import Frame from "../common/Frame/Frame";
 import Popup from "../Popup/Popup";
@@ -18,14 +18,14 @@ import TimeslotEditor from "./TimeslotEditor/TimeslotEditor";
 
 
 const timeslotSignal = signal<Map<number, {"Size": number}>>(new Map());
-const loadingEvents = signal(false);
 
 interface Props {
-    show: Signal<{eventID: string, view: string}>;
+    show: Signal<AppView>;
     update: ()=>Promise<void>
+    requestedUpdate?: Signal<boolean>;
 }
 
-function EventCreation ({show, update}: Props) {
+function EventCreation ({show, update, requestedUpdate}: Props) {
     useSignals();
     const {t} = useTranslation();
 
@@ -39,7 +39,6 @@ function EventCreation ({show, update}: Props) {
     const [timeInputResetKey, setTimeInputResetKey] = useState(0);
 
     // State info for editing event
-    const [eventId, setEventId]     = useState(show.value.eventID);
     const [eventDetails, setEventDetails] = useState({
         Name: "<undefined>",
         ShortDescription: "<undefined>",
@@ -50,6 +49,7 @@ function EventCreation ({show, update}: Props) {
 
         }
     } as EventResponse); // Makes sure no field is of undefined type
+    const detailsGeneration = useRef(0);
 
     // Dialog state information
     const [dialogText, setDialogText] = useState("---nothing---");
@@ -60,23 +60,48 @@ function EventCreation ({show, update}: Props) {
     const startInput = document.getElementById("start-time");
     const endInput   = document.getElementById("end-time");
 
-    const loadDetailsHandler = loadDetails(show, loadingEvents, setEventDetails);
+    const eventId = show.value.eventID;
+    const refreshToken = requestedUpdate?.value ?? false;
 
-    useEffect( () => {
-        setEventId(show.value.eventID);
-        if (show.value.eventID != "none") {
-            loadDetailsHandler();
-        } else {
-            clearForm();
+    const loadDetails = useCallback(() => {
+        if (eventId === "none") {
+            return;
         }
-    }, [show.value.view, show.value.eventID])
+        const request = ++detailsGeneration.current;
+        return fetchEvent(eventId)
+            .then(details => {
+                if (request !== detailsGeneration.current) {
+                    return;
+                }
+                setEventDetails(details);
+                setEventName(details.Name);
+                setShortDesc(details.ShortDescription);
+                setLongDesc(details.LongDescription);
+                setStartDate(posixToDate(details.DtStart));
+                setStartTime(posixToTime(details.DtStart));
+                setEndTime(posixToTime(details.DtEnd));
+                timeslotSignal.value = new Map(
+                    Object.entries(details.Timeslots ?? {})
+                        .map( ([k, v]) => [Number(k), {Size: v.Size}] )
+                );
+            })
+            .catch((error: unknown) => {
+                const message = error instanceof Error ? error.message : String(error);
+                console.warn(message);
+            });
+    }, [eventId]);
 
-    useEffect( () => {
-        setEventId(show.value.eventID);
-        if (show.value.eventID != "none") {
-            populateForm();
+    // Reset the shared timeslot signal before the editor reads it when a fresh
+    // event is created. The layout effect runs before the editor's passive effect.
+    useLayoutEffect(() => {
+        if (eventId === "none") {
+            timeslotSignal.value = new Map();
         }
-    }, [eventDetails])
+    }, [eventId]);
+
+    useEffect(() => {
+        void loadDetails();
+    }, [loadDetails, refreshToken]);
 
     const handleSaveEvent = (draft: boolean) => {
         try {
@@ -100,12 +125,13 @@ function EventCreation ({show, update}: Props) {
                             clearInvalidTimeInputs(document);
                             setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
                             clearForm();
-                            hideEditor(show);
+                            closeView();
                             update();
                     });
-                } catch (error: any) {
-                    setDialogText( `${error.message}\n`);
-                    console.warn(error.message);
+                } catch (error: unknown) {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setDialogText( `${message}\n`);
+                    console.warn(message);
                 }
             } else {
                 try {
@@ -115,12 +141,13 @@ function EventCreation ({show, update}: Props) {
                             clearInvalidTimeInputs(document);
                             setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
                             clearForm();
-                            hideEditor(show);
+                            closeView();
                             update();
                     });
-                } catch (error: any) {
-                    setDialogText( `${error.message}\n`);
-                    console.warn(error.message);
+                } catch (error: unknown) {
+                    const message = error instanceof Error ? error.message : String(error);
+                    setDialogText( `${message}\n`);
+                    console.warn(message);
                 }
                 setConfirmationDialogVisible(true);
             }
@@ -143,23 +170,6 @@ function EventCreation ({show, update}: Props) {
         setTimeInputResetKey(key => key + 1);
     };
 
-    const populateForm = () => {
-        setEventName(eventDetails.Name);
-        setShortDesc(eventDetails.ShortDescription);
-        setLongDesc(eventDetails.LongDescription);
-        setStartDate(posixToDate(eventDetails.DtStart));
-        setStartTime(posixToTime(eventDetails.DtStart));
-        setEndTime(posixToTime(eventDetails.DtEnd));
-        try {
-            timeslotSignal.value = new Map(
-                Object.entries(eventDetails.Timeslots)
-                    .map( ([k, v]) => [Number(k), {Size: v.Size}] )
-            );
-        } catch (error) {
-            console.error(error);
-        }
-    };
-
     return (
         <>
             <Frame className="EventForm" hidden={show.value.view != "editor"}>
@@ -172,7 +182,7 @@ function EventCreation ({show, update}: Props) {
                         placeholder={t("event.name")} required>
                     </input>
                     <div id="close-box">
-                        <button id="close" onClick={ () => hideEditor(show) }>{t("common.close")}</button>
+                        <button id="close" onClick={ closeView }>{t("common.close")}</button>
                     </div>
                 </div>
 
@@ -209,10 +219,6 @@ function EventCreation ({show, update}: Props) {
 
 export default EventCreation;
 
-
-const hideEditor = (show: Signal<{eventID: string, view: string}>) => {
-    show.value = {"eventID": "none", view: ""};
-}
 
 function labelInputsAsWrong(dateInput: HTMLElement | null, startInput: HTMLElement | null, endInput: HTMLElement | null) {
     dateInput?.classList.add("wrong");

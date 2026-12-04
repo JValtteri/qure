@@ -1,13 +1,18 @@
 import './DetailCard.css';
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { signal, Signal } from "@preact/signals-react";
 import { useSignals } from "@preact/signals-react/runtime";
 
-import { deleteEvent, type EventResponse, type Timeslot } from "../../api/api";
+import { deleteEvent, fetchEvent, type EventResponse, type Timeslot } from "../../api/api";
 import { countSlots, posixToDateAndTime } from '../../utils/utils';
-import { loadDetails } from '../common/utils';
 import { useTranslation } from '../../context/useTranslation';
+import {
+    closeEvent,
+    requestRefresh,
+    setView,
+    type AppView,
+} from '../../state/appState';
 
 import Frame from "../common/Frame/Frame";
 import ReservationForm from '../ReservationForm/ReservationForm';
@@ -17,10 +22,9 @@ import MarkdownRenderer from '../MarkdownRenderer/MarkdownRenderer';
 
 
 const showReservationDialog = signal(false);
-const loadingEvents = signal(false);
 
 interface Props {
-    show: Signal<{eventID: string, view: string}>;
+    show: Signal<AppView>;
     user: Signal<{username: string, loggedIn: boolean, role: string}>;
     requestedUpdate: Signal<boolean>;
 }
@@ -30,27 +34,44 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
     const { t } = useTranslation();
     const [eventDetails, setEventDetails]         = useState({} as EventResponse)
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+    const detailsGeneration = useRef(0);
 
-    const handleClose = () => show.value={eventID: "none", view: show.value.view};
-    const requestUpdate = ()  => requestedUpdate.value = !requestedUpdate.value; // Request update of slot information
+    const eventID = show.value.eventID;
+    const refreshToken = requestedUpdate.value;
 
-    const loadDetailsHandler = loadDetails(show, loadingEvents, setEventDetails);
-
-    const handleDeleteEvent = () => {
-        try {
-            deleteEvent(show.value.eventID)
-                .then( () => {
-                    handleClose();
-                    requestUpdate();
-                });
-        } catch (error: any) {
-            console.warn(error.message);
+    const loadDetails = useCallback(() => {
+        if (eventID === "none") {
+            return;
         }
-    }
+        const request = ++detailsGeneration.current;
+        return fetchEvent(eventID)
+            .then(details => {
+                if (request === detailsGeneration.current) {
+                    setEventDetails(details);
+                }
+            })
+            .catch((error: unknown) => {
+                const message = error instanceof Error ? error.message : String(error);
+                console.warn(message);
+            });
+    }, [eventID]);
 
     useEffect(() => {
-        loadDetailsHandler();
-    }, [show.value.eventID, requestedUpdate.value]);
+        void loadDetails();
+    }, [loadDetails, refreshToken]);
+
+    const handleClose = () => closeEvent();
+
+    const handleDeleteEvent = async () => {
+        try {
+            await deleteEvent(eventID);
+            handleClose();
+            requestRefresh();
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : String(error);
+            console.warn(message);
+        }
+    };
 
     let totalSlots = 0;
     let totalReservedSlots = 0;
@@ -111,13 +132,13 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
             </div>
             <hr hidden={user.value.role != "admin"} />
             <div className="buttons" hidden={user.value.role != "admin"}>
-                <button onClick={ () => show.value={eventID: show.value.eventID, view: "editor" }}>{t("event.edit event")}</button>
+                <button onClick={ () => setView("editor") }>{t("event.edit event")}</button>
                 <button onClick={ () => setShowDeleteDialog(true) } className="red-button" >{t("event.delete event")}</button>
             </div>
             <br></br>
             <ReservationForm
                 showDialog={showReservationDialog}
-                eventID={show.value.eventID}
+                eventID={eventID}
                 timeslots={timeslots}
                 requestedUpdate={requestedUpdate} user={user}
             />
@@ -132,7 +153,7 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
                 >
                     <div>
                         <h2 className='dialog-text'>{t("warning.deleting event")}: <i>"{eventDetails.Name}"</i></h2>
-                        {show.value.eventID}
+                        {eventID}
                         <p className='dialog-text'>{t("warning.confirm-delete-event")}</p>
                         <p className='dialog-text'><b>{t("warning.no-takebacks")}</b></p>
                     </div>
@@ -143,4 +164,3 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
 }
 
 export default DetailCard;
-

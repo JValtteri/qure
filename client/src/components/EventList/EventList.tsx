@@ -11,11 +11,12 @@ import AddCard from '../AddCard/AddCard';
 import type { EventResponse } from '../../api/api';
 import { countSlots, posixToDateAndTime } from '../../utils/utils';
 import { useTranslation } from '../../context/useTranslation';
+import { selectEvent, type AppView } from '../../state/appState';
 
 
 interface Props {
     items: EventResponse[];
-    show: Signal<{eventID: string, view: string}>;
+    show: Signal<AppView>;
     user: Signal<{username: string, loggedIn: boolean, role: string}>;
     update: ()=>Promise<void>
 }
@@ -35,10 +36,7 @@ function EventList({items, show, user, update}: Props) {
             {sortedItems.length === 0 && <p>{t("tools.no-matches")}</p>}
             {children}
             <AddCard
-                onClick={ () => {
-                    // eslint-disable-next-line react-hooks/immutability -- preact signal
-                    show.value = showEditor();
-                } }
+                onClick={ () => selectEvent("none", "editor") }
                 hidden={user.value.role != "admin"} />
         </Frame>
     )
@@ -47,11 +45,9 @@ function EventList({items, show, user, update}: Props) {
 export default EventList;
 
 
-const showEditor = () => ({eventID: "none", view: "editor"});
-
 function makeListElement(
     item: EventResponse,
-    show: Signal<{eventID: string, view: string}>,
+    show: Signal<AppView>,
     update: ()=>Promise<void>
 ) {
     const timeslots = new Map(Object.entries(item.Timeslots).map(([k, v]) => [Number(k), v]));
@@ -63,7 +59,13 @@ function makeListElement(
     }
 };
 
-const makeCard = (event: EventResponse, slots: number, reserved: number, show: Signal, update: ()=>Promise<void> ) => (
+const makeCard = (
+    event: EventResponse,
+    slots: number,
+    reserved: number,
+    show: Signal<AppView>,
+    update: ()=>Promise<void>
+) => (
     <ListCard
         title={event.Name}
         startTime={posixToDateAndTime(event.DtStart)}
@@ -72,12 +74,10 @@ const makeCard = (event: EventResponse, slots: number, reserved: number, show: S
         occupied={reserved}
         key={event.ID}
         onClick={ () => {
-            show.value = showIndex(event.ID, show)
-            update();
+            selectEvent(String(event.ID), show.value.view == "inspect" ? "inspect" : "");
+            void update();
         } }
-        selected={ show.value.eventID == event.ID }
+        selected={ show.value.eventID == String(event.ID) }
         className={ event.Draft ? "event-list-card yellow" : "event-list-card" }
     />
 )
-
-const showIndex = (id: number, show: Signal) => ({eventID: id, view: show.value.view == "inspect" ? "inspect" : ""});

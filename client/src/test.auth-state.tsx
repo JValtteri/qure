@@ -11,7 +11,7 @@ jest.mock('@preact/signals-core', () => jest.requireActual('../node_modules/@pre
 jest.mock('@preact/signals-react', () => jest.requireMock('@preact/signals-core'));
 jest.mock('@preact/signals-react/runtime', () => jest.requireActual('../node_modules/@preact/signals-react/runtime/dist/runtime.js'));
 
-jest.mock('./context/TranslationContext', () => ({
+jest.mock('./context/useTranslation', () => ({
     useTranslation: () => ({
         t: (key: string) => key,
         language: "en",

@@ -74,7 +74,11 @@ function App() {
                     {["account", "inspect"].includes(show.value.view) &&
                         <UserForm user={user} show={show} requestedUpdate={requestedUpdate} />}
                     {show.value.view == "editor" &&
-                        <EventCreation show={show} update={ updateEventsHandler } />}
+                        <EventCreation
+                            key={show.value.eventID}
+                            show={show}
+                            update={ updateEventsHandler }
+                            requestedUpdate={requestedUpdate} />}
                 </Suspense>
             </div>
             <Suspense>

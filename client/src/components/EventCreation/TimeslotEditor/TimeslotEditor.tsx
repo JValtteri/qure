@@ -1,137 +1,69 @@
 import "./TimeslotEditor.css";
 
-import { useEffect, useState } from 'react';
-import type { Signal } from "@preact/signals-react";
-import { useSignals } from "@preact/signals-react/runtime";
-
-import { cycleDay, dateAndTimeToPosix, posixToTime } from '../../../utils/utils';
 import { useTranslation } from "../../../context/useTranslation";
 import TimeInput from "../../TimeInput/TimeInput";
 
-interface Props {
-    startTime: string;
-    date: string;
-    timeslot: Signal<Map<number, { Size: number }>>;
-}
-
-interface TimeslotData {
+export interface TimeslotRow {
     time: string;
     groupSize: number;
 }
 
-function TimeslotEditor({ startTime, date, timeslot }: Props) {
-    useSignals();
-    const {t} = useTranslation();
+interface Props {
+    startTime: string;
+    rows: TimeslotRow[];
+    onChange: (rows: TimeslotRow[]) => void;
+}
 
-    const [initialLoad, setInitialLoad] = useState(true);
-    const [timeslots, setTimeslots] = useState<TimeslotData[]>([{ time: startTime, groupSize: 0 }]);
-    const [lastGroupSize, setLastGroupSize] = useState(0);
+function TimeslotEditor({ startTime, rows, onChange }: Props) {
+    const { t } = useTranslation();
 
-    // Update when the timeslot signal is changed externally
-    useEffect(() => {
-        if (!initialLoad) return;
-        if (timeslot.value.size === 0) return;
-        const sortedTimeslots = sortTimeslots();
-        setTimeslots(sortedTimeslots);
-    }, [timeslot.value]);
-
-    // Update when internal state is changed
-    useEffect(() => {
-        if (initialLoad) return;
-        updateTimeslotSignal();
-    }, [timeslots, date, startTime]);
-
-
-    const sortTimeslots = () => {
-        return Array.from(timeslot.value.entries())
-            //.sort((a, b) => a[0] - b[0])              // Why the sort???
-            .map(([time, data]) => ({
-                time: posixToTime(time),
-                groupSize: data.Size
-            }));
-    }
-
-    const updateTimeslotSignal = () => {
-        const newTimeslots = new Map<number, { Size: number }>();
-        timeslots.forEach((timeslotData, _) => {
-            var posixTime = 0;
-            try {
-                posixTime = convertTime(timeslotData.time);
-            } catch (error) {
-                console.error(`Time parsing failed: ${error}`);
-            }
-            newTimeslots.set(posixTime, { Size: timeslotData.groupSize });
-        });
-        timeslot.value = newTimeslots;
-        setInitialLoad(false);
-    }
-
-    const convertTime = (timeStr: string): number => {
-        if (timeStr === "" || date === "") {
-            return 0;
-        }
-        const start = dateAndTimeToPosix(date, startTime);
-        let thisTime = dateAndTimeToPosix(date, timeStr);
-        if (thisTime < start) {
-            thisTime = cycleDay(thisTime);
-        }
-        return thisTime;
+    const handleTimeChange = (index: number, newTime: string) => {
+        onChange(rows.map((row, i) => (i === index ? { ...row, time: newTime } : row)));
     };
 
-    const handleTimeChange = (index: number, newTime: string) => {      // Is this really the best way?
-        setTimeslots(prev => prev.map((timeslot, i) =>
-            i === index ? { ...timeslot, time: newTime } : timeslot
-        ));
-        updateTimeslotSignal();
-    };
-
-    const handleGroupSizeChange = (index: number, newSize: number) => {      // Is this really the best way?
-        setTimeslots(prev => prev.map((timeslot, i) =>
-            i === index ? { ...timeslot, groupSize: newSize } : timeslot
-        ));
-        updateTimeslotSignal();
-        setLastGroupSize(newSize);
+    const handleGroupSizeChange = (index: number, newSize: number) => {
+        onChange(rows.map((row, i) => (i === index ? { ...row, groupSize: newSize } : row)));
     };
 
     const addTimeslot = () => {
-        setTimeslots(prev => [...prev, { time: "", groupSize: lastGroupSize }]);
+        const lastGroupSize = rows.length > 0 ? rows[rows.length - 1].groupSize : 0;
+        onChange([...rows, { time: "", groupSize: lastGroupSize }]);
     };
 
     const removeTimeslot = (index: number) => {
-        setTimeslots(prev => prev.filter((_, i) => i !== index));
-        updateTimeslotSignal();
+        onChange(rows.filter((_, i) => i !== index));
     };
 
-    const renderTimeslotRow = (timeslot: TimeslotData, index: number) => {
+    const renderTimeslotRow = (row: TimeslotRow, index: number) => {
         const isFirstRow = index === 0;
-        const isLastRow = index === timeslots.length - 1;
-
+        const isLastRow = index === rows.length - 1;
         const timeInputId = `timeslot-time-${index}`;
 
         return (
-            <div key={index} className='timeslot-editor-row'>
+            <div key={index} className="timeslot-editor-row">
                 <label htmlFor={timeInputId}>{index + 1}.</label>
                 <TimeInput
                     id={timeInputId}
-                    value={ isFirstRow ? startTime : timeslot.time}
+                    value={isFirstRow ? startTime : row.time}
                     onChange={(value) => handleTimeChange(index, value)}
                     disabled={isFirstRow}
                     required={!isFirstRow}
                 />
-                <label className="timeslot-label" htmlFor="group-size">{t("event.group-size")}:</label>
+                <label className="timeslot-label" htmlFor={`group-size-${index}`}>{t("event.group-size")}:</label>
                 <input
+                    id={`group-size-${index}`}
                     className="group-size"
                     type="number"
-                    value={timeslot.groupSize}
+                    value={row.groupSize}
                     min={1}
                     onChange={(e) => handleGroupSizeChange(index, Number(e.target.value))}
                     required
                 />
-                <button id="newline-btn" onClick={ () => removeTimeslot(index) } disabled={isFirstRow}>
+                <button type="button" id="newline-btn" onClick={() => removeTimeslot(index)} disabled={isFirstRow}>
                     <b>-</b>
                 </button>
                 {isLastRow && (
-                    <button id="newline-btn" onClick={addTimeslot}>
+                    <button type="button" id="newline-btn" onClick={addTimeslot}>
                         <b>+</b>
                     </button>
                 )}
@@ -141,9 +73,7 @@ function TimeslotEditor({ startTime, date, timeslot }: Props) {
 
     return (
         <>
-            {timeslots.map((timeslot, index) => (
-                renderTimeslotRow(timeslot, index)
-            ))}
+            {rows.map((row, index) => renderTimeslotRow(row, index))}
         </>
     );
 }

@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { signal } from '@preact/signals-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { adminDeleteUser, changeUserRole, listAllClients, type ClientResponse } from '../../api/api';
 import { useTranslation } from '../../context/useTranslation';
@@ -11,8 +10,6 @@ import ConfirmDeleteDialog from '../ConfirmDeleteDialog/ConfirmDeleteDialog';
 import ConfirmRoleDialog from '../ConfirmRoleDialog/ConfirmRoleDialog';
 
 
-
-const loadingClientList = signal(false);
 
 interface Props {
     active: boolean;
@@ -29,14 +26,26 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [showRoleDialog, setShowRoleDialog] = useState(false);
     const [newRole, setNewRole] = useState("none");
+    const clientGeneration = useRef(0);
 
-    const updateUserListHandler = updateUserList(setData);
+    const updateUserListHandler = useCallback(() => {
+        const request = ++clientGeneration.current;
+        return listAllClients()
+            .then(value => {
+                if (request === clientGeneration.current && value != null) {
+                    setData(value);
+                }
+            })
+            .catch((error: unknown) => {
+                console.warn(error instanceof Error ? error.message : String(error));
+            });
+    }, []);
 
     useEffect(() => {
-        if (active && !showDeleteDialog && !showRoleDialog) {
-            updateUserListHandler();
+        if (active) {
+            void updateUserListHandler();
         }
-    }, [active, showDeleteDialog, showRoleDialog]);
+    }, [active, updateUserListHandler]);
 
     const handleRowClick = (line: ClientResponse) => {
         setTargetClient(line);
@@ -49,37 +58,39 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
     }
 
     const handleAdminDeleteUserRequest = async (adminPassword: string) => {
-        let resp = null;
         try {
-            resp = await adminDeleteUser(targetClient.Email, adminPassword);
+            const resp = await adminDeleteUser(targetClient.Email, adminPassword);
             if (resp.Success) {
                 setPopupMessage("Success");
+                void updateUserListHandler();
             } else {
                 setPopupMessage(`Error: ${resp.Error}`);
             }
             setShowDeleteDialog(false);
             setShowUserCard(false);
-        } catch (error: any) {
-            setPopupMessage(`Error: ${error.message}`);
-            console.warn(error.message);
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : String(error);
+            setPopupMessage(`Error: ${message}`);
+            console.warn(message);
         }
         setShowPopup(true);
     }
 
     const handleChangeRoleRequest = async (adminPassword: string) => {
-        let resp = null;
         try {
-            resp = await changeUserRole(targetClient.Email, newRole, adminPassword);
+            const resp = await changeUserRole(targetClient.Email, newRole, adminPassword);
             if (resp.Success) {
                 setPopupMessage(t("notification.success"));
+                void updateUserListHandler();
             } else {
                 setPopupMessage(t(`Error: ${resp.Error}`));
             }
             setShowRoleDialog(false);
             setShowUserCard(false);
-        } catch (error: any) {
-            setPopupMessage(t(`Error: ${error.message}`));
-            console.warn(error.message);
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : String(error);
+            setPopupMessage(t(`Error: ${message}`));
+            console.warn(message);
         }
         setShowPopup(true);
     }
@@ -100,6 +111,7 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
                 </div>
             </Frame>
             <UserInspectCard
+                key={targetClient.Id}
                 client={targetClient}
                 hidden={!showUserCard}
                 onDelete={ ()=>setShowDeleteDialog(true) }
@@ -124,25 +136,5 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
         </>
     );
 };
-
-function updateUserList(setData: React.Dispatch<React.SetStateAction<ClientResponse[]>>): () => Promise<void> {
-    return async () => {
-        if (loadingClientList.value == true) {
-            return;
-        }
-        loadingClientList.value = true;
-        try {
-            await listAllClients()
-                .then(value => {
-                    if (value != null) {
-                        setData(value);
-                    }
-                });
-        } catch (error: any) {
-            console.warn(error.message);
-        }
-        loadingClientList.value = false;
-    };
-}
 
 export default UserListView;

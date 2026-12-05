@@ -1,6 +1,6 @@
 import "./ReservationCard.css"
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSignals } from "@preact/signals-react/runtime";
 
 import type { ReservationResponse } from '../../api/api';
@@ -19,19 +19,24 @@ interface Props {
     onCancel: (reservationID: string, email: string, eventID: string, timeslot: number)=>void;
 }
 
-function ReservationCard({reservation, className, email, show, onHide, onEdit, onCancel}: Props) {
+function ReservationCard(props: Props) {
+    // Remount the draft when the displayed reservation or the open state changes.
+    return (
+        <ReservationCardContent
+            key={`${props.reservation.Id}:${props.show}`}
+            {...props}
+        />
+    );
+}
+
+function ReservationCardContent({reservation, className, email, show, onHide, onEdit, onCancel}: Props) {
     useSignals();
     const {t} = useTranslation();
 
     const [size, setSize] = useState(reservation.Size);
     const [editing, setEditing] = useState(false);
 
-
-    useEffect(() => {
-        setSize(reservation.Size);
-    }, [show]);
-
-    let inPast = isPast(reservation.Timeslot);
+    const inPast = isPast(reservation.Timeslot);
     return (
         <Dialog hidden={!show} className={className}>
             <div className="main-text">
@@ -96,4 +101,3 @@ function ReservationCard({reservation, className, email, show, onHide, onEdit, o
 }
 
 export default ReservationCard
-

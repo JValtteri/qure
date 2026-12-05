@@ -1,7 +1,7 @@
 import './DetailCard.css';
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { signal, Signal } from "@preact/signals-react";
+import { Signal } from "@preact/signals-react";
 import { useSignals } from "@preact/signals-react/runtime";
 
 import { deleteEvent, fetchEvent, type EventResponse, type Timeslot } from "../../api/api";
@@ -21,8 +21,6 @@ import MarkdownRenderer from '../MarkdownRenderer/MarkdownRenderer';
 
 
 
-const showReservationDialog = signal(false);
-
 interface Props {
     show: Signal<AppView>;
     user: Signal<{username: string, loggedIn: boolean, role: string}>;
@@ -34,10 +32,19 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
     const { t } = useTranslation();
     const [eventDetails, setEventDetails]         = useState({} as EventResponse)
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+    const [showReservationDialog, setShowReservationDialog] = useState(false);
     const detailsGeneration = useRef(0);
 
     const eventID = show.value.eventID;
     const refreshToken = requestedUpdate.value;
+
+    const openReservationDialog = () => {
+        setShowReservationDialog(true);
+    };
+
+    const closeReservationDialog = () => {
+        setShowReservationDialog(false);
+    };
 
     const loadDetails = useCallback(() => {
         if (eventID === "none") {
@@ -113,7 +120,7 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
             </div>
             <hr />
             <div className="detail-footer">
-                <button className='selected' onClick={ () => showReservationDialog.value=true } >{t("event.reserve")}</button>
+                <button className='selected' onClick={ openReservationDialog } >{t("event.reserve")}</button>
                 <div className="footer-text">
                     {t("event.slots")}:
                 </div>
@@ -140,7 +147,8 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
                 showDialog={showReservationDialog}
                 eventID={eventID}
                 timeslots={timeslots}
-                requestedUpdate={requestedUpdate} user={user}
+                user={user}
+                onClose={closeReservationDialog}
             />
 
             <ConfirmDialog

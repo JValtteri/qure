@@ -1,8 +1,8 @@
 import "./EventCreation.css";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSignals } from "@preact/signals-react/runtime";
-import { signal, type Signal } from "@preact/signals-react";
+import { type Signal } from "@preact/signals-react";
 
 import { dateAndTimeToPosix, cycleDay, posixToTime, posixToDate } from "../../utils/utils";
 import type { EventResponse } from "../../api/api";
@@ -14,29 +14,58 @@ import Frame from "../common/Frame/Frame";
 import Popup from "../Popup/Popup";
 import TimeInput from "../TimeInput/TimeInput";
 import { clearInvalidTimeInputs, markInvalidTimeInputs } from "../TimeInput/timeInput";
-import TimeslotEditor from "./TimeslotEditor/TimeslotEditor";
-
-
-const timeslotSignal = signal<Map<number, {"Size": number}>>(new Map());
+import TimeslotEditor, { type TimeslotRow } from "./TimeslotEditor/TimeslotEditor";
 
 interface Props {
     show: Signal<AppView>;
-    update: ()=>Promise<void>
+    update: () => Promise<void>;
     requestedUpdate?: Signal<boolean>;
 }
 
-function EventCreation ({show, update, requestedUpdate}: Props) {
+function rowsFromTimeslots(timeslots: EventResponse["Timeslots"] | undefined): TimeslotRow[] {
+    if (!timeslots) return [{ time: "", groupSize: 0 }];
+    const entries = Object.entries(timeslots)
+        .map(([k, v]) => [Number(k), v.Size] as const)
+        .sort((a, b) => a[0] - b[0]);
+    if (entries.length === 0) return [{ time: "", groupSize: 0 }];
+    return entries.map(([, size], index) => ({
+        // First row is bound to the event start time input.
+        time: index === 0 ? "" : posixToTime(entries[index][0]),
+        groupSize: size,
+    }));
+}
+
+function buildTimeslotPayload(
+    rows: TimeslotRow[],
+    date: string,
+    startTime: string
+): Map<number, { Size: number }> {
+    const start = dateAndTimeToPosix(date, startTime);
+    const payload = new Map<number, { Size: number }>();
+    rows.forEach((row, index) => {
+        const sourceTime = index === 0 ? startTime : row.time;
+        let posixTime = dateAndTimeToPosix(date, sourceTime);
+        if (index !== 0 && posixTime < start) {
+            posixTime = cycleDay(posixTime);
+        }
+        payload.set(posixTime, { Size: row.groupSize });
+    });
+    return payload;
+}
+
+function EventCreation({ show, update, requestedUpdate }: Props) {
     useSignals();
-    const {t} = useTranslation();
+    const { t } = useTranslation();
 
     // Input state information
     const [eventName, setEventName] = useState("");
     const [startDate, setStartDate] = useState("");
     const [startTime, setStartTime] = useState("");
-    const [endTime,   setEndTime]   = useState("");
+    const [endTime, setEndTime] = useState("");
     const [shortDesc, setShortDesc] = useState("");
-    const [longDesc, setLongDesc]   = useState("");
+    const [longDesc, setLongDesc] = useState("");
     const [timeInputResetKey, setTimeInputResetKey] = useState(0);
+    const [timeslotRows, setTimeslotRows] = useState<TimeslotRow[]>([{ time: "", groupSize: 0 }]);
 
     // State info for editing event
     const [eventDetails, setEventDetails] = useState({
@@ -45,9 +74,7 @@ function EventCreation ({show, update, requestedUpdate}: Props) {
         LongDescription: "<undefined>",
         DtStart: 0,
         DtEnd: 0,
-        Timeslots: {
-
-        }
+        Timeslots: {},
     } as EventResponse); // Makes sure no field is of undefined type
     const detailsGeneration = useRef(0);
 
@@ -56,9 +83,9 @@ function EventCreation ({show, update, requestedUpdate}: Props) {
     const [confiramtionDialogVisible, setConfirmationDialogVisible] = useState(false);
 
     // Named input elements
-    const dateInput  = document.getElementById("date");
+    const dateInput = document.getElementById("date");
     const startInput = document.getElementById("start-time");
-    const endInput   = document.getElementById("end-time");
+    const endInput = document.getElementById("end-time");
 
     const eventId = show.value.eventID;
     const refreshToken = requestedUpdate?.value ?? false;
@@ -69,7 +96,7 @@ function EventCreation ({show, update, requestedUpdate}: Props) {
         }
         const request = ++detailsGeneration.current;
         return fetchEvent(eventId)
-            .then(details => {
+            .then((details) => {
                 if (request !== detailsGeneration.current) {
                     return;
                 }
@@ -80,23 +107,12 @@ function EventCreation ({show, update, requestedUpdate}: Props) {
                 setStartDate(posixToDate(details.DtStart));
                 setStartTime(posixToTime(details.DtStart));
                 setEndTime(posixToTime(details.DtEnd));
-                timeslotSignal.value = new Map(
-                    Object.entries(details.Timeslots ?? {})
-                        .map( ([k, v]) => [Number(k), {Size: v.Size}] )
-                );
+                setTimeslotRows(rowsFromTimeslots(details.Timeslots));
             })
             .catch((error: unknown) => {
                 const message = error instanceof Error ? error.message : String(error);
                 console.warn(message);
             });
-    }, [eventId]);
-
-    // Reset the shared timeslot signal before the editor reads it when a fresh
-    // event is created. The layout effect runs before the editor's passive effect.
-    useLayoutEffect(() => {
-        if (eventId === "none") {
-            timeslotSignal.value = new Map();
-        }
     }, [eventId]);
 
     useEffect(() => {
@@ -116,42 +132,39 @@ function EventCreation ({show, update, requestedUpdate}: Props) {
                 return;
             }
 
-            const timeslots = timeslotSignal.value;
+            const timeslots = buildTimeslotPayload(timeslotRows, startDate, startTime);
             if (eventId == "none") {
                 try {
-                    makeEvent(eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
-                        .then( (value ) => {
-                            removeWrongLabelFromInputs(dateInput, startInput, endInput);
-                            clearInvalidTimeInputs(document);
-                            setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
-                            clearForm();
-                            closeView();
-                            update();
+                    makeEvent(eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots).then((value) => {
+                        removeWrongLabelFromInputs(dateInput, startInput, endInput);
+                        clearInvalidTimeInputs(document);
+                        setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
+                        clearForm();
+                        closeView();
+                        void update();
                     });
                 } catch (error: unknown) {
                     const message = error instanceof Error ? error.message : String(error);
-                    setDialogText( `${message}\n`);
+                    setDialogText(`${message}\n`);
                     console.warn(message);
                 }
             } else {
                 try {
-                    editEvent(eventId, eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
-                        .then( (value ) => {
-                            removeWrongLabelFromInputs(dateInput, startInput, endInput);
-                            clearInvalidTimeInputs(document);
-                            setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
-                            clearForm();
-                            closeView();
-                            update();
+                    editEvent(eventId, eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots).then((value) => {
+                        removeWrongLabelFromInputs(dateInput, startInput, endInput);
+                        clearInvalidTimeInputs(document);
+                        setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
+                        clearForm();
+                        closeView();
+                        void update();
                     });
                 } catch (error: unknown) {
                     const message = error instanceof Error ? error.message : String(error);
-                    setDialogText( `${message}\n`);
+                    setDialogText(`${message}\n`);
                     console.warn(message);
                 }
                 setConfirmationDialogVisible(true);
             }
-
         } catch (error) {
             console.error(error);
             console.error(`Failed to create timestamp from: '${startDate}', '${startTime}', '${endTime}'`);
@@ -166,8 +179,8 @@ function EventCreation ({show, update, requestedUpdate}: Props) {
         setStartDate("");
         setStartTime("");
         setEndTime("");
-        timeslotSignal.value = new Map()
-        setTimeInputResetKey(key => key + 1);
+        setTimeslotRows([{ time: "", groupSize: 0 }]);
+        setTimeInputResetKey((key) => key + 1);
     };
 
     return (
@@ -178,16 +191,17 @@ function EventCreation ({show, update, requestedUpdate}: Props) {
                     <input
                         id="event-name"
                         value={eventName}
-                        onChange={e => setEventName(e.target.value)}
-                        placeholder={t("event.name")} required>
-                    </input>
+                        onChange={(e) => setEventName(e.target.value)}
+                        placeholder={t("event.name")}
+                        required
+                    ></input>
                     <div id="close-box">
-                        <button id="close" onClick={ closeView }>{t("common.close")}</button>
+                        <button id="close" onClick={closeView}>{t("common.close")}</button>
                     </div>
                 </div>
 
                 <label className="form-label" htmlFor="date">{t("event.date")}</label>
-                <input id="date" type="date" value={startDate} onChange={e => setStartDate(e.target.value)} required></input>
+                <input id="date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required></input>
 
                 <label className="form-label" htmlFor="start-time">{t("event.start")}</label>
                 <TimeInput key={`start-time-${timeInputResetKey}`} id="start-time" value={startTime} onChange={setStartTime} required />
@@ -196,18 +210,18 @@ function EventCreation ({show, update, requestedUpdate}: Props) {
                 <TimeInput key={`end-time-${timeInputResetKey}`} id="end-time" value={endTime} onChange={setEndTime} required />
 
                 <label className="form-label" htmlFor="short-description">{t("event.short name")}</label>
-                <input id="short-desctiption" value={shortDesc} onChange={e => setShortDesc(e.target.value)} required></input>
+                <input id="short-desctiption" value={shortDesc} onChange={(e) => setShortDesc(e.target.value)} required></input>
 
                 <label className="form-label" htmlFor="event-description">{t("event.desc")}</label>
-                <textarea id="event-desctiption" value={longDesc} onChange={e => setLongDesc(e.target.value)} required></textarea>
+                <textarea id="event-desctiption" value={longDesc} onChange={(e) => setLongDesc(e.target.value)} required></textarea>
 
                 <label className="form-label" htmlFor="timerslots">{t("event.timeslots")}:</label>
                 <div className="timeslots">
-                    <TimeslotEditor startTime={startTime} date={startDate} timeslot={timeslotSignal} />
+                    <TimeslotEditor startTime={startTime} rows={timeslotRows} onChange={setTimeslotRows} />
                 </div>
                 <div className="buttons editor-buttons">
-                    <button id="publish" className="selected"  onClick={ () => handleSaveEvent(false) }>{t("event.publish")}</button>
-                    <button id="save" className="yellow" onClick={ () => handleSaveEvent(true) }>{t("event.save-draft")}</button>
+                    <button id="publish" className="selected" onClick={() => handleSaveEvent(false)}>{t("event.publish")}</button>
+                    <button id="save" className="yellow" onClick={() => handleSaveEvent(true)}>{t("event.save-draft")}</button>
                 </div>
             </Frame>
             <Popup show={confiramtionDialogVisible} onHide={() => setConfirmationDialogVisible(false)}>
@@ -218,7 +232,6 @@ function EventCreation ({show, update, requestedUpdate}: Props) {
 }
 
 export default EventCreation;
-
 
 function labelInputsAsWrong(dateInput: HTMLElement | null, startInput: HTMLElement | null, endInput: HTMLElement | null) {
     dateInput?.classList.add("wrong");

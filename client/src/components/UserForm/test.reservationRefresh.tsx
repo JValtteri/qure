@@ -5,6 +5,7 @@ import { signal } from '@preact/signals-react';
 
 import type { ReservationResponse } from '../../api/api';
 import { listReservations, amendReservation, cancelReservation } from '../../api/api';
+import { requestedUpdate, resetAppState } from '../../state/appState';
 import UserForm from './UserForm';
 
 // Jest resolves the browser (ESM) builds of signals; use their CJS builds instead.
@@ -59,14 +60,14 @@ function reservation(id: string, name: string): ReservationResponse {
 function renderForm() {
     const user = signal({ username: 'user@example.com', loggedIn: true, role: 'user' });
     const show = signal({ eventID: 'none', view: 'account' });
-    const requestedUpdate = signal(false);
-    render(<UserForm user={user} show={show} requestedUpdate={requestedUpdate} />);
-    return { user, show, requestedUpdate };
+    render(<UserForm user={user} show={show} />);
+    return { user, show };
 }
 
 describe('UserForm reservation refresh', () => {
     beforeEach(() => {
         jest.clearAllMocks();
+        resetAppState();
     });
 
     test('deleting a reservation removes it and refreshes the list', async () => {
@@ -79,7 +80,7 @@ describe('UserForm reservation refresh', () => {
             .mockImplementationOnce(() => refreshLoad.promise);
         api.cancelReservation.mockResolvedValue({ ...beta, Size: 0, Error: '' });
 
-        const { requestedUpdate } = renderForm();
+        renderForm();
         await act(async () => initialLoad.resolve([alpha, beta]));
         expect(await screen.findByText('Alpha Event')).toBeInTheDocument();
         expect(screen.getByText('Beta Event')).toBeInTheDocument();
@@ -89,7 +90,7 @@ describe('UserForm reservation refresh', () => {
         fireEvent.click(screen.getByText('common.delete'));
 
         await waitFor(() => expect(screen.queryByText('Beta Event')).not.toBeInTheDocument());
-        expect(requestedUpdate.value).toBe(true);
+        expect(requestedUpdate.value).toBe(false);
 
         await act(async () => refreshLoad.resolve([alpha]));
         expect(screen.getByText('Alpha Event')).toBeInTheDocument();

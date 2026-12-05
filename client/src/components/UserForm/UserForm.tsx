@@ -6,6 +6,7 @@ import { useSignals } from '@preact/signals-react/runtime';
 
 import { deleteUser, editPassword, listReservations, amendReservation, cancelReservation } from '../../api/api';
 import type { ReservationResponse } from '../../api/api';
+import { closeView, loggedOut, requestRefresh, selectEvent } from '../../state/appState';
 import { useTranslation } from '../../context/useTranslation';
 
 import Frame from '../common/Frame/Frame';
@@ -25,10 +26,9 @@ const selectedReservation = signal("none");
 interface Props {
     user: Signal<{username: string, loggedIn: boolean, role: string}>;
     show: Signal<{eventID: string, view: string}>;
-    requestedUpdate: Signal<boolean>;
 }
 
-function UserForm({user, show, requestedUpdate}: Props) {
+function UserForm({user, show}: Props) {
     useSignals();
     const {t} = useTranslation();
 
@@ -48,42 +48,33 @@ function UserForm({user, show, requestedUpdate}: Props) {
     const [reservations, setReservations] = useState(new Array<ReservationResponse>());
     const reservationGeneration = useRef(0);
 
-    const updateReservationsHandler = useCallback(async () => {
+    const updateReservationsHandler = useCallback(() => {
         const request = ++reservationGeneration.current;
-        try {
-            const value = await listReservations();
-            if (request == reservationGeneration.current && value != null) {
-                setReservations(value);
-            }
-        } catch (error: unknown) {
-            console.warn(error instanceof Error ? error.message : String(error));
-        }
+        return listReservations()
+            .then(value => {
+                if (request == reservationGeneration.current && value != null) {
+                    setReservations(value);
+                }
+            })
+            .catch((error: unknown) => {
+                console.warn(error instanceof Error ? error.message : String(error));
+            });
     }, []);
 
     const handleEnableInspector = () => {
-        // eslint-disable-next-line react-hooks/immutability -- preact signal
-        show.value = {eventID: "none", view: "inspect"};
         setAdminMode(1);
     };
 
-    const handleTurnOffInspector = () => {
-        // eslint-disable-next-line react-hooks/immutability -- preact signal
-        show.value = { eventID: "none", view: "account" };
-    };
-
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- async fetch, state update happens after await
         void updateReservationsHandler();
     }, [show.value.eventID, show.value.view, updateReservationsHandler]);
 
     useEffect(()=> {
         if (mode == 2 && adminMode == 1) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional mode sync
-            handleEnableInspector();
+            selectEvent("none", "inspect");
         } else {
-            handleTurnOffInspector();
+            selectEvent("none", "account");
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- handlers only mutate signals/state setters
     }, [mode, adminMode])
 
     const removeHighlights = () => {
@@ -98,8 +89,7 @@ function UserForm({user, show, requestedUpdate}: Props) {
         setNewPassword2("");
         removeHighlights();
         setAdminMode(1);
-        // eslint-disable-next-line react-hooks/immutability -- preact signal
-        show.value = {eventID: "none", view: ""}
+        closeView();
     }
 
     const handleDeleteSelf = async (password: string) => {
@@ -107,10 +97,7 @@ function UserForm({user, show, requestedUpdate}: Props) {
             const resp = await deleteUser(user.value.username, password);
             if (resp.Success) {
                 setPopupMessage("Success");
-                // eslint-disable-next-line react-hooks/immutability -- preact signal
-                user.value = { username: "", loggedIn: false, role: ""};
-                // eslint-disable-next-line react-hooks/immutability -- preact signal
-                show.value = {eventID: "none", view: ""}
+                loggedOut();
                 setNewPassword("");
                 setNewPassword2("");
                 removeHighlights();
@@ -153,8 +140,7 @@ function UserForm({user, show, requestedUpdate}: Props) {
                 setPopupMessage(reservation.Error);
             } else {
                 setPopupMessage("Success");
-                // eslint-disable-next-line react-hooks/immutability -- preact signal
-                requestedUpdate.value = !requestedUpdate.value;
+                requestRefresh();
                 await updateReservationsHandler();
             }
             selectedReservation.value = "none";
@@ -174,8 +160,7 @@ function UserForm({user, show, requestedUpdate}: Props) {
             } else {
                 setReservations(current => current.filter(item => item.Id != reservationID));
                 setPopupMessage("Success");
-                // eslint-disable-next-line react-hooks/immutability -- preact signal
-                requestedUpdate.value = !requestedUpdate.value;
+                requestRefresh();
                 await updateReservationsHandler();
             }
             selectedReservation.value = "none";
@@ -220,8 +205,7 @@ function UserForm({user, show, requestedUpdate}: Props) {
     }
 
     const handleUserList = () => {
-        // eslint-disable-next-line react-hooks/immutability -- preact signal
-        show.value = {eventID: "none", view: "account"};
+        selectEvent("none", "account");
         setAdminMode(2);
     };
 
@@ -234,7 +218,6 @@ function UserForm({user, show, requestedUpdate}: Props) {
         <Frame className="details, inner-frame" hidden={!isVisible(show)}>
             <div className="header-container">
                 <h3>{ user.value.username }</h3>
-                {/* eslint-disable-next-line react-hooks/immutability -- preact signal mutation in handler */}
                 <button onClick={handleClose} >{t("common.close")}</button>
             </div>
 
@@ -343,22 +326,17 @@ function UserForm({user, show, requestedUpdate}: Props) {
             <ConfirmDeleteDialog
                 hidden={!showDeleteDialog}
                 userName={user.value.username}
-                // eslint-disable-next-line react-hooks/immutability -- preact signal mutation in handler
                 onConfirmDelete={handleDeleteSelf}
                 onCancel={ ()=>setShowDeleteDialog(false) }
             />
 
-            {/* eslint-disable-next-line react-hooks/immutability -- preact signal mutation in handler */}
             <Popup children={ popupMessage } show={ showPopup } onHide={ handleCloseConfirm } />
             <ReservationCard
                 reservation={renderReservationCard(reservations)}
                 email={user.value.username}
                 show={selectedReservation.value != "none"}
-                // eslint-disable-next-line react-hooks/immutability -- preact signal mutation in handler
                 onHide={ handleCloseCard }
-                // eslint-disable-next-line react-hooks/immutability -- preact signal mutation in handler
                 onEdit={ amendReservationHandler }
-                // eslint-disable-next-line react-hooks/immutability -- preact signal mutation in handler
                 onCancel={ cancelReservationHandler }
             />
         </Frame>

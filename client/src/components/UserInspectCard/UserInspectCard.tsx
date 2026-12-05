@@ -1,7 +1,6 @@
 import "./UserInspectCard.css"
 
-import { useEffect, useState } from "react";
-import { useSignals } from "@preact/signals-react/runtime";
+import { useState } from "react";
 
 import { type ClientResponse } from '../../api/api';
 import { posixToDateAndTime } from '../../utils/utils';
@@ -20,17 +19,10 @@ interface Props {
 }
 
 function UserInspectCard({client, className, hidden, onDelete, onRoleChange, onClose}: Props) {
-    useSignals();
     const { t } = useTranslation();
 
     const [editMode, setEditMode] = useState(false);
     const [role, setRole] = useState(client.Role);
-
-    useEffect( ()=> {
-        if (!hidden) {
-            setRole(client.Role)
-        }
-    }, [client, hidden])
 
     const handleRoleChange = (role: string) => {
         if (!editMode) return;

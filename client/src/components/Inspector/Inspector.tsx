@@ -1,6 +1,6 @@
 import "./Inspector.css"
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Signal } from "@preact/signals-react";
 import { useSignals } from "@preact/signals-react/runtime";
 
@@ -18,22 +18,40 @@ interface Props {
 }
 
 function Inspector({show, className, hidden}: Props) {
-    const [reservations, setReservations] = useState(new Array<ReservationResponse>());
-    const updateReservationsHandler = updateReservations(show.value.eventID, setReservations);
     useSignals();
     const {t} = useTranslation();
 
+    const [reservations, setReservations] = useState(new Array<ReservationResponse>());
+    const reservationsGeneration = useRef(0);
+    const eventID = show.value.eventID;
+    const view = show.value.view;
+
+    const updateReservationsHandler = useCallback(() => {
+        if (eventID === "none") {
+            return Promise.resolve();
+        }
+        const request = ++reservationsGeneration.current;
+        return listEventReservations(eventID)
+            .then(value => {
+                if (request === reservationsGeneration.current && value != null) {
+                    setReservations(value);
+                }
+            })
+            .catch((error: unknown) => {
+                console.warn(error instanceof Error ? error.message : String(error));
+            });
+    }, [eventID]);
 
     useEffect(() => {
-        if (show.value.view == "inspect") {
-            updateReservationsHandler();
+        if (view === "inspect") {
+            void updateReservationsHandler();
         }
-    }, [show.value.eventID]);
+    }, [view, updateReservationsHandler]);
 
     return (
         <Frame hidden={hidden} className={className}>
             <div className="table-container">
-                <h2>{ reservations.length > 0 ? reservations.at(0)?.Event.Name : ""}</h2>
+                <h2>{ reservations.length > 0 ? reservations[0]?.Event.Name : ""}</h2>
                 <GenericTable
                     data={filterDuplicate(reservations)}
                     rowKey={'Id'}
@@ -52,23 +70,6 @@ function Inspector({show, className, hidden}: Props) {
     )
 }
 
-
-function updateReservations(id: string, setReservations: React.Dispatch<React.SetStateAction<Array<ReservationResponse>>>): () => Promise<void> {
-    return async () => {
-        try {
-            await listEventReservations(id)
-                .then(value => {
-                    if (value != null) {
-                        setReservations(value);
-                    } else {
-                        setReservations([])
-                    }
-                });
-        } catch (error: any) {
-            console.warn(error.message);
-        }
-    };
-}
 
 function filterDuplicate(data: ReservationResponse[]) {
     const seenIds = new Set<number | string>();

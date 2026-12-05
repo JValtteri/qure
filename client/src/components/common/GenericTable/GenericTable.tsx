@@ -1,6 +1,6 @@
 import './GenericTabel.css';
 
-import { useState, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { posixToDateAndTime, posixToTime } from '../../../utils/utils';
 import { useTranslation } from '../../../context/useTranslation';
@@ -62,9 +62,11 @@ function GenericTable<T>({
     const getRowKey = (row: T, idx: number) => row[rowKey] !== undefined ? String(row[rowKey]) : idx;
     const isSortedCol = (col: keyof T) => sortColumn === col;
 
-    filterable = filterable && data.length > 0 && typeof data[0][columns[0]] === 'string';
+    const canFilter = filterable === true
+        && data.length > 0
+        && typeof data[0][columns[0]] === 'string';
 
-    const defaultSort = (a: T, b: T) => {
+    const defaultSort = useCallback((a: T, b: T) => {
         const aVal = a[sortColumn];
         const bVal = b[sortColumn];
         if (aVal === bVal) return 0;
@@ -73,17 +75,17 @@ function GenericTable<T>({
                 ? (aVal as string).localeCompare(bVal as string)
                 : ((aVal as number) < (bVal as number) ? -1 : 1);
         return sortOrder === 'asc' ? comparisonValue : -comparisonValue;
-    }
+    }, [sortColumn, sortOrder]);
 
     const filteredAndSorted = useMemo(() => {
-        const filtered = filterable
+        const filtered = canFilter
             ? data.filter((l) => (l[columns[0]] as string).toLowerCase().includes(filterText.toLowerCase()))
             : data;
         const sorted = sortable
             ? [...filtered].sort((a, b) => defaultSort(a, b))
             : filtered;
         return sorted;
-    }, [data, filterText, sortColumn, sortOrder]);
+    }, [canFilter, columns, data, defaultSort, filterText, sortable]);
 
 
     const handleSort = (column: keyof T) => {
@@ -97,7 +99,7 @@ function GenericTable<T>({
 
     const onSort = onCustomSort != null ? onCustomSort : handleSort;
 
-    const parseCell = (cell: any): (number | string) => {
+    const parseCell = (cell: unknown): (number | string) => {
         if (typeof cell === 'number') {
             if (cell > 100000000) {
                 if (interpretBigNumbersAs === 'date') {
@@ -112,7 +114,7 @@ function GenericTable<T>({
 
     return (
         <>
-            {filterable &&
+            {canFilter &&
             <input
                 type="text"
                 placeholder={`${t("tools.search", {name: t(String(columns[0]))})}…`}

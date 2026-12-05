@@ -1,11 +1,12 @@
 import './ReservationForm.css';
 
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { signal, Signal } from '@preact/signals-react';
 import { useSignals } from "@preact/signals-react/runtime";
 
 import { makeReservation, type Timeslot } from '../../api/api';
 import { validEmail } from '../../utils/utils';
+import { requestRefresh, type AuthState } from '../../state/appState';
 
 import Dialog from '../common/Dialog/Dialog';
 import TimeslotList from '../TimeslotList/TimeslotList';
@@ -23,95 +24,93 @@ import MarkdownRenderer from '../MarkdownRenderer/MarkdownRenderer';
 const selectedSlot = signal(-1);
 
 interface Props {
-    showDialog:       Signal<boolean>;
+    showDialog:       boolean;
     eventID:          string;
     timeslots:        Map<number, Timeslot>;
-    requestedUpdate:  Signal<boolean>;
-    user:             Signal<{username: string, loggedIn: boolean, role: string}>;
+    user:             Signal<AuthState>;
+    onClose:          () => void;
 }
 
-function ReservationForm({showDialog, eventID, timeslots, requestedUpdate, user}: Props) {
+function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props) {
     useSignals();
     const { t } = useTranslation();
-    const [email, setEmail] = useState( user.value.loggedIn ? user.value.username : "");
+    const emailInput = useRef<HTMLInputElement>(null);
     const [groupSize, setGroupSize] = useState(0);
     const [reservationConfirmationVisible, setReservationConfirmationVisible] = useState(false);
     const [reservationConfiramtion, setReservationConfiramtion] = useState<React.ReactNode>(null);
     const [policyAccepted, setPolicyAccepted] = useState(false);
 
-    useEffect( () => {
-        setEmail( user.value.loggedIn ? user.value.username : "");
-    }, [user.value.username]);
+    const authKey = `${user.value.loggedIn}:${user.value.username}`;
 
-    const requestUpdate = ()  => requestedUpdate.value = !requestedUpdate.value; // Request update of slot information
+    const showConfirmation = (content: React.ReactNode) => {
+        setReservationConfiramtion(content);
+        setReservationConfirmationVisible(true);
+    };
 
     const reserveHandler = async () => {
-        requestUpdate();
+        const email = emailInput.current?.value ?? "";
         if ( policyAccepted === false && user.value.loggedIn === false ) {
-            setReservationConfiramtion(<>
+            showConfirmation(<>
                 {t("error.concent.accept")} <PrivacyPolicy /> {t("error.concent.again")}.
             </>);
-            setReservationConfirmationVisible(true);
             return;
         } else if ( selectedSlot.value === -1 ) {
-            setReservationConfiramtion(<>
+            showConfirmation(<>
                 <MarkdownRenderer content={t("error.missing group")} />
             </>);
-            setReservationConfirmationVisible(true);
             return;
         } else if ( groupSize < 1 ) {
-            setReservationConfiramtion(<>
+            showConfirmation(<>
                 <MarkdownRenderer content={t("error.missing size")} />
             </>);
-            setReservationConfirmationVisible(true);
             return;
         } else if ( !validEmail(email) ) {
-            setReservationConfiramtion(<>
+            showConfirmation(<>
                 <MarkdownRenderer content={t("error.missing email")} />
             </>);
-            setReservationConfirmationVisible(true);
             return;
         }
 
-        let reservation = null;
         try {
-            reservation = await makeReservation(email, groupSize, eventID, selectedSlot.value);
-            if (reservation.Error != "" ) {
-                setReservationConfiramtion(<ReserveFailed error={reservation.Error} />);
+            const reservation = await makeReservation(email, groupSize, eventID, selectedSlot.value);
+            if (reservation.Error !== "" ) {
+                showConfirmation(<ReserveFailed error={reservation.Error} />);
             } else if ( reservation.Confirmed < reservation.Size ) {
-                setReservationConfiramtion(<ReservePartial
+                showConfirmation(<ReservePartial
                     confirmed={reservation.Confirmed}
                     size={reservation.Size}
                     time={reservation.Timeslot}
                     code={reservation.Id}
                 />);
-                showDialog.value=false;
+                onClose();
+                requestRefresh();
             } else {
-                setReservationConfiramtion(<ReserveSuccess
+                showConfirmation(<ReserveSuccess
                     size={reservation.Size}
                     time={reservation.Timeslot}
                     code={reservation.Id}
                 />);
-                showDialog.value=false;
+                onClose();
+                requestRefresh();
             }
             if (!user.value.loggedIn) {
                 resumeSession();
             }
-        } catch (error: any) {
-            setReservationConfiramtion(<ReserveFailed error={error.message} />);
-            console.warn(error.message);
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : String(error);
+            showConfirmation(<ReserveFailed error={message} />);
+            console.warn(message);
         }
-        setReservationConfirmationVisible(true);
     };
 
     const handleClose = () => {
-        requestUpdate();
-        showDialog.value=false;
+        onClose();
+        requestRefresh();
     }
 
     return(
         <>
-            <Dialog className='reservation' hidden={ showDialog.value===false }>
+            <Dialog className='reservation' hidden={ !showDialog }>
                 <div className="header-container">
                     <h3>{t("event.reservation")}</h3>
                     <button onClick={ handleClose }>{t("common.cancel")}</button>
@@ -119,15 +118,16 @@ function ReservationForm({showDialog, eventID, timeslots, requestedUpdate, user}
                 <div></div>
 
                 <label>{t("event.select timeslot")}</label>
-                <TimeslotList timeslots={timeslots} selectedSlot={selectedSlot} requestUpdate={requestedUpdate} />
+                <TimeslotList timeslots={timeslots} selectedSlot={selectedSlot} />
 
                 <label className="form-label" htmlFor="reserve-email">{t("user.email")}</label>
                 <input
+                    key={authKey}
+                    ref={emailInput}
                     id="reserve-email"
                     type="email"
-                    value={email}
+                    defaultValue={user.value.loggedIn ? user.value.username : ""}
                     placeholder='example@email.com'
-                    onChange={e => setEmail(e.target.value)}
                     required
                     disabled={user.value.loggedIn}
                 />
@@ -144,11 +144,7 @@ function ReservationForm({showDialog, eventID, timeslots, requestedUpdate, user}
 
                 <hr></hr>
                 <div className='buttons 2'>
-                    <button className='selected' onClick={()=>{
-                        reserveHandler();
-                        requestUpdate();
-                        }}
-                    >{t("event.reserve")}</button>
+                    <button className='selected' onClick={ reserveHandler }>{t("event.reserve")}</button>
                 </div>
             </Dialog>
             <Popup show={reservationConfirmationVisible} onHide={() => setReservationConfirmationVisible(false)}>

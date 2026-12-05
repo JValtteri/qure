@@ -13,13 +13,12 @@ import { useTranslation } from '../../context/useTranslation';
 interface Props {
     timeslots:     Map<number, Timeslot>;
     selectedSlot:  Signal<number>;
-    requestUpdate: Signal<boolean>;
 }
 
-function TimeslotList({timeslots, selectedSlot, requestUpdate}: Props) {
+function TimeslotList({timeslots, selectedSlot}: Props) {
     useSignals();
     const { t } = useTranslation();
-    const children = makeChildren(timeslots, selectedSlot, requestUpdate);
+    const children = makeChildren(timeslots, selectedSlot);
     return (
         <div>
             {timeslots.size === 0 && <p>{t("tools.no-matches")}</p>}
@@ -31,10 +30,10 @@ function TimeslotList({timeslots, selectedSlot, requestUpdate}: Props) {
 export default TimeslotList;
 
 
-function makeChildren(timeslots: Map<number, Timeslot>, selectedSlot: Signal<number>, requestUpdate: Signal<boolean>): ReactNode[] {
+function makeChildren(timeslots: Map<number, Timeslot>, selectedSlot: Signal<number>): ReactNode[] {
     const children: ReactNode[] = [];
     for (const [time, timeslot] of timeslots) {
-        children.push(makeListElement(timeslot, time.valueOf(), selectedSlot, requestUpdate));
+        children.push(makeListElement(timeslot, time.valueOf(), selectedSlot));
     }
     return children;
 }
@@ -43,16 +42,15 @@ function makeListElement(
     timeslot:       Timeslot,
     index:          number,
     selectedSlot:   Signal<number>,
-    requestUpdate:  Signal<boolean>
 ) {
     try {
-        return makeCard(index, timeslot.Size, timeslot.Reserved, selectedSlot, requestUpdate);
+        return makeCard(index, timeslot.Size, timeslot.Reserved, selectedSlot);
     } catch {
-        return makeCard(index, -1, -1, selectedSlot, requestUpdate);
+        return makeCard(index, -1, -1, selectedSlot);
     }
 };
 
-const makeCard = (time: number, slots: number, reserved: number, selectedSlot: Signal<number>, requestUpdate: Signal<boolean>) => (
+const makeCard = (time: number, slots: number, reserved: number, selectedSlot: Signal<number>) => (
     <ListCard
         title={posixToTime(time)}
         startTime={""}
@@ -62,7 +60,6 @@ const makeCard = (time: number, slots: number, reserved: number, selectedSlot: S
         key={time}
         onClick={ () => {
             selectedSlot.value = time;
-            requestUpdate.value = !requestUpdate.value;
         } }
         selected={ selectedSlot.value == time }
         className="timeslot-list-card"

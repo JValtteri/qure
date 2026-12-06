@@ -1,9 +1,9 @@
 export async function generalRequest(
     url: string,
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
-    payload?: any
+    payload?: unknown
 ): Promise<Response> {
-    let rq: RequestInit = {
+    const rq: RequestInit = {
         method: method,
         headers: {
             "Content-type": "application/json; charset=UTF-8"

@@ -78,7 +78,7 @@ describe('event editor timeslot flow', () => {
         const sizeInputs = Array.from(document.querySelectorAll<HTMLInputElement>('.timeslot-editor-row input.group-size'));
 
         expect(timeInputs[0].value).toBe(posixToTime(editEventDetails.DtStart));
-        expect(timeInputs[0]).toBeDisabled();
+        expect(timeInputs[0]).not.toBeDisabled();
         expect(sizeInputs[0].value).toBe('10');
 
         expect(timeInputs[1].value).toBe(posixToTime(4102448400));
@@ -93,11 +93,12 @@ describe('event editor timeslot flow', () => {
         });
 
         const date = posixToDate(editEventDetails.DtStart);
+        const originalFirst = posixToTime(editEventDetails.DtStart);
         const newStart = '01:30';
         const newSecond = '02:30';
         const newThird = '03:00';
 
-        // Change event start time; first slot should follow it in the saved payload.
+        // Change event start time; existing slot times remain their own values.
         setInput('start-time', newStart);
 
         // Edit existing second row.
@@ -138,7 +139,7 @@ describe('event editor timeslot flow', () => {
             false,
             0,
             new Map<number, { Size: number }>([
-                [dateAndTimeToPosix(date, newStart), { Size: 10 }],
+                [dateAndTimeToPosix(date, originalFirst), { Size: 10 }],
                 [dateAndTimeToPosix(date, newThird), { Size: 3 }],
             ])
         );

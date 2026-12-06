@@ -28,9 +28,8 @@ function rowsFromTimeslots(timeslots: EventResponse["Timeslots"] | undefined): T
         .map(([k, v]) => [Number(k), v.Size] as const)
         .sort((a, b) => a[0] - b[0]);
     if (entries.length === 0) return [{ time: "", groupSize: 0 }];
-    return entries.map(([, size], index) => ({
-        // First row is bound to the event start time input.
-        time: index === 0 ? "" : posixToTime(entries[index][0]),
+    return entries.map(([time, size]) => ({
+        time: posixToTime(time),
         groupSize: size,
     }));
 }
@@ -43,7 +42,8 @@ function buildTimeslotPayload(
     const start = dateAndTimeToPosix(date, startTime);
     const payload = new Map<number, { Size: number }>();
     rows.forEach((row, index) => {
-        const sourceTime = index === 0 ? startTime : row.time;
+        // Back-compat: a fresh form's first row has no explicit time and follows start time.
+        const sourceTime = index === 0 && row.time === "" ? startTime : row.time;
         let posixTime = dateAndTimeToPosix(date, sourceTime);
         if (index !== 0 && posixTime < start) {
             posixTime = cycleDay(posixTime);

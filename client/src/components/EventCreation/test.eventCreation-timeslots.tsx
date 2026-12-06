@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { signal } from '@preact/signals-react';
 
-import { makeEvent } from '../../api/api';
+import { editEvent, fetchEvent, makeEvent } from '../../api/api';
 import EventCreation from './EventCreation';
 
 // Jest resolves the browser (ESM) builds of signals; use their CJS builds instead.
@@ -24,9 +24,17 @@ jest.mock('../../context/useTranslation', () => ({
 }));
 
 const makeEventMock = jest.mocked(makeEvent);
+const editEventMock = jest.mocked(editEvent);
+const fetchEventMock = jest.mocked(fetchEvent);
 
 function renderEditor() {
     const show = signal({ eventID: 'none', view: 'editor' });
+    render(<EventCreation show={show} update={async () => {}} />);
+    return { show };
+}
+
+function renderEditEditor(eventID: string) {
+    const show = signal({ eventID, view: 'editor' });
     render(<EventCreation show={show} update={async () => {}} />);
     return { show };
 }
@@ -41,6 +49,7 @@ describe('EventCreation required time rows', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         makeEventMock.mockResolvedValue({ EventID: 1, Error: '' } as never);
+        editEventMock.mockResolvedValue({ EventID: 1, Error: '' } as never);
     });
 
     test('an empty timeslot row blocks saving and is marked wrong', async () => {
@@ -62,5 +71,37 @@ describe('EventCreation required time rows', () => {
         fireEvent.click(screen.getByText('event.save-draft'));
 
         await waitFor(() => expect(makeEventMock).toHaveBeenCalled());
+    });
+
+    test('edit mode preserves a first slot that differs from event start', async () => {
+        const dtStart = Math.floor(new Date('2026-01-01T09:00').getTime() / 1000);
+        const dtEnd = Math.floor(new Date('2026-01-01T11:00').getTime() / 1000);
+        const firstSlot = Math.floor(new Date('2026-01-01T09:30').getTime() / 1000);
+        fetchEventMock.mockResolvedValue({
+            ID: 42,
+            Name: 'Test',
+            ShortDescription: 's',
+            LongDescription: 'l',
+            Draft: false,
+            DtStart: dtStart,
+            DtEnd: dtEnd,
+            StaffSlots: 0,
+            Staff: 0,
+            Timeslots: {
+                [firstSlot]: { Size: 5, Reserved: 0 },
+            },
+        } as never);
+
+        renderEditEditor('42');
+
+        await waitFor(() => expect(timeslotInputs()).toHaveLength(1));
+        expect(timeslotInputs()[0]).toHaveValue('09:30');
+
+        fireEvent.click(screen.getByText('event.save-draft'));
+
+        await waitFor(() => expect(editEventMock).toHaveBeenCalled());
+        const payload = editEventMock.mock.calls[0][8] as Map<number, { Size: number }>;
+        expect(Array.from(payload.keys())).toEqual([firstSlot]);
+        expect(payload.get(firstSlot)).toEqual({ Size: 5 });
     });
 });

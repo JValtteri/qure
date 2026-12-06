@@ -1,6 +1,6 @@
 import './ReservationForm.css';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { signal, Signal } from '@preact/signals-react';
 import { useSignals } from "@preact/signals-react/runtime";
 
@@ -41,6 +41,10 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
     const [policyAccepted, setPolicyAccepted] = useState(false);
 
     const authKey = `${user.value.loggedIn}:${user.value.username}`;
+
+    useEffect(() => {
+        selectedSlot.value = -1;
+    }, [eventID]);
 
     const showConfirmation = (content: React.ReactNode) => {
         setReservationConfiramtion(content);

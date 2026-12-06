@@ -35,19 +35,20 @@ function TimeslotEditor({ startTime, rows, onChange }: Props) {
     };
 
     const renderTimeslotRow = (row: TimeslotRow, index: number) => {
-        const isFirstRow = index === 0;
         const isLastRow = index === rows.length - 1;
         const timeInputId = `timeslot-time-${index}`;
+        const displayTime = index === 0 && row.time === "" ? startTime : row.time;
+        const followsStart = index === 0 && row.time === "";
 
         return (
             <div key={index} className="timeslot-editor-row">
                 <label htmlFor={timeInputId}>{index + 1}.</label>
                 <TimeInput
                     id={timeInputId}
-                    value={isFirstRow ? startTime : row.time}
+                    value={displayTime}
                     onChange={(value) => handleTimeChange(index, value)}
-                    disabled={isFirstRow}
-                    required={!isFirstRow}
+                    disabled={followsStart}
+                    required={!followsStart}
                 />
                 <label className="timeslot-label" htmlFor={`group-size-${index}`}>{t("event.group-size")}:</label>
                 <input
@@ -59,7 +60,7 @@ function TimeslotEditor({ startTime, rows, onChange }: Props) {
                     onChange={(e) => handleGroupSizeChange(index, Number(e.target.value))}
                     required
                 />
-                <button type="button" id="newline-btn" onClick={() => removeTimeslot(index)} disabled={isFirstRow}>
+                <button type="button" id="newline-btn" onClick={() => removeTimeslot(index)} disabled={index === 0}>
                     <b>-</b>
                 </button>
                 {isLastRow && (

@@ -63,6 +63,7 @@ function UserForm({user, show}: Props) {
 
     const handleEnableInspector = () => {
         setAdminMode(1);
+        selectEvent("none", "inspect");
     };
 
     useEffect(() => {

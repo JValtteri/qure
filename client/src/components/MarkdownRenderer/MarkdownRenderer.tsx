@@ -2,6 +2,13 @@ import { useMemo } from 'react';
 import { marked, type MarkedOptions } from 'marked';
 import DOMPurify from 'dompurify';
 
+const options: MarkedOptions = {
+    async: false,
+    breaks: true,
+    gfm: true,
+    silent: true
+}
+
 interface Props {
   /** Markdown string to render */
   content: string;
@@ -11,13 +18,6 @@ interface Props {
 }
 
 function MarkdownRenderer({content, className}: Props) {
-    const options: MarkedOptions = {
-        async: false,
-        breaks: true,
-        gfm: true,
-        silent: true
-    }
-
     // `useMemo` keeps the expensive parse step from running on every render
     const html = useMemo(() => {
         const raw = marked.parse(content, options);

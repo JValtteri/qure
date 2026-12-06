@@ -32,6 +32,8 @@ import DetailCard from './components/DetailCard/DetailCard';
 import ReservationCard from './components/ReservationCard/ReservationCard';
 import ReservationForm from './components/ReservationForm/ReservationForm';
 import {
+    loggedOut,
+    loginSucceeded,
     requestRefresh,
     requestedUpdate,
     resetAppState,
@@ -85,9 +87,11 @@ function reservation(overrides: Partial<ReservationResponse> = {}): ReservationR
 
 function renderReservationForm(loggedIn: boolean) {
     act(() => {
-        user.value = loggedIn
-            ? { username: 'user@example.com', loggedIn: true, role: 'user' }
-            : { username: '', loggedIn: false, role: '' };
+        if (loggedIn) {
+            loginSucceeded('user@example.com', 'user');
+        } else {
+            loggedOut();
+        }
     });
 
     const showDialog = true;
@@ -163,7 +167,7 @@ describe('reservation dialog flow', () => {
         expect(screen.getByText('error.missing email')).toBeInTheDocument();
 
         act(() => {
-            user.value = { username: 'user@example.com', loggedIn: true, role: 'user' };
+            loginSucceeded('user@example.com', 'user');
         });
 
         const loggedInEmail = screen.getByLabelText('user.email') as HTMLInputElement;
@@ -174,7 +178,7 @@ describe('reservation dialog flow', () => {
         expect(screen.getByText('error.missing email')).toBeInTheDocument();
 
         act(() => {
-            user.value = { username: '', loggedIn: false, role: '' };
+            loggedOut();
         });
 
         expect(screen.getByLabelText('user.email')).toHaveValue('');
@@ -190,7 +194,7 @@ describe('reservation dialog flow', () => {
         makeReservationMock.mockResolvedValue(reservation());
 
         act(() => {
-            user.value = { username: 'user@example.com', loggedIn: true, role: 'user' };
+            loginSucceeded('user@example.com', 'user');
             selectEvent('1');
         });
 
@@ -217,7 +221,7 @@ describe('reservation dialog flow', () => {
             .mockResolvedValueOnce(event(2));
 
         act(() => {
-            user.value = { username: 'user@example.com', loggedIn: true, role: 'user' };
+            loginSucceeded('user@example.com', 'user');
             selectEvent('1');
         });
 

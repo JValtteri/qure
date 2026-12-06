@@ -53,13 +53,13 @@ export function posixToDate(posix: number): string {
 
 // Returns current POSIX timestamp
 export function posixNow(): number {
-    let d = new Date();
+    const d = new Date();
     return d.getTime()/1000;
 }
 
 // Returs true, if given POSIX is in the past
 export function isPast(time: number): boolean {
-    let now = posixNow();
+    const now = posixNow();
     return time < now;
 }
 
@@ -71,7 +71,7 @@ export function cycleDay(endTT: number) {
 export function countSlots(timeslots: Map<number, { Size: number; Reserved: number; }>) {
     let totalSlots = 0;
     let totalReservedSlots = 0;
-    for (const [_, data] of timeslots) {
+    for (const data of timeslots.values()) {
         totalSlots = totalSlots + data.Size;
         totalReservedSlots = totalReservedSlots + data.Reserved;
     }

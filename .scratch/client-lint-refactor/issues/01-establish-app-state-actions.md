@@ -13,6 +13,10 @@ between cases.
 - [ ] Existing tests and build pass with no behavior change.
 - [ ] No component writes app-wide signal state directly yet.
 
+## Answer
+
+Implemented on integration branch `client-lint-refactor-integration` (tickets 01-08 merged; lint/test/build green). See commits d479d47/d87034c range from a3a9cd3.
+
 ## Comments
 
 This is the prefactor/expand step. Existing components and helpers keep working

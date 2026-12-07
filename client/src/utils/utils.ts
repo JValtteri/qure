@@ -14,6 +14,9 @@ export function dateAndTimeToPosix(dateValue: string, startTimeValue: string): n
 
 // Produces a printable european style date and 24 hour time
 export function posixToDateAndTime(posix: number): string {
+    if (typeof posix !== "number" || !Number.isFinite(posix) || posix <= 0) {
+        return "";
+    }
     try {
         const obj = new Date(posix * 1000);
         const str = new Intl.DateTimeFormat("de-DE", {
@@ -23,31 +26,37 @@ export function posixToDateAndTime(posix: number): string {
         const time = str.split(", ")[1];
         const date = str.split(", ")[0];
         return `${time} ${date}`;
-    } catch(error) {
-        return `$Error: ${error}`;
+    } catch {
+        return "";
     }
 }
 
 // Produces a printable european style 24 hour time
 export function posixToTime(posix: number): string {
+    if (typeof posix !== "number" || !Number.isFinite(posix) || posix <= 0) {
+        return "";
+    }
     try {
         const obj = new Date(posix * 1000);
         const str = new Intl.DateTimeFormat("de-DE", {
         timeStyle: "short",
         }).format(obj);
         return str;
-    } catch (error) {
-        return `$Error: ${error}`;
+    } catch {
+        return "";
     }
 }
 
 // Produces a date compatible with date input field value
 export function posixToDate(posix: number): string {
+    if (typeof posix !== "number" || !Number.isFinite(posix) || posix <= 0) {
+        return "";
+    }
     try {
         const d = new Date(posix * 1000);         // POSIX to JS Date (ms)
         return d.toISOString().split('T')[0];     // e.g. "2026-01-09"
-    } catch (error) {
-        return `$Error: ${error}`;
+    } catch {
+        return "";
     }
 }
 

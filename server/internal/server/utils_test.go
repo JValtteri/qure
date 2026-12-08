@@ -37,7 +37,7 @@ func TestLoadBody(t *testing.T) {
     if err != nil {
         t.Fatalf("NewRequest returned an error: %v\n", err)
     }
-    got, err := loadRequestBody(req, requestObj)
+    got, err := loadRequestBody(req, requestObj, false)
     if err != nil {
         t.Fatalf("LoadBody returned an error: %v\n", err)
     }

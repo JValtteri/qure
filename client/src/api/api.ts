@@ -6,6 +6,8 @@ import EventListResponse from "../components/EventList/EventList";
 import { setCookie, ttl } from "../utils/cookie";
 import { generalRequest } from "./request";
 
+export { ApiValidationError, isApiValidationError } from "./apiError";
+
 
 export type Timeslot = {
     "Size": number, "Reserved": number

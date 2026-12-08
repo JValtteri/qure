@@ -4,10 +4,13 @@ import (
 	"io"
 	"fmt"
 	"log"
+	"net"
+	"errors"
 	"strings"
 	"unicode"
 	"net/http"
 	"unicode/utf8"
+	"encoding/json"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/utils"
@@ -33,15 +36,171 @@ func sanitize(input string) string {
 	return strings.ToLower(result.String())
 }
 
-func loadRequestBody [R ware.Request](request *http.Request, obj R) (R, error) {
-	body, err := io.ReadAll(request.Body)
-	if err != nil {
-		log.Printf("Error reading request body %v\n", err)
-	} else {
-		defer close(request.Body)
-		utils.LoadJSON(body, &obj)
+// invalidRequestResponse is the 400 contract for rejected request bodies.
+type invalidRequestResponse struct {
+	Error	string
+	Fields	map[string]string
+}
+
+// requestDecodeError carries a safe reason for logs and the per-field errors
+// returned to the client. It never carries raw request content.
+type requestDecodeError struct {
+	reason	string
+	fields	map[string]string
+}
+
+func (e *requestDecodeError) Error() string {
+	return e.reason
+}
+
+// knownRequestFields lists the request field names accepted by the decode
+// gate. Decoder type errors are mapped back to these PascalCase names.
+var knownRequestFields = []string{
+	"User", "Password", "NewPassword", "IsAdmin", "EventID", "Size",
+	"Timeslot", "Event", "Id", "Role", "Fingerprint", "HashPrint",
+	"SessionKey", "ID", "Name", "ShortDescription", "LongDescription",
+	"Draft", "DtStart", "DtEnd", "StaffSlots", "Staff", "Timeslots",
+}
+
+// loadRequestBody decodes the request body through a single strict gate.
+// Unknown fields and trailing data are rejected, and decode errors are
+// returned instead of silently producing a zero-value request.
+func loadRequestBody [R ware.Request](request *http.Request, obj R, allowEmpty bool) (R, error) {
+	defer close(request.Body)
+	decoder := json.NewDecoder(request.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&obj); err != nil {
+		if errors.Is(err, io.EOF) {
+			if allowEmpty {
+				return obj, nil
+			}
+			return obj, newRequestDecodeError(err, "empty body")
+		}
+		return obj, newRequestDecodeError(err, "")
 	}
-	return obj, err
+	var trailing any
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		if err == nil {
+			return obj, &requestDecodeError{
+				reason:	"trailing data",
+				fields:	map[string]string{},
+			}
+		}
+		return obj, newRequestDecodeError(err, "")
+	}
+	return obj, nil
+}
+
+func newRequestDecodeError(err error, fallbackReason string) *requestDecodeError {
+	fields := map[string]string{}
+	reason := fallbackReason
+	var maxBytesErr *http.MaxBytesError
+	var syntaxErr *json.SyntaxError
+	var typeErr *json.UnmarshalTypeError
+	switch {
+	case errors.As(err, &maxBytesErr):
+		reason = "request body too large"
+	case errors.As(err, &typeErr):
+		reason = "invalid field type"
+		if field := canonicalRequestField(typeErr.Field); field != "" {
+			fields[field] = "invalid value"
+		}
+	case errors.As(err, &syntaxErr), errors.Is(err, io.ErrUnexpectedEOF):
+		reason = "malformed json"
+	case strings.HasPrefix(err.Error(), "json: unknown field "):
+		reason = "unknown field"
+	case reason == "":
+		reason = "invalid json"
+	}
+	return &requestDecodeError{reason: reason, fields: fields}
+}
+
+func canonicalRequestField(decoded string) string {
+	if index := strings.LastIndex(decoded, "."); index >= 0 {
+		decoded = decoded[index+1:]
+	}
+	for _, field := range knownRequestFields {
+		if decoded == field {
+			return field
+		}
+	}
+	for _, field := range knownRequestFields {
+		if strings.EqualFold(decoded, field) {
+			return field
+		}
+	}
+	return ""
+}
+
+// rejectBadRequest writes the client-facing 400 contract and logs exactly one
+// safe line for the rejected request.
+func rejectBadRequest(
+	w http.ResponseWriter,
+	request *http.Request,
+	req ware.UniversalRequest,
+	err error,
+) {
+	decodeErr, ok := err.(*requestDecodeError)
+	if !ok {
+		decodeErr = newRequestDecodeError(err, "invalid request")
+	}
+	if decodeErr.fields == nil {
+		decodeErr.fields = map[string]string{}
+	}
+	logRejectedRequest(request, req, decodeErr)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusBadRequest)
+	sendJsonResponse(w, invalidRequestResponse{
+		Error:	"invalid request",
+		Fields:	decodeErr.fields,
+	})
+}
+
+func logRejectedRequest(
+	request *http.Request,
+	req ware.UniversalRequest,
+	err *requestDecodeError,
+) {
+	user := req.User
+	if user == "" {
+		user = "-"
+	}
+	log.Printf(
+		"invalid request: reason=%s method=%s path=%s remote_ip=%s user=%s",
+		logSafe(err.reason),
+		logSafe(request.Method),
+		logSafe(request.URL.Path),
+		logSafe(remoteIP(request)),
+		logSafe(user),
+	)
+}
+
+func remoteIP(request *http.Request) string {
+	if request.RemoteAddr == "" {
+		return "-"
+	}
+	host, _, err := net.SplitHostPort(request.RemoteAddr)
+	if err != nil {
+		return request.RemoteAddr
+	}
+	if host == "" {
+		return "-"
+	}
+	return host
+}
+
+// logSafe keeps attacker-controlled values on one log line and strips control
+// characters so one rejection always produces exactly one log entry.
+func logSafe(value string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\n' || r == '\r' || r == '\t' {
+			return ' '
+		}
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, value)
 }
 
 func getCookie(request *http.Request, cookieName string) string {

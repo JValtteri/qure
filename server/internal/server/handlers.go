@@ -111,6 +111,12 @@ func genericHandler [R ware.Request, P ware.Response](
 	sessionKey := getCookie(request, "sessionKey")
 	appendFields(&req, fingerprint, sessionKey)
 	convertTo(&requestType, req)
+	if validator, ok := any(&requestType).(requestValidator); ok {
+		if fields := validator.Validate(request.URL.Path); len(fields) > 0 {
+			rejectValidation(w, request, req, fields)
+			return
+		}
+	}
 	response := middlewareFunction(requestType)
 	sendJsonResponse(w, response)
 }

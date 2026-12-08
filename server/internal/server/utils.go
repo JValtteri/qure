@@ -132,6 +132,29 @@ func canonicalRequestField(decoded string) string {
 	return ""
 }
 
+// requestValidator lets a request type contribute cheap pre-handler validation.
+// Implementations return PascalCase request field names mapped to a safe
+// reason. The path lets types shared by several endpoints (reserve/amend/cancel)
+// apply the right rules. Implementations run on a pointer so they may trim
+// fields in place before the middleware function sees them.
+type requestValidator interface {
+	Validate(path string) map[string]string
+}
+
+// rejectValidation writes the 400 contract for a request that decoded cleanly
+// but failed cheap field validation.
+func rejectValidation(
+	w http.ResponseWriter,
+	request *http.Request,
+	req ware.UniversalRequest,
+	fields map[string]string,
+) {
+	rejectBadRequest(w, request, req, &requestDecodeError{
+		reason:	"validation failed",
+		fields:	fields,
+	})
+}
+
 // rejectBadRequest writes the client-facing 400 contract and logs exactly one
 // safe line for the rejected request.
 func rejectBadRequest(

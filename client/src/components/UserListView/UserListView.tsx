@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { adminDeleteUser, changeUserRole, listAllClients, type ClientResponse } from '../../api/api';
+import { markValidationFields, requestErrorMessage } from '../../api/fieldErrors';
 import { useTranslation } from '../../context/useTranslation';
 
 import Frame from '../common/Frame/Frame';
@@ -69,9 +70,13 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
             setShowDeleteDialog(false);
             setShowUserCard(false);
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
-            setPopupMessage(`Error: ${message}`);
+            const message = requestErrorMessage(error);
+            const fieldError = markValidationFields(error, { Password: "confirm-delete-password" });
             console.warn(message);
+            if (fieldError) {
+                return;
+            }
+            setPopupMessage(`Error: ${message}`);
         }
         setShowPopup(true);
     }
@@ -88,9 +93,13 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
             setShowRoleDialog(false);
             setShowUserCard(false);
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
-            setPopupMessage(t(`Error: ${message}`));
+            const message = requestErrorMessage(error);
+            const fieldError = markValidationFields(error, { Password: "confirm-role-password" });
             console.warn(message);
+            if (fieldError) {
+                return;
+            }
+            setPopupMessage(t(`Error: ${message}`));
         }
         setShowPopup(true);
     }

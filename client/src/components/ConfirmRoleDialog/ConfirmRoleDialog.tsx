@@ -19,6 +19,12 @@ function ConfirmRoleDialog({hidden, onConfirm, onCancel, userName, role}: Props)
     userName = userName ? userName : ""
     const [password, setPassword] = useState("");
 
+    // Keep hidden dialogs out of the DOM so field marking only targets a
+    // visible input; otherwise fall back to the popup message.
+    if (hidden) {
+        return null;
+    }
+
     return(
        <ConfirmDialog
             hidden={hidden}
@@ -39,9 +45,11 @@ function ConfirmRoleDialog({hidden, onConfirm, onCancel, userName, role}: Props)
                 <p className='dialog-text'>{t("warning.are you sure")}</p>
                 <input
                     type="password"
+                    id="confirm-role-password"
                     value={password}
                     placeholder={t("common.password")}
                     onChange={e => setPassword(e.target.value)}
+                    maxLength={128}
                 />
             </div>
         </ConfirmDialog>

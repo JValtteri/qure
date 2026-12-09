@@ -5,6 +5,7 @@ import { Signal } from '@preact/signals-react';
 import { useSignals } from "@preact/signals-react/runtime";
 
 import { login, registerUser } from '../../api/api';
+import { clearValidationFields, markValidationFields, requestErrorMessage } from '../../api/fieldErrors';
 import { useTranslation } from '../../context/useTranslation';
 import { closeLoginDialog, loginSucceeded } from '../../state/appState';
 
@@ -34,16 +35,18 @@ function LoginDialog({showLogin}: Props) {
 
   const submit = async () => {
     let auth = null;
+    let fieldError = false;
     try {
         auth = await login(username, password);
     } catch (error: unknown) {
-        console.warn(error instanceof Error ? error.message : String(error));
+        fieldError = markValidationFields(error, { User: "email", Password: "password" });
+        console.warn(requestErrorMessage(error));
     }
     if ( auth != null ) {
       loginSucceeded(username, auth.Role);
-      removeWrongLabelFromCredentials(emailInput, passInput);
+      clearValidationFields(["email", "password", "password-confirm"]);
       setPassword("");
-    } else {
+    } else if (!fieldError) {
       labelWrongCredentials(emailInput, passInput);
     }
   };
@@ -66,11 +69,18 @@ function LoginDialog({showLogin}: Props) {
             return;
         }
         loginSucceeded(username, "");
+        clearValidationFields(["email", "password", "password-confirm"]);
         setNewAccount(false);
       } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        setRegisterErr(t(message));
+        const message = requestErrorMessage(error);
+        const fieldError = markValidationFields(error, {
+          User: "email",
+          Password: ["password", "password-confirm"],
+        });
         console.warn(message);
+        if (!fieldError) {
+          setRegisterErr(t(message));
+        }
       }
   }
 
@@ -99,6 +109,7 @@ function LoginDialog({showLogin}: Props) {
           autoComplete="username"
           value={username}
           onChange={e => setUsername(e.target.value)}
+          maxLength={254}
           required
         />
         <label id='password-label' htmlFor="password">{t("common.password")}:</label>
@@ -110,6 +121,7 @@ function LoginDialog({showLogin}: Props) {
           className='password'
           value={password}
           onChange={e => setPassword(e.target.value)}
+          maxLength={128}
           required
         />
         <label id='password-confirm-label' htmlFor="password-confirm" hidden={!newAccount}>{t("user.confirm-password")}:</label>
@@ -120,6 +132,7 @@ function LoginDialog({showLogin}: Props) {
           autoComplete="new-password"
           value={password2}
           onChange={e => setPassword2(e.target.value)}
+          maxLength={128}
           hidden={!newAccount}
         />
         <div className='new-account'>
@@ -143,9 +156,4 @@ export default LoginDialog;
 function labelWrongCredentials(emailInput: HTMLElement | null, passInput: HTMLElement | null) {
   emailInput?.classList.add("wrong");
   passInput?.classList.add("wrong");
-}
-
-function removeWrongLabelFromCredentials(emailInput: HTMLElement | null, passInput: HTMLElement | null) {
-  emailInput?.classList.remove("wrong");
-  passInput?.classList.remove("wrong");
 }

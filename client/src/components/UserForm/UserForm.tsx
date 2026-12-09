@@ -109,9 +109,13 @@ function UserForm({user, show}: Props) {
             setPassword("");
             setShowDeleteDialog(false);
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
-            setPopupMessage(`Error: ${message}`);
+            const message = requestErrorMessage(error);
+            const fieldError = markValidationFields(error, { Password: "confirm-delete-password" });
             console.warn(message);
+            if (fieldError) {
+                return;
+            }
+            setPopupMessage(`Error: ${message}`);
         }
         setShowPopup(true);
     }
@@ -211,9 +215,16 @@ function UserForm({user, show}: Props) {
                 setPopupMessage(`Error: ${resp.Error}`);
             }
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
-            setPopupMessage(`Error: ${message}`);
+            const message = requestErrorMessage(error);
+            const fieldError = markValidationFields(error, {
+                Password: "current-password",
+                NewPassword: ["new-password", "new-password2"],
+            });
             console.warn(message);
+            if (fieldError) {
+                return;
+            }
+            setPopupMessage(`Error: ${message}`);
         }
         setShowPopup(true);
     }
@@ -279,6 +290,7 @@ function UserForm({user, show}: Props) {
                         className='password'
                         value={password}
                         onChange={e => setPassword(e.target.value)}
+                        maxLength={128}
                         required
                     />
                     <label id='new-pass-label' htmlFor="password">{t("user.new-password")}:</label>
@@ -288,6 +300,7 @@ function UserForm({user, show}: Props) {
                         className='password'
                         value={newPassword}
                         onChange={e => setNewPassword(e.target.value)}
+                        maxLength={128}
                     />
                     <label id='password-confirm-label' htmlFor="password-confirm">{t("user.confirm-password")}:</label>
                     <input
@@ -295,6 +308,7 @@ function UserForm({user, show}: Props) {
                         id="new-password2"
                         value={newPassword2}
                         onChange={e => setNewPassword2(e.target.value)}
+                        maxLength={128}
                     />
                     <button
                         id={"delete-account"}

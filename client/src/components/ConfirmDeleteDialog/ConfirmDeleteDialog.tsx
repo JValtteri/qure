@@ -18,6 +18,12 @@ function ConfirmDeleteDialog({hidden, onConfirmDelete, onCancel, userName}: Prop
     const {t} = useTranslation();
     const [password, setPassword] = useState("");
 
+    // Keep hidden dialogs out of the DOM so their input cannot be confused with
+    // another visible ConfirmDeleteDialog's input (both share the same id).
+    if (hidden) {
+        return null;
+    }
+
     return(
        <ConfirmDialog
             hidden={hidden}
@@ -41,9 +47,11 @@ function ConfirmDeleteDialog({hidden, onConfirmDelete, onCancel, userName}: Prop
                 <p className='dialog-text'><b>{t("warning.no-takebacks")}</b></p>
                 <input
                     type="password"
+                    id="confirm-delete-password"
                     value={password}
                     placeholder={t("common.password")}
                     onChange={e => setPassword(e.target.value)}
+                    maxLength={128}
                 />
             </div>
         </ConfirmDialog>

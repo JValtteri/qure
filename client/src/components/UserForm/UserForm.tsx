@@ -8,6 +8,7 @@ import { deleteUser, editPassword, listReservations, amendReservation, cancelRes
 import type { ReservationResponse } from '../../api/api';
 import { closeView, loggedOut, requestRefresh, selectEvent } from '../../state/appState';
 import { useTranslation } from '../../context/useTranslation';
+import { clearValidationFields, markValidationFields, requestErrorMessage } from '../../api/fieldErrors';
 
 import Frame from '../common/Frame/Frame';
 import Popup from '../Popup/Popup';
@@ -135,6 +136,13 @@ function UserForm({user, show}: Props) {
         size: number,
         eventID: string,
         timeslot: number) => {
+        clearValidationFields(["reservation-size", "reserve-email"]);
+        if (size < 1 || size > 100) {
+            document.getElementById("reservation-size")?.classList.add("wrong");
+            setPopupMessage("invalid request");
+            setShowPopup(true);
+            return;
+        }
         try {
             const reservation = await amendReservation(reservationID, email, size, eventID, timeslot);
             if (reservation.Error != "" ) {
@@ -146,7 +154,12 @@ function UserForm({user, show}: Props) {
             }
             selectedReservation.value = "none";
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
+            const mapped = markValidationFields(error, { Size: "reservation-size", User: "reserve-email" });
+            if (mapped) {
+                console.warn(requestErrorMessage(error));
+                return;
+            }
+            const message = requestErrorMessage(error);
             setPopupMessage(message);
             console.warn(message);
         }
@@ -166,7 +179,7 @@ function UserForm({user, show}: Props) {
             }
             selectedReservation.value = "none";
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
+            const message = requestErrorMessage(error);
             setPopupMessage(message);
             console.warn(message);
         }

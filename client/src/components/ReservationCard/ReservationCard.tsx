@@ -52,12 +52,17 @@ function ReservationCardContent({reservation, className, email, show, onHide, on
                         <b hidden={editing}>{reservation.Confirmed}</b>
                         <input
                             hidden={!editing}
+                            id="reservation-size"
                             className='small-input'
                             type="number"
                             value={size}
                             min={1}
+                            max={100}
                             step={1}
-                            onChange={e => setSize(Number(e.target.value))}
+                            onChange={e => {
+                                document.getElementById("reservation-size")?.classList.remove("wrong");
+                                setSize(Number(e.target.value));
+                            }}
                         />
                     </p>
                 </div>

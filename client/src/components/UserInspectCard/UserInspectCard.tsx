@@ -52,6 +52,7 @@ function UserInspectCard({client, className, hidden, onDelete, onRoleChange, onC
                         >
                             <option value="admin">Admin</option>
                             <option value="staff">Staff</option>
+                            <option value="user">User</option>
                             <option value="guest">Guest</option>
                         </select>
                         <button id="lock-button" onClick={ () => setEditMode(true) } disabled={editMode}>✏️</button>

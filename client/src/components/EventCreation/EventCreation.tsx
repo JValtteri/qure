@@ -7,6 +7,7 @@ import { type Signal } from "@preact/signals-react";
 import { dateAndTimeToPosix, cycleDay, posixToTime, posixToDate } from "../../utils/utils";
 import type { EventResponse } from "../../api/api";
 import { fetchEvent, makeEvent, editEvent } from "../../api/api";
+import { clearValidationFields, markValidationFields, requestErrorMessage } from "../../api/fieldErrors";
 import { useTranslation } from "../../context/useTranslation";
 import { closeView, type AppView } from "../../state/appState";
 
@@ -14,7 +15,7 @@ import Frame from "../common/Frame/Frame";
 import Popup from "../Popup/Popup";
 import TimeInput from "../TimeInput/TimeInput";
 import { clearInvalidTimeInputs, markInvalidTimeInputs } from "../TimeInput/timeInput";
-import TimeslotEditor, { type TimeslotRow } from "./TimeslotEditor/TimeslotEditor";
+import TimeslotEditor, { MAX_TIMESLOTS, type TimeslotRow } from "./TimeslotEditor/TimeslotEditor";
 
 interface Props {
     show: Signal<AppView>;
@@ -119,7 +120,33 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
         void loadDetails();
     }, [loadDetails, refreshToken]);
 
+    const handleSaveError = (error: unknown) => {
+        markValidationFields(error, {
+            Name: "event-name",
+            ShortDescription: "short-desctiption",
+            LongDescription: "event-desctiption",
+            Timeslots: timeslotRows.map((_, index) => `group-size-${index}`),
+        });
+        const message = requestErrorMessage(error);
+        console.warn(message);
+        setDialogText(`${message}\n`);
+        setConfirmationDialogVisible(true);
+    };
+
     const handleSaveEvent = (draft: boolean) => {
+        clearValidationFields([
+            "event-name",
+            "short-desctiption",
+            "event-desctiption",
+            ...timeslotRows.map((_, index) => `group-size-${index}`),
+        ]);
+
+        if (timeslotRows.length > MAX_TIMESLOTS) {
+            setDialogText(`Too many timeslots. Maximum is ${MAX_TIMESLOTS}.\n`);
+            setConfirmationDialogVisible(true);
+            return;
+        }
+
         try {
             const startTT = dateAndTimeToPosix(startDate, startTime);
             let endTT = dateAndTimeToPosix(startDate, endTime);
@@ -134,35 +161,27 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
 
             const timeslots = buildTimeslotPayload(timeslotRows, startDate, startTime);
             if (eventId == "none") {
-                try {
-                    makeEvent(eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots).then((value) => {
+                makeEvent(eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
+                    .then((value) => {
                         removeWrongLabelFromInputs(dateInput, startInput, endInput);
                         clearInvalidTimeInputs(document);
                         setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
                         clearForm();
                         closeView();
                         void update();
-                    });
-                } catch (error: unknown) {
-                    const message = error instanceof Error ? error.message : String(error);
-                    setDialogText(`${message}\n`);
-                    console.warn(message);
-                }
+                    })
+                    .catch(handleSaveError);
             } else {
-                try {
-                    editEvent(eventId, eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots).then((value) => {
+                editEvent(eventId, eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
+                    .then((value) => {
                         removeWrongLabelFromInputs(dateInput, startInput, endInput);
                         clearInvalidTimeInputs(document);
                         setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
                         clearForm();
                         closeView();
                         void update();
-                    });
-                } catch (error: unknown) {
-                    const message = error instanceof Error ? error.message : String(error);
-                    setDialogText(`${message}\n`);
-                    console.warn(message);
-                }
+                    })
+                    .catch(handleSaveError);
                 setConfirmationDialogVisible(true);
             }
         } catch (error) {
@@ -193,6 +212,7 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
                         value={eventName}
                         onChange={(e) => setEventName(e.target.value)}
                         placeholder={t("event.name")}
+                        maxLength={120}
                         required
                     ></input>
                     <div id="close-box">
@@ -210,10 +230,10 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
                 <TimeInput key={`end-time-${timeInputResetKey}`} id="end-time" value={endTime} onChange={setEndTime} required />
 
                 <label className="form-label" htmlFor="short-description">{t("event.short name")}</label>
-                <input id="short-desctiption" value={shortDesc} onChange={(e) => setShortDesc(e.target.value)} required></input>
+                <input id="short-desctiption" value={shortDesc} onChange={(e) => setShortDesc(e.target.value)} maxLength={280} required></input>
 
                 <label className="form-label" htmlFor="event-description">{t("event.desc")}</label>
-                <textarea id="event-desctiption" value={longDesc} onChange={(e) => setLongDesc(e.target.value)} required></textarea>
+                <textarea id="event-desctiption" value={longDesc} onChange={(e) => setLongDesc(e.target.value)} maxLength={5000} required></textarea>
 
                 <label className="form-label" htmlFor="timerslots">{t("event.timeslots")}:</label>
                 <div className="timeslots">

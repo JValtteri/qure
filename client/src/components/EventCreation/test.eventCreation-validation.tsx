@@ -1,0 +1,168 @@
+import '@testing-library/jest-dom/jest-globals';
+import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { signal } from '@preact/signals-react';
+
+import { editEvent, fetchEvent, makeEvent } from '../../api/api';
+import { ApiValidationError } from '../../api/apiError';
+import EventCreation from './EventCreation';
+import TimeslotEditor, { type TimeslotRow } from './TimeslotEditor/TimeslotEditor';
+
+// Jest resolves the browser (ESM) builds of signals; use their CJS builds instead.
+jest.mock('@preact/signals-core', () => jest.requireActual('../../../node_modules/@preact/signals-core/dist/signals-core.js'));
+jest.mock('@preact/signals-react', () => jest.requireMock('@preact/signals-core'));
+jest.mock('@preact/signals-react/runtime', () => jest.requireActual('../../../node_modules/@preact/signals-react/runtime/dist/runtime.js'));
+
+jest.mock('../../api/api', () => ({
+    authenticate: jest.fn(),
+    fetchEvent: jest.fn(),
+    makeEvent: jest.fn(),
+    editEvent: jest.fn(),
+}));
+
+jest.mock('../../context/useTranslation', () => ({
+    useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+const makeEventMock = jest.mocked(makeEvent);
+const editEventMock = jest.mocked(editEvent);
+const fetchEventMock = jest.mocked(fetchEvent);
+
+function renderEditor() {
+    const show = signal({ eventID: 'none', view: 'editor' });
+    const update = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
+    render(<EventCreation show={show} update={update} />);
+    return { show, update };
+}
+
+function renderEditEditor(eventID: string) {
+    const show = signal({ eventID, view: 'editor' });
+    const update = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
+    render(<EventCreation show={show} update={update} />);
+    return { show, update };
+}
+
+function fillRequiredFields() {
+    fireEvent.change(document.getElementById('event-name')!, { target: { value: 'New event' } });
+    fireEvent.change(document.getElementById('date')!, { target: { value: '2100-01-01' } });
+    fireEvent.change(document.getElementById('start-time')!, { target: { value: '09:00' } });
+    fireEvent.change(document.getElementById('end-time')!, { target: { value: '10:00' } });
+    fireEvent.change(document.getElementById('short-desctiption')!, { target: { value: 'Short' } });
+    fireEvent.change(document.getElementById('event-desctiption')!, { target: { value: 'Long' } });
+}
+
+function groupSizeInputs(): HTMLInputElement[] {
+    return Array.from(document.querySelectorAll<HTMLInputElement>('input.group-size'));
+}
+
+describe('EventCreation client limits', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        makeEventMock.mockResolvedValue({ EventID: 1, Error: '' } as never);
+        editEventMock.mockResolvedValue({ EventID: 1, Error: '' } as never);
+    });
+
+    test('event text inputs and slot size inputs enforce backend caps', () => {
+        renderEditor();
+
+        expect(document.getElementById('event-name')).toHaveAttribute('maxLength', '120');
+        expect(document.getElementById('short-desctiption')).toHaveAttribute('maxLength', '280');
+        expect(document.getElementById('event-desctiption')).toHaveAttribute('maxLength', '5000');
+        expect(groupSizeInputs()[0]).toHaveAttribute('max', '1000');
+    });
+
+    test('a validation error maps the offending field and reports the message', async () => {
+        makeEventMock.mockRejectedValue(
+            new ApiValidationError(400, 'invalid request', { Name: 'too long' })
+        );
+        const { update } = renderEditor();
+        fillRequiredFields();
+
+        fireEvent.click(screen.getByText('event.save-draft'));
+
+        await waitFor(() => expect(makeEventMock).toHaveBeenCalled());
+        await waitFor(() => expect(document.getElementById('event-name')).toHaveClass('wrong'));
+        expect(screen.getByText(/invalid request/)).toBeInTheDocument();
+        expect(update).not.toHaveBeenCalled();
+    });
+
+    test('a timeslot validation error marks every slot size input', async () => {
+        makeEventMock.mockRejectedValue(
+            new ApiValidationError(400, 'invalid request', { Timeslots: 'too many' })
+        );
+        renderEditor();
+        fillRequiredFields();
+
+        fireEvent.click(screen.getByText('+').closest('button')!);
+        await waitFor(() => expect(groupSizeInputs()).toHaveLength(2));
+        const timeInputs = document.querySelectorAll<HTMLInputElement>(
+            '.timeslot-editor-row input[data-time-input]'
+        );
+        fireEvent.change(timeInputs[1], { target: { value: '10:00' } });
+
+        fireEvent.click(screen.getByText('event.save-draft'));
+
+        await waitFor(() => expect(makeEventMock).toHaveBeenCalled());
+        await waitFor(() => {
+            expect(groupSizeInputs()[0]).toHaveClass('wrong');
+            expect(groupSizeInputs()[1]).toHaveClass('wrong');
+        });
+    });
+
+    test('an error without a mapped field falls back to the popup message', async () => {
+        makeEventMock.mockRejectedValue(
+            new ApiValidationError(400, 'invalid request', { EventID: 'bad id' })
+        );
+        renderEditor();
+        fillRequiredFields();
+
+        fireEvent.click(screen.getByText('event.save-draft'));
+
+        await waitFor(() => expect(makeEventMock).toHaveBeenCalled());
+        expect(await screen.findByText('invalid request')).toBeInTheDocument();
+    });
+
+    test('more than the maximum timeslots blocks saving without calling the API', async () => {
+        const timeslots: Record<number, { Size: number; Reserved: number }> = {};
+        for (let i = 0; i < 101; i++) {
+            timeslots[4102444800 + i * 300] = { Size: 1, Reserved: 0 };
+        }
+        fetchEventMock.mockResolvedValue({
+            ID: 42,
+            Name: 'Too many slots',
+            ShortDescription: 'Short',
+            LongDescription: 'Long',
+            Draft: false,
+            DtStart: 4102444800,
+            DtEnd: 4102448400,
+            StaffSlots: 0,
+            Staff: 0,
+            Timeslots: timeslots,
+        } as never);
+
+        renderEditEditor('42');
+        await waitFor(() => expect(groupSizeInputs()).toHaveLength(101));
+
+        fireEvent.click(screen.getByText('event.save-draft'));
+
+        expect(editEventMock).not.toHaveBeenCalled();
+        expect(await screen.findByText(/Too many timeslots/)).toBeInTheDocument();
+    });
+});
+
+describe('TimeslotEditor caps', () => {
+    function rows(count: number): TimeslotRow[] {
+        return Array.from({ length: count }, () => ({ time: '10:00', groupSize: 1 }));
+    }
+
+    test('the add-timeslot button is disabled at the maximum row count', () => {
+        const { rerender } = render(
+            <TimeslotEditor startTime="09:00" rows={rows(99)} onChange={jest.fn()} />
+        );
+        const addButton = screen.getByRole('button', { name: '+' });
+        expect(addButton).not.toBeDisabled();
+
+        rerender(<TimeslotEditor startTime="09:00" rows={rows(100)} onChange={jest.fn()} />);
+        expect(screen.getByRole('button', { name: '+' })).toBeDisabled();
+    });
+});

@@ -3,6 +3,9 @@ import "./TimeslotEditor.css";
 import { useTranslation } from "../../../context/useTranslation";
 import TimeInput from "../../TimeInput/TimeInput";
 
+export const MAX_TIMESLOTS = 100;
+export const MAX_SLOT_SIZE = 1000;
+
 export interface TimeslotRow {
     time: string;
     groupSize: number;
@@ -57,6 +60,7 @@ function TimeslotEditor({ startTime, rows, onChange }: Props) {
                     type="number"
                     value={row.groupSize}
                     min={1}
+                    max={MAX_SLOT_SIZE}
                     onChange={(e) => handleGroupSizeChange(index, Number(e.target.value))}
                     required
                 />
@@ -64,7 +68,12 @@ function TimeslotEditor({ startTime, rows, onChange }: Props) {
                     <b>-</b>
                 </button>
                 {isLastRow && (
-                    <button type="button" id="newline-btn" onClick={addTimeslot}>
+                    <button
+                        type="button"
+                        id="newline-btn"
+                        onClick={addTimeslot}
+                        disabled={rows.length >= MAX_TIMESLOTS}
+                    >
                         <b>+</b>
                     </button>
                 )}

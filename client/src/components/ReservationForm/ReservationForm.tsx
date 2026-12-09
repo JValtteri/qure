@@ -7,6 +7,7 @@ import { useSignals } from "@preact/signals-react/runtime";
 import { makeReservation, type Timeslot } from '../../api/api';
 import { validEmail } from '../../utils/utils';
 import { requestRefresh, type AuthState } from '../../state/appState';
+import { clearValidationFields, markValidationFields, requestErrorMessage } from '../../api/fieldErrors';
 
 import Dialog from '../common/Dialog/Dialog';
 import TimeslotList from '../TimeslotList/TimeslotList';
@@ -53,6 +54,7 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
 
     const reserveHandler = async () => {
         const email = emailInput.current?.value ?? "";
+        clearValidationFields(["reserve-email", "group-size"]);
         if ( policyAccepted === false && user.value.loggedIn === false ) {
             showConfirmation(<>
                 {t("error.concent.accept")} <PrivacyPolicy /> {t("error.concent.again")}.
@@ -63,12 +65,14 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                 <MarkdownRenderer content={t("error.missing group")} />
             </>);
             return;
-        } else if ( groupSize < 1 ) {
+        } else if ( groupSize < 1 || groupSize > 100 ) {
+            document.getElementById("group-size")?.classList.add("wrong");
             showConfirmation(<>
                 <MarkdownRenderer content={t("error.missing size")} />
             </>);
             return;
         } else if ( !validEmail(email) ) {
+            document.getElementById("reserve-email")?.classList.add("wrong");
             showConfirmation(<>
                 <MarkdownRenderer content={t("error.missing email")} />
             </>);
@@ -101,9 +105,11 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                 resumeSession();
             }
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : String(error);
-            showConfirmation(<ReserveFailed error={message} />);
-            console.warn(message);
+            const mapped = markValidationFields(error, { User: "reserve-email", Size: "group-size" });
+            if (!mapped) {
+                showConfirmation(<ReserveFailed error={requestErrorMessage(error)} />);
+            }
+            console.warn(requestErrorMessage(error));
         }
     };
 
@@ -132,8 +138,10 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                     type="email"
                     defaultValue={user.value.loggedIn ? user.value.username : ""}
                     placeholder='example@email.com'
+                    maxLength={254}
                     required
                     disabled={user.value.loggedIn}
+                    onChange={() => clearValidationFields(["reserve-email"])}
                 />
                 <label className="form-label" htmlFor="group-size">{t("event.reservation size")}</label>
                 <input
@@ -141,7 +149,11 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                     type="number"
                     value={groupSize}
                     min={1}
-                    onChange={e => setGroupSize(Number(e.target.value))}
+                    max={100}
+                    onChange={e => {
+                        clearValidationFields(["group-size"]);
+                        setGroupSize(Number(e.target.value));
+                    }}
                     required
                 />
                 <PolicyAccept className="form-label" hidden={user.value.loggedIn} onChange={setPolicyAccepted} />

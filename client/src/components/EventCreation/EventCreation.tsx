@@ -7,7 +7,7 @@ import { type Signal } from "@preact/signals-react";
 import { dateAndTimeToPosix, cycleDay, posixToTime, posixToDate } from "../../utils/utils";
 import type { EventResponse } from "../../api/api";
 import { fetchEvent, makeEvent, editEvent } from "../../api/api";
-import { clearValidationFields, markValidationFields, requestErrorMessage } from "../../api/fieldErrors";
+import { clearValidationFields, markFields, markValidationFields, requestErrorMessage } from "../../api/fieldErrors";
 import { useTranslation } from "../../context/useTranslation";
 import { closeView, type AppView } from "../../state/appState";
 
@@ -15,7 +15,7 @@ import Frame from "../common/Frame/Frame";
 import Popup from "../Popup/Popup";
 import TimeInput from "../TimeInput/TimeInput";
 import { clearInvalidTimeInputs, markInvalidTimeInputs } from "../TimeInput/timeInput";
-import TimeslotEditor, { MAX_TIMESLOTS, type TimeslotRow } from "./TimeslotEditor/TimeslotEditor";
+import TimeslotEditor, { MAX_SLOT_SIZE, MAX_TIMESLOTS, MIN_SLOT_SIZE, type TimeslotRow } from "./TimeslotEditor/TimeslotEditor";
 
 interface Props {
     show: Signal<AppView>;
@@ -144,6 +144,19 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
         if (timeslotRows.length > MAX_TIMESLOTS) {
             setDialogText(`Too many timeslots. Maximum is ${MAX_TIMESLOTS}.\n`);
             setConfirmationDialogVisible(true);
+            return;
+        }
+
+        // Saving is a button click, not a form submit, so the inputs' own
+        // required/min/max constraints never block it; check them here.
+        const invalidFields = [
+            ...(eventName.trim() === "" ? ["event-name"] : []),
+            ...timeslotRows.flatMap((row, index) =>
+                row.groupSize < MIN_SLOT_SIZE || row.groupSize > MAX_SLOT_SIZE ? [`group-size-${index}`] : []
+            ),
+        ];
+        if (invalidFields.length > 0) {
+            markFields(invalidFields);
             return;
         }
 

@@ -326,7 +326,7 @@ func TestRemoveUserRejectsSessionBelongingToAnotherUser(t *testing.T) {
 	}
 }
 
-func TestRemoveUserReportsUnknownUser(t *testing.T) {
+func TestRemoveUserHidesUnknownUser(t *testing.T) {
 	state.ResetClients()
 	got := RemoveUser(EnhancedUserRequest{
 		User:        "missing@example",
@@ -337,7 +337,7 @@ func TestRemoveUserReportsUnknownUser(t *testing.T) {
 	if got.Success {
 		t.Fatal("deletion of an unknown user succeeded")
 	}
-	const want = "User 'missing@example' not found\n"
+	const want = "Authentication failed"
 	if got.Error != want {
 		t.Fatalf("unknown user response: got %q, want %q", got.Error, want)
 	}

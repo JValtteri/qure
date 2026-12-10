@@ -1,5 +1,10 @@
 package middleware
 
+// FirstAdminName is the user name of the admin account the server creates on
+// first start. It predates the email format check and is not an email, so
+// login accepts it as an exception.
+const FirstAdminName = "admin"
+
 var allowedRoles = map[string]struct{}{
 	"guest": {},
 	"user":  {},
@@ -12,6 +17,9 @@ var allowedRoles = map[string]struct{}{
 func (r *LoginRequest) Validate(_ string) FieldErrors {
 	fields := FieldErrors{}
 	checkUser(fields, &r.User, required)
+	if r.User != FirstAdminName {
+		checkEmailFormat(fields, r.User)
+	}
 	checkPassword(fields, "Password", r.Password)
 	return fields
 }
@@ -21,6 +29,7 @@ func (r *LoginRequest) Validate(_ string) FieldErrors {
 func (r *RegisterRequest) Validate(_ string) FieldErrors {
 	fields := FieldErrors{}
 	checkUser(fields, &r.User, required)
+	checkEmailFormat(fields, r.User)
 	checkPassword(fields, "Password", r.Password)
 	return fields
 }

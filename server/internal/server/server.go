@@ -23,7 +23,7 @@ func Server() {
 
 	loadConfigAndInitHash(c.CONFIG_FILE)
 	state.Initialize()
-	setupFirstAdminUser("admin", crypt.CreateHumanReadableKey)
+	setupFirstAdminUser(ware.FirstAdminName, crypt.CreateHumanReadableKey)
 
 	mux := http.NewServeMux()	// Init server mux
 	setupHandlers(mux)

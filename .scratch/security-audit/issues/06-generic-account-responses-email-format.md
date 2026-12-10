@@ -13,11 +13,15 @@ Email confirmation is out of scope until mail delivery exists.
 
 **Blocked by:** 05 (auth code changed in 05, reservation dialog in 04; kept sequential for a linear history).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Register with an existing email and register failing for another reason are indistinguishable in response code and body.
-- [ ] An anonymous reserve with an existing account's email does not return an error that confirms the account exists.
-- [ ] Deletion errors do not include the user name or say whether it exists.
-- [ ] Malformed emails are rejected with a field error on `User` for register, anonymous reserve and login. Valid emails, including plus-addressing and subdomains, are accepted.
-- [ ] The client shows the neutral messages in every supported translation, and no client text says the email is taken.
-- [ ] Server and client tests cover the above.
+- [x] Register with an existing email and register failing for another reason are indistinguishable in response code and body.
+- [x] An anonymous reserve with an existing account's email does not return an error that confirms the account exists.
+- [x] Deletion errors do not include the user name or say whether it exists.
+- [x] Malformed emails are rejected with a field error on `User` for register, anonymous reserve and login. Valid emails, including plus-addressing and subdomains, are accepted.
+- [x] The client shows the neutral messages in every supported translation, and no client text says the email is taken.
+- [x] Server and client tests cover the above.
+
+## Comments
+
+- Resolved on `sa-06`: register failures share `registration_failed`, anonymous temp-client failures share `reservation_failed`, user deletion failures are all `auth_failed` and admin delete of an unknown user is `delete_failed`; register, anonymous reserve and login reject malformed emails with `User: "invalid email"` (login exempts the first-admin name `admin`); the client shows neutral en/fi/sv messages.

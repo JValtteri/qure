@@ -85,11 +85,13 @@ func Register(rq RegisterRequest) RegistrationResponse {
     }
     _, key, err := state.NewClientWithSession(role, rq.User, rq.Password, rq.HashPrint)
     if err != nil {
-        code := errcode.ServerError
-        if errors.Is(err, state.ErrEmailNotUnique) {
-            code = errcode.EmailTaken
+        // A taken email gets the same answer as any other failure, so the
+        // response doesn't confirm that an account exists.
+        log.Printf("Registration failed: %v\n", err)
+        return RegistrationResponse{
+            Error: "Couldn't create the account",
+            ErrorCode: errcode.RegistrationFailed,
         }
-        return RegistrationResponse{Error: fmt.Sprintf("%v", err), ErrorCode: code}
     }
 	return RegistrationResponse{SessionKey: key, Role: role}
 }
@@ -153,11 +155,8 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 		Fingerprint: rq.Fingerprint,
 		Password:    rq.Password,
 	})
-	if errors.Is(err, state.ErrClientNotFound) {
-		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
-		failure.ErrorCode = errcode.UserNotFound
-		return failure
-	}
+	// Every failure, an unknown user included, gets the same answer, so the
+	// response neither echoes the user nor says whether it exists.
 	if err != nil {
 		return failure
 	}

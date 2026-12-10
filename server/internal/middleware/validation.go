@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
@@ -41,6 +42,46 @@ func checkText(fields FieldErrors, field string, value string, max int, isRequir
 func checkUser(fields FieldErrors, user *string, isRequired bool) {
 	*user = strings.TrimSpace(*user)
 	checkText(fields, "User", *user, maxUserLen, isRequired)
+}
+
+// checkEmailFormat requires a plausible email address in a User already
+// checked by checkUser. A missing or too long value keeps that reason.
+func checkEmailFormat(fields FieldErrors, user string) {
+	if _, failed := fields["User"]; failed || user == "" {
+		return
+	}
+	if !plausibleEmail(user) {
+		fields["User"] = "invalid email"
+	}
+}
+
+// plausibleEmail is a practical email check, not RFC 5322: one "@", a local
+// part of 1 to 64 characters, and a domain of at least two non-empty
+// dot-separated labels. Whitespace and control characters are not allowed.
+// Plus-addressing and subdomains pass.
+func plausibleEmail(email string) bool {
+	local, domain, found := strings.Cut(email, "@")
+	if !found || strings.Contains(domain, "@") {
+		return false
+	}
+	if local == "" || utf8.RuneCountInString(local) > 64 || len(domain) > 253 {
+		return false
+	}
+	if strings.IndexFunc(email, func(r rune) bool {
+		return unicode.IsSpace(r) || unicode.IsControl(r)
+	}) >= 0 {
+		return false
+	}
+	labels := strings.Split(domain, ".")
+	if len(labels) < 2 {
+		return false
+	}
+	for _, label := range labels {
+		if label == "" {
+			return false
+		}
+	}
+	return true
 }
 
 // checkPassword requires a password of at most maxPasswordBytes bytes.

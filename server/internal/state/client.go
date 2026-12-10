@@ -288,6 +288,19 @@ type sessionKeyGenerator func() (crypt.Key, error)
 // only called by state operations while the client lock is held.
 var createSessionKey sessionKeyGenerator = createUniqueSessionKeyLocked
 
+// SetSessionKeyGeneratorForTest replaces the session key generator, so tests
+// in other packages can make session creation fail. Call the returned function
+// to restore the previous generator.
+func SetSessionKeyGeneratorForTest(generator func() (crypt.Key, error)) func() {
+	defer lockClientsWrite()()
+	previous := createSessionKey
+	createSessionKey = generator
+	return func() {
+		defer lockClientsWrite()()
+		createSessionKey = previous
+	}
+}
+
 func createUniqueSessionKeyLocked() (crypt.Key, error) {
 	return uniqueGeneratedValue("session key",
 		func() (crypt.Key, error) {

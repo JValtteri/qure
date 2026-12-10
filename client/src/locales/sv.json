@@ -96,6 +96,7 @@
         },
         "password-length": "Lösenordets längd {size} tecken",
         "reservation failed": "Bokning misslyckades",
+        "reservation failed anonymous": "Bokningen kunde inte göras. Om du redan har ett konto, logga in och försök igen.",
         "invalid size": "Gruppstorleken måste vara mellan {min} och {max}.",
         "too many timeslots": "För många tidsluckor. Högst {max} tillåts."
     },
@@ -117,7 +118,8 @@
         "user_not_found": "Användaren hittades inte.",
         "username_too_short": "Användarnamnet måste vara minst {min} tecken.",
         "password_too_short": "Lösenordet måste vara minst {min} tecken.",
-        "email_taken": "E-postadressen är redan registrerad.",
+        "registration_failed": "Kontot kunde inte skapas. Om du redan har ett konto, logga in i stället.",
+        "delete_failed": "Kontot kunde inte tas bort.",
         "event_not_found": "Evenemanget hittades inte.",
         "reservation_not_found": "Bokningen hittades inte.",
         "invalid_size": "Ogiltig gruppstorlek.",

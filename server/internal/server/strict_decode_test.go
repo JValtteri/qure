@@ -115,7 +115,7 @@ func TestJSONBodyOnNoInputEndpointIsStrict(t *testing.T) {
 }
 
 func TestValidLowercaseBodyStillAccepted(t *testing.T) {
-	response := postBody(loginUser, "/api/user/login", `{"user":"nobody@example","password":"secret"}`, "203.0.113.9:4567")
+	response := postBody(loginUser, "/api/user/login", `{"user":"nobody@example.com","password":"secret"}`, "203.0.113.9:4567")
 	if response.Code != http.StatusOK {
 		t.Fatalf("Expected status %d, got %d (body: %s)", http.StatusOK, response.Code, response.Body.String())
 	}

@@ -44,7 +44,7 @@ func TestRegisterErrorCodes(t *testing.T) {
 	}
 
 	resp = Register(RegisterRequest{User: "codes@example", Password: "long-enough-password", HashPrint: print})
-	expectCode(t, resp.ErrorCode, errcode.EmailTaken)
+	expectCode(t, resp.ErrorCode, errcode.RegistrationFailed)
 }
 
 func TestChangePasswordErrorCodes(t *testing.T) {
@@ -81,7 +81,7 @@ func TestRemoveUserErrorCodes(t *testing.T) {
 		User: "nobody@example", SessionKey: reg.SessionKey, Fingerprint: "0.0.0.0", HashPrint: print,
 		Password: "long-enough-password",
 	})
-	expectCode(t, resp.ErrorCode, errcode.UserNotFound)
+	expectCode(t, resp.ErrorCode, errcode.AuthFailed)
 }
 
 func TestAdminErrorCodesWithoutSession(t *testing.T) {
@@ -129,5 +129,5 @@ func TestAdminErrorCodesWithAdminSession(t *testing.T) {
 		User: "nobody@codes", SessionKey: auth.SessionKey, Fingerprint: "admin-print",
 		HashPrint: crypt.GenerateHash("admin-print"), Password: adminPass,
 	})
-	expectCode(t, removeResp.ErrorCode, errcode.UserNotFound)
+	expectCode(t, removeResp.ErrorCode, errcode.DeleteFailed)
 }

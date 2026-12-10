@@ -152,6 +152,21 @@ describe('reservation dialog flow', () => {
         expect(requestedUpdate.value).toBe(!refreshBefore);
     });
 
+    test('opening the dialog moves focus into it so it is scrolled into view', () => {
+        const onClose = jest.fn();
+        const timeslots = new Map([[slotTime, { Size: 10, Reserved: 0 }]]);
+        const { rerender } = render(
+            <ReservationForm showDialog={false} eventID="1" timeslots={timeslots} user={user} onClose={onClose} />
+        );
+        expect(screen.getByRole('button', { name: 'common.cancel', hidden: true })).not.toHaveFocus();
+
+        rerender(
+            <ReservationForm showDialog={true} eventID="1" timeslots={timeslots} user={user} onClose={onClose} />
+        );
+
+        expect(screen.getByRole('button', { name: 'common.cancel' })).toHaveFocus();
+    });
+
     test('auth identity changes reset the email draft but keep size, policy and confirmation', () => {
         renderReservationForm(false);
 

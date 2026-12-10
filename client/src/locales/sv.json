@@ -82,7 +82,8 @@
             "full": "Acceptera användarvillkoren"
         },
         "password-length": "Lösenordets längd {size} tecken",
-        "reservation failed": "Bokning misslyckades"
+        "reservation failed": "Bokning misslyckades",
+        "invalid size": "Gruppstorleken måste vara mellan {min} och {max}."
     },
     "warning": {
         "deleting event": "Tar bort händelse",

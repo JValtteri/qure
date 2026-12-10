@@ -82,7 +82,8 @@
             "full": "Hyväksy käyttöehdot"
         },
         "password-length": "Salasanan pituus {size} merkkiä",
-        "reservation failed": "Varaus epäonnistui"
+        "reservation failed": "Varaus epäonnistui",
+        "invalid size": "Ryhmän koon on oltava {min}–{max}."
     },
     "warning": {
         "deleting event": "Poistetaan tapahtuma",

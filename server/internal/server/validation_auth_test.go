@@ -451,3 +451,11 @@ func TestRoleChangeValidationTrimsUserAndAcceptsAllowedRoles(t *testing.T) {
 		}
 	}
 }
+
+func TestPasswordCapCountsBytesNotRunes(t *testing.T) {
+	// 100 two-byte runes: under 128 runes but over 128 bytes.
+	multiByte := crypt.Key(strings.Repeat("\u00e4", 100))
+	body := utils.UnloadJSON(ware.LoginRequest{User: "alice@example.com", Password: multiByte})
+	response := postAuthValidation(t, loginUser, "/api/user/login", body)
+	assertAuthValidationError(t, response, map[string]string{"Password": "too long"})
+}

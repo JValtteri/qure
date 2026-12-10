@@ -9,43 +9,43 @@ import (
 
 
 func getEvents(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.EventRequest{}, ware.GetEvents, true)
+	genericHandler(w, request, ware.EventRequest{}, ware.GetEvents, optionalBody)
 }
 
 func getEvent(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.EventRequest{}, ware.GetEvent, false)
+	genericHandler(w, request, ware.EventRequest{}, ware.GetEvent, requiredBody)
 }
 
 func authenticateSession(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.AuthenticateRequest{}, ware.AuthenticateSession, true)
+	genericHandler(w, request, ware.AuthenticateRequest{}, ware.AuthenticateSession, optionalBody)
 }
 
 func loginUser(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.LoginRequest{}, ware.Login, false)
+	genericHandler(w, request, ware.LoginRequest{}, ware.Login, requiredBody)
 }
 
 func logoutUser(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.AuthenticateRequest{}, ware.Logout, true)
+	genericHandler(w, request, ware.AuthenticateRequest{}, ware.Logout, optionalBody)
 }
 
 func userReservations(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.UserReservationsRequest{}, ware.GetUserReservatoions, true)
+	genericHandler(w, request, ware.UserReservationsRequest{}, ware.GetUserReservatoions, optionalBody)
 }
 
 func makeReservation(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.ReserveRequest{}, ware.MakeReservation, false)
+	genericHandler(w, request, ware.ReserveRequest{}, ware.MakeReservation, requiredBody)
 }
 
 func editReservation(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.ReserveRequest{}, ware.MakeReservation, false)
+	genericHandler(w, request, ware.ReserveRequest{}, ware.MakeReservation, requiredBody)
 }
 
 func cancelReservation(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.ReserveRequest{}, ware.CancelReservation, false)
+	genericHandler(w, request, ware.ReserveRequest{}, ware.CancelReservation, requiredBody)
 }
 
 func registerUser(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.RegisterRequest{}, ware.Register, false)
+	genericHandler(w, request, ware.RegisterRequest{}, ware.Register, requiredBody)
 }
 
 // loginWithReservation (ware.EventLogin{}, ware.ReservationLogin) was removed
@@ -57,52 +57,61 @@ func registerUser(w http.ResponseWriter, request *http.Request) {
 // _reservation.Id_ as password
 
 func changePassword(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.PasswordChangeRequest{}, ware.ChangePassword, false)
+	genericHandler(w, request, ware.PasswordChangeRequest{}, ware.ChangePassword, requiredBody)
 }
 
 func deleteUser(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.EnhancedUserRequest{}, ware.RemoveUser, false)
+	genericHandler(w, request, ware.EnhancedUserRequest{}, ware.RemoveUser, requiredBody)
 }
 
 func createEvent(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.EventManipulationRequest{}, ware.MakeEvent, false)
+	genericHandler(w, request, ware.EventManipulationRequest{}, ware.MakeEvent, requiredBody)
 }
 
 func editEvent(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.EventManipulationRequest{}, ware.EditEvent, false)
+	genericHandler(w, request, ware.EventManipulationRequest{}, ware.EditEvent, requiredBody)
 }
 
 func deleteEvent(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.EventManipulationRequest{}, ware.DeleteEvent, false)
+	genericHandler(w, request, ware.EventManipulationRequest{}, ware.DeleteEvent, requiredBody)
 }
 
 func getEventReservations(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.EventRequest{}, ware.GetEventReservations, false)
+	genericHandler(w, request, ware.EventRequest{}, ware.GetEventReservations, requiredBody)
 }
 
 func adminUserReservations(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.EnhancedUserRequest{}, ware.AdminListUserReservatoions, false)
+	genericHandler(w, request, ware.EnhancedUserRequest{}, ware.AdminListUserReservatoions, requiredBody)
 }
 
 func getAllUsers(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.AuthenticateRequest{}, ware.ListAllUsers, true)
+	genericHandler(w, request, ware.AuthenticateRequest{}, ware.ListAllUsers, optionalBody)
 }
 
 func adminDeleteUser(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.EnhancedUserRequest{}, ware.AdminRemoveUser, false)
+	genericHandler(w, request, ware.EnhancedUserRequest{}, ware.AdminRemoveUser, requiredBody)
 }
 
 func adminChangeUserRole(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.RoleChangeRequest{}, ware.AdminChangeUserRole, false)
+	genericHandler(w, request, ware.RoleChangeRequest{}, ware.AdminChangeUserRole, requiredBody)
 }
+
+// bodyPolicy says whether an endpoint accepts an empty request body.
+type bodyPolicy bool
+
+const (
+	requiredBody bodyPolicy = false
+	optionalBody bodyPolicy = true
+)
 
 func genericHandler [R ware.Request, P ware.Response](
 	w http.ResponseWriter,	request *http.Request,
 	requestType R,			middlewareFunction func(R)P,
-	allowEmpty bool,
+	body bodyPolicy,
 ) {
 	request.Body = http.MaxBytesReader(w, request.Body, c.GetConfig().REQUEST_SIZE_LIMIT)
-	req, err := loadRequestBody(request, ware.UniversalRequest{}, allowEmpty)
+	requestType, err := loadRequestBody(request, requestType, body)
+	req := toUniversal(requestType)
 	if err != nil {
 		rejectBadRequest(w, request, req, err)
 		return

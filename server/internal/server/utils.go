@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"errors"
+	"strconv"
 	"strings"
 	"unicode"
 	"net/http"
@@ -42,14 +43,14 @@ type invalidRequestResponse struct {
 	Fields	map[string]string
 }
 
-// requestDecodeError carries a safe reason for logs and the per-field errors
+// badRequestError carries a safe reason for logs and the per-field errors
 // returned to the client. It never carries raw request content.
-type requestDecodeError struct {
+type badRequestError struct {
 	reason	string
 	fields	map[string]string
 }
 
-func (e *requestDecodeError) Error() string {
+func (e *badRequestError) Error() string {
 	return e.reason
 }
 
@@ -62,16 +63,17 @@ var knownRequestFields = []string{
 	"Draft", "DtStart", "DtEnd", "StaffSlots", "Staff", "Timeslots",
 }
 
-// loadRequestBody decodes the request body through a single strict gate.
-// Unknown fields and trailing data are rejected, and decode errors are
-// returned instead of silently producing a zero-value request.
-func loadRequestBody [R ware.Request](request *http.Request, obj R, allowEmpty bool) (R, error) {
+// loadRequestBody strictly decodes the request body into the endpoint's own
+// request type, so fields that endpoint does not accept are rejected.
+// Trailing data is rejected, and decode errors are returned instead of
+// silently producing a zero-value request.
+func loadRequestBody [R ware.Request](request *http.Request, obj R, body bodyPolicy) (R, error) {
 	defer close(request.Body)
 	decoder := json.NewDecoder(request.Body)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&obj); err != nil {
 		if errors.Is(err, io.EOF) {
-			if allowEmpty {
+			if body == optionalBody {
 				return obj, nil
 			}
 			return obj, newRequestDecodeError(err, "empty body")
@@ -81,7 +83,7 @@ func loadRequestBody [R ware.Request](request *http.Request, obj R, allowEmpty b
 	var trailing any
 	if err := decoder.Decode(&trailing); err != io.EOF {
 		if err == nil {
-			return obj, &requestDecodeError{
+			return obj, &badRequestError{
 				reason:	"trailing data",
 				fields:	map[string]string{},
 			}
@@ -91,7 +93,7 @@ func loadRequestBody [R ware.Request](request *http.Request, obj R, allowEmpty b
 	return obj, nil
 }
 
-func newRequestDecodeError(err error, fallbackReason string) *requestDecodeError {
+func newRequestDecodeError(err error, fallbackReason string) *badRequestError {
 	fields := map[string]string{}
 	reason := fallbackReason
 	var maxBytesErr *http.MaxBytesError
@@ -107,12 +109,41 @@ func newRequestDecodeError(err error, fallbackReason string) *requestDecodeError
 		}
 	case errors.As(err, &syntaxErr), errors.Is(err, io.ErrUnexpectedEOF):
 		reason = "malformed json"
-	case strings.HasPrefix(err.Error(), "json: unknown field "):
+	case strings.HasPrefix(err.Error(), unknownFieldPrefix):
 		reason = "unknown field"
+		if field := unknownFieldName(err.Error()); field != "" {
+			fields[field] = "unknown field"
+		}
 	case reason == "":
 		reason = "invalid json"
 	}
-	return &requestDecodeError{reason: reason, fields: fields}
+	return &badRequestError{reason: reason, fields: fields}
+}
+
+const unknownFieldPrefix = "json: unknown field "
+
+// unknownFieldName extracts the offending name from the decoder's unknown
+// field error. Known names are canonicalised; others are echoed capped.
+func unknownFieldName(message string) string {
+	name, err := strconv.Unquote(strings.TrimPrefix(message, unknownFieldPrefix))
+	if err != nil {
+		return ""
+	}
+	if field := canonicalRequestField(name); field != "" {
+		return field
+	}
+	return truncateRunes(name, maxEchoedRunes)
+}
+
+// maxEchoedRunes caps attacker-controlled values written to logs or echoed
+// back, so a rejection cannot produce attacker-sized output.
+const maxEchoedRunes = 64
+
+func truncateRunes(value string, max int) string {
+	if utf8.RuneCountInString(value) <= max {
+		return value
+	}
+	return string([]rune(value)[:max]) + "..."
 }
 
 func canonicalRequestField(decoded string) string {
@@ -149,7 +180,7 @@ func rejectValidation(
 	req ware.UniversalRequest,
 	fields map[string]string,
 ) {
-	rejectBadRequest(w, request, req, &requestDecodeError{
+	rejectBadRequest(w, request, req, &badRequestError{
 		reason:	"validation failed",
 		fields:	fields,
 	})
@@ -163,28 +194,28 @@ func rejectBadRequest(
 	req ware.UniversalRequest,
 	err error,
 ) {
-	decodeErr, ok := err.(*requestDecodeError)
+	badErr, ok := err.(*badRequestError)
 	if !ok {
-		decodeErr = newRequestDecodeError(err, "invalid request")
+		badErr = newRequestDecodeError(err, "invalid request")
 	}
-	if decodeErr.fields == nil {
-		decodeErr.fields = map[string]string{}
+	if badErr.fields == nil {
+		badErr.fields = map[string]string{}
 	}
-	logRejectedRequest(request, req, decodeErr)
+	logRejectedRequest(request, req, badErr)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusBadRequest)
 	sendJsonResponse(w, invalidRequestResponse{
 		Error:	"invalid request",
-		Fields:	decodeErr.fields,
+		Fields:	badErr.fields,
 	})
 }
 
 func logRejectedRequest(
 	request *http.Request,
 	req ware.UniversalRequest,
-	err *requestDecodeError,
+	err *badRequestError,
 ) {
-	user := req.User
+	user := truncateRunes(req.User, maxEchoedRunes)
 	if user == "" {
 		user = "-"
 	}
@@ -243,6 +274,14 @@ func appendFields(obj *ware.UniversalRequest, fingerprint string, sessionKey str
 	obj.Fingerprint = fingerprint
 	obj.HashPrint = crypt.GenerateHash(fingerprint)
 	obj.SessionKey = crypt.Key(sessionKey)
+}
+
+// toUniversal widens an endpoint request to the universal shape so
+// server-sensed fields can be appended and the user logged uniformly.
+func toUniversal [R ware.Request](obj R) ware.UniversalRequest {
+	var universal ware.UniversalRequest
+	utils.LoadJSON([]byte(utils.UnloadJSON(obj)), &universal)
+	return universal
 }
 
 func convertTo [R ware.Request](objType *R, obj ware.UniversalRequest) {

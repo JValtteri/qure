@@ -63,6 +63,7 @@ describe('EventCreation required time rows', () => {
 
         fireEvent.click(screen.getByText('+').closest('button')!);
         await waitFor(() => expect(timeslotInputs()).toHaveLength(2));
+        fireEvent.change(timeslotInputs()[1], { target: { value: '' } });
 
         fireEvent.click(screen.getByText('event.save-draft'));
 
@@ -73,6 +74,34 @@ describe('EventCreation required time rows', () => {
         fireEvent.click(screen.getByText('event.save-draft'));
 
         await waitFor(() => expect(makeEventMock).toHaveBeenCalled());
+    });
+
+    test('a new timeslot defaults to 20 minutes after the previous one', async () => {
+        renderEditor();
+
+        fireEvent.change(screen.getByLabelText('event.start'), { target: { value: '09:00' } });
+
+        fireEvent.click(screen.getByRole('button', { name: '+' }));
+        await waitFor(() => expect(timeslotInputs()).toHaveLength(2));
+        expect(timeslotInputs()[1]).toHaveValue('09:20');
+
+        fireEvent.change(timeslotInputs()[1], { target: { value: '09:50' } });
+        fireEvent.click(screen.getByRole('button', { name: '+' }));
+        await waitFor(() => expect(timeslotInputs()).toHaveLength(3));
+        expect(timeslotInputs()[2]).toHaveValue('10:10');
+    });
+
+    test('a new timeslot stays empty when the previous time is empty or near midnight', async () => {
+        renderEditor();
+
+        fireEvent.click(screen.getByRole('button', { name: '+' }));
+        await waitFor(() => expect(timeslotInputs()).toHaveLength(2));
+        expect(timeslotInputs()[1]).toHaveValue('');
+
+        fireEvent.change(timeslotInputs()[1], { target: { value: '23:45' } });
+        fireEvent.click(screen.getByRole('button', { name: '+' }));
+        await waitFor(() => expect(timeslotInputs()).toHaveLength(3));
+        expect(timeslotInputs()[2]).toHaveValue('');
     });
 
     test('edit mode preserves a first slot that differs from event start', async () => {

@@ -1,18 +1,15 @@
 package state
 
 import (
-	"errors"
 	"slices"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
 )
 
-// ErrStaffFull identifies a staff sign-up to an event with no free staff slots.
-var ErrStaffFull = errors.New("staff slots full")
-
 // StaffSignup signs the client up as staff for the event, or cancels the
 // sign-up when signUp is false. Both are idempotent. It returns the event's
-// staff count after the change. Middleware must check the caller is staff.
+// staff count after the change. StaffSlots does not limit sign-ups.
+// Middleware must check the caller is staff.
 func StaffSignup(eventID crypt.ID, clientID crypt.ID, signUp bool) (int, error) {
 	eventsMu.Lock()
 	defer eventsMu.Unlock()
@@ -24,9 +21,6 @@ func StaffSignup(eventID crypt.ID, clientID crypt.ID, signUp bool) (int, error) 
 	signedUp := event.HasStaffMember(clientID)
 	switch {
 	case signUp && !signedUp:
-		if len(event.StaffMembers) >= event.StaffSlots {
-			return len(event.StaffMembers), ErrStaffFull
-		}
 		event.StaffMembers = append(slices.Clone(event.StaffMembers), clientID)
 	case !signUp && signedUp:
 		event.StaffMembers = slices.DeleteFunc(slices.Clone(event.StaffMembers), func(id crypt.ID) bool {

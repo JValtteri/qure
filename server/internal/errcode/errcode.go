@@ -31,8 +31,6 @@ const (
 	NoChange = "no_change"
 	// ReservationFailed: the reservation couldn't be made or changed.
 	ReservationFailed = "reservation_failed"
-	// StaffFull: every staff slot of the event is taken.
-	StaffFull = "staff_full"
 	// ServerError: an internal failure the user can only retry.
 	ServerError = "server_error"
 )

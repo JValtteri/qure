@@ -110,15 +110,15 @@ describe('staff sign-up toggle', () => {
     });
 
     test('a failed sign-up shows the translated error and keeps the button state', async () => {
-        fetchEventMock.mockResolvedValue(event(3, false));
+        fetchEventMock.mockResolvedValue(event(0, false));
         staffSignupMock.mockResolvedValue(staffResponse({
-            Success: false, Staff: 3, StaffSignedUp: false, Error: 'full', ErrorCode: 'staff_full',
+            Success: false, Staff: 0, StaffSignedUp: false, Error: 'missing', ErrorCode: 'event_not_found',
         }));
 
         renderAs('staff');
         fireEvent.click(await screen.findByRole('button', { name: 'event.signup' }));
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('server-error.staff_full');
+        expect(await screen.findByRole('alert')).toHaveTextContent('server-error.event_not_found');
         expect(screen.getByRole('button', { name: 'event.signup' })).toBeInTheDocument();
     });
 

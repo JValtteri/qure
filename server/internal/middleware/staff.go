@@ -26,11 +26,8 @@ func changeStaffSignup(rq EventRequest, signUp bool) StaffResponse {
 	staff, err := state.StaffSignup(rq.EventID, client.Id, signUp)
 	if err != nil {
 		code := errcode.ServerError
-		switch {
-		case errors.Is(err, state.ErrEventNotFound):
+		if errors.Is(err, state.ErrEventNotFound) {
 			code = errcode.EventNotFound
-		case errors.Is(err, state.ErrStaffFull):
-			code = errcode.StaffFull
 		}
 		return StaffResponse{
 			Staff:			staff,

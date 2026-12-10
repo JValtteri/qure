@@ -226,7 +226,7 @@ func newClientWithSessionLocked(
 ) (*model.Client, crypt.Key, error) {
 	client, err := prepareClientLocked(role, email, password, isTemp)
 	if err != nil {
-		return nil, "", fmt.Errorf("error creating client: %v", err)
+		return nil, "", fmt.Errorf("error creating client: %w", err)
 	}
 	sessionKey, err := addSessionLocked(client, fingerprint)
 	if err != nil {
@@ -238,7 +238,7 @@ func newClientWithSessionLocked(
 
 func prepareClientLocked(role string, email string, password crypt.Key, isTemp bool) (*model.Client, error) {
 	if _, exists := clients.ByEmail[email]; exists {
-		return nil, fmt.Errorf("error: client email not unique")
+		return nil, ErrEmailNotUnique
 	}
 	id, err := createUniqueClientIDLocked()
 	if err != nil {

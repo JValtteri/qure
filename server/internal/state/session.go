@@ -15,6 +15,8 @@ var (
 	ErrClientNotFound = errors.New("client not found")
 	// ErrAuthentication identifies failed password or session authentication.
 	ErrAuthentication = errors.New("authentication failed")
+	// ErrEmailNotUnique identifies an email that already has an account.
+	ErrEmailNotUnique = errors.New("error: client email not unique")
 )
 
 // passwordCompared is a production no-op seam. It exists only so tests can

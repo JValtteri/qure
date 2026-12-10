@@ -1,6 +1,7 @@
 package model
 
 import (
+	"errors"
 	"fmt"
 	"log"
 
@@ -20,12 +21,21 @@ type Reservation struct {
 	Error		string
 }
 
+var (
+	// ErrInvalidReservation marks a reservation without a valid event, client or ID.
+	ErrInvalidReservation = errors.New("invalid reservation (event/client)")
+	// ErrNoChange marks an amend that leaves the reservation as it was.
+	ErrNoChange = errors.New("No change")
+	// ErrInvalidSize marks a size the action doesn't accept (cancel needs 0).
+	ErrInvalidSize = errors.New("Invalid size")
+)
+
 // RegisterLocked propagates a reservation or returns an error for not enough
 // room. It implements partial reservations. The caller must hold the event,
 // reservation and client locks in that order; this method takes no locks.
 func (r *Reservation) RegisterLocked(reservations *Reservations, clients *Clients) error {
 	if err := r.checkBasicValidity(); err != nil {
-		return fmt.Errorf("invalid reservation (event/client)")
+		return ErrInvalidReservation
 	}
 
 	timeslot := r.getTimeslot()
@@ -38,17 +48,17 @@ func (r *Reservation) RegisterLocked(reservations *Reservations, clients *Client
 // AmendLocked changes an existing reservation. It takes no locks; see RegisterLocked.
 func (r *Reservation) AmendLocked(reservations *Reservations, clients *Clients) error {
 	if err := r.checkBasicValidity(); err != nil {
-		return fmt.Errorf("invalid reservation (event/client)")
+		return ErrInvalidReservation
 	}
 	oldReservation, err := r.getOldReservationLocked(reservations)
 	if err != nil {
-		return fmt.Errorf("invalid reservation (event/client)")
+		return ErrInvalidReservation
 	}
 
 	timeslot := oldReservation.getTimeslot()
 	reserve, queue := r.calculateAmendedReservationLocked(reservations)
 	if reserve == 0 && queue == 0 {
-		return fmt.Errorf("No change")
+		return ErrNoChange
 	}
 	r.updateTimeslotReservationsAndQueueLocked(reserve, queue, &timeslot, reservations, clients)
 	r.Confirmed = oldReservation.Confirmed + reserve
@@ -59,14 +69,14 @@ func (r *Reservation) AmendLocked(reservations *Reservations, clients *Clients) 
 // see RegisterLocked.
 func (r *Reservation) CancelLocked(reservations *Reservations, clients *Clients) error {
 	if err := r.checkBasicValidity(); err != nil {
-		return fmt.Errorf("invalid reservation (event/client)")
+		return ErrInvalidReservation
 	}
 	oldReservation, err := r.getOldReservationLocked(reservations)
 	if err != nil {
-		return fmt.Errorf("invalid reservation (event/client)")
+		return ErrInvalidReservation
 	}
 	if r.Size != 0 {
-		return fmt.Errorf("Invalid size")
+		return ErrInvalidSize
 	}
 
 	// Remove the reservation from the event, the client and the indexes, then
@@ -79,7 +89,7 @@ func (r *Reservation) CancelLocked(reservations *Reservations, clients *Clients)
 
 func (r *Reservation) checkBasicValidity() error {
 	if r.Event == nil || r.Client == "" {
-		return fmt.Errorf("invalid reservation (event/client)")
+		return ErrInvalidReservation
 	}
 	return nil
 }

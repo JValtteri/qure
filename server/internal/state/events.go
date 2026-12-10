@@ -1,6 +1,7 @@
 package state
 
 import (
+	"errors"
 	"fmt"
 	"log"
 
@@ -32,6 +33,9 @@ func getEventsLocked(isAdmin bool) []model.Event {
 	return outEvents
 }
 
+// ErrEventNotFound identifies an event ID with no stored event.
+var ErrEventNotFound = errors.New("event doesn't exist")
+
 func CreateEvent(eventObj model.Event) (crypt.ID, error) {
 	eventsMu.Lock()
 	defer eventsMu.Unlock()
@@ -49,7 +53,7 @@ func EditEvent(updatedEvent model.Event) (crypt.ID, error) {
 	defer eventsMu.Unlock()
 
 	if _, ok := events[updatedEvent.ID]; !ok {
-		return updatedEvent.ID, fmt.Errorf("event doesn't exist")
+		return updatedEvent.ID, ErrEventNotFound
 	}
 	events[updatedEvent.ID] = updatedEvent
 	return updatedEvent.ID, nil

@@ -84,7 +84,7 @@ func testRegisterDuplicateUser(name string) (string, error) {
 		handler: registerUser,
 		expected: TExpected{
             status: http.StatusOK,
-			body: `{"SessionKey":"<key>","Role":"","Error":"error creating client: error: client email not unique"}`,
+			body: `{"SessionKey":"<key>","Role":"","Error":"error creating client: error: client email not unique","ErrorCode":"email_taken"}`,
         },
 		request: TRequest[ware.RegisterRequest] {
 			rtype: "POST",

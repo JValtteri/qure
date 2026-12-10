@@ -17,7 +17,7 @@ import { closeView, type AppView } from "../../state/appState";
 import Frame from "../common/Frame/Frame";
 import Popup from "../Popup/Popup";
 import TimeInput from "../TimeInput/TimeInput";
-import { clearInvalidTimeInputs, markInvalidTimeInputs } from "../TimeInput/timeInput";
+import { clearInvalidTimeInputs, markInvalidTimeInputs, normalizeTimeInput } from "../TimeInput/timeInput";
 import TimeslotEditor, { type TimeslotRow } from "./TimeslotEditor/TimeslotEditor";
 
 interface Props {
@@ -86,11 +86,6 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
     const [dialogText, setDialogText] = useState("---nothing---");
     const [confiramtionDialogVisible, setConfirmationDialogVisible] = useState(false);
 
-    // Named input elements
-    const dateInput = document.getElementById("date");
-    const startInput = document.getElementById("start-time");
-    const endInput = document.getElementById("end-time");
-
     const eventId = show.value.eventID;
     const refreshToken = requestedUpdate?.value ?? false;
 
@@ -139,6 +134,9 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
     const handleSaveEvent = (draft: boolean) => {
         clearValidationFields([
             "event-name",
+            "date",
+            "start-time",
+            "end-time",
             "short-desctiption",
             "event-desctiption",
             ...timeslotRows.map((_, index) => `group-size-${index}`),
@@ -154,6 +152,11 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
         // required/min/max constraints never block it; check them here.
         const invalidFields = [
             ...(eventName.trim() === "" ? ["event-name"] : []),
+            // Each of date, start and end is checked on its own so only the
+            // input that is actually wrong gets marked.
+            ...(isValidDate(startDate) ? [] : ["date"]),
+            ...(normalizeTimeInput(startTime) === null ? ["start-time"] : []),
+            ...(normalizeTimeInput(endTime) === null ? ["end-time"] : []),
             ...timeslotRows.flatMap((row, index) =>
                 row.groupSize < MIN_SLOT_SIZE || row.groupSize > MAX_SLOT_SIZE ? [`group-size-${index}`] : []
             ),
@@ -179,7 +182,6 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
             if (eventId == "none") {
                 makeEvent(eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
                     .then((value) => {
-                        removeWrongLabelFromInputs(dateInput, startInput, endInput);
                         clearInvalidTimeInputs(document);
                         setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
                         clearForm();
@@ -190,7 +192,6 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
             } else {
                 editEvent(eventId, eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
                     .then((value) => {
-                        removeWrongLabelFromInputs(dateInput, startInput, endInput);
                         clearInvalidTimeInputs(document);
                         setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
                         clearForm();
@@ -203,7 +204,6 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
         } catch (error) {
             console.error(error);
             console.error(`Failed to create timestamp from: '${startDate}', '${startTime}', '${endTime}'`);
-            labelInputsAsWrong(dateInput, startInput, endInput);
         }
     };
 
@@ -269,14 +269,6 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
 
 export default EventCreation;
 
-function labelInputsAsWrong(dateInput: HTMLElement | null, startInput: HTMLElement | null, endInput: HTMLElement | null) {
-    dateInput?.classList.add("wrong");
-    startInput?.classList.add("wrong");
-    endInput?.classList.add("wrong");
-}
-
-function removeWrongLabelFromInputs(dateInput: HTMLElement | null, startInput: HTMLElement | null, endInput: HTMLElement | null) {
-    dateInput?.classList.remove("wrong");
-    startInput?.classList.remove("wrong");
-    endInput?.classList.remove("wrong");
+function isValidDate(date: string): boolean {
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) && !isNaN(new Date(`${date}T00:00`).getTime());
 }

@@ -95,13 +95,13 @@ describe('staff sign-up toggle', () => {
         staffCancelMock.mockResolvedValue(staffResponse({ Staff: 0, StaffSignedUp: false }));
 
         renderAs(role);
-        expect(await screen.findByText('0 / 3')).toBeInTheDocument();
+        expect(await screen.findByText('0 / 3')).toHaveClass('staff-count-none');
         expect(staffRow()).toBeVisible();
 
         fireEvent.click(screen.getByRole('button', { name: 'event.signup' }));
         const cancelButton = await screen.findByRole('button', { name: 'event.cancel-signup' });
         expect(staffSignupMock).toHaveBeenCalledWith('1');
-        expect(screen.getByText('1 / 3')).toBeInTheDocument();
+        expect(screen.getByText('1 / 3')).toHaveClass('staff-count-low');
 
         fireEvent.click(cancelButton);
         expect(await screen.findByRole('button', { name: 'event.signup' })).toBeInTheDocument();

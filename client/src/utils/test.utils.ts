@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { dateAndTimeToPosix, posixToDate, posixToDateAndTime, posixToTime, validEmail } from '../utils/utils';
+import { dateAndTimeToPosix, posixToDate, posixToDateAndTime, posixToTime, staffCountClass, validEmail } from '../utils/utils';
 
 describe("dateAndTimeToPosix", () => {
     test("make date", () => {
@@ -70,3 +70,16 @@ function timezoneOffset(): number {
     const timezoneOffsetSeconds = timezoneOffsetMinutes*60;
     return timezoneOffsetSeconds;
 }
+
+describe("staffCountClass", () => {
+    test("is red with no staff", () => {
+        expect(staffCountClass(0)).toBe("staff-count-none");
+    });
+    test("is orange with one staff member", () => {
+        expect(staffCountClass(1)).toBe("staff-count-low");
+    });
+    test("is uncolored with two or more", () => {
+        expect(staffCountClass(2)).toBeUndefined();
+        expect(staffCountClass(10)).toBeUndefined();
+    });
+});

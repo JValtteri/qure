@@ -17,6 +17,7 @@
   --dim-warning-color:      #a41f1f;
   --free-color:             #5cc86a;
   --full-color:             #e05a5a;
+  --low-color:              #e0a040;
 
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
@@ -233,4 +234,12 @@ label {
 
 .free-count-none {
   color: var(--full-color);
+}
+
+.staff-count-none {
+  color: var(--full-color);
+}
+
+.staff-count-low {
+  color: var(--low-color);
 }

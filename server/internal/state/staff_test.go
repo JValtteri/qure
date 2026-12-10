@@ -52,14 +52,13 @@ func TestStaffSignupAndCancel(t *testing.T) {
 	}
 }
 
-func TestStaffSignupFull(t *testing.T) {
+func TestStaffSignupHasNoLimit(t *testing.T) {
 	id := newStaffTestEvent(t, 1)
-	if _, err := StaffSignup(id, "client-1", true); err != nil {
-		t.Fatalf("sign up: %v", err)
-	}
-	staff, err := StaffSignup(id, "client-2", true)
-	if !errors.Is(err, ErrStaffFull) || staff != 1 {
-		t.Fatalf("expected ErrStaffFull with staff=1, got staff=%v err=%v", staff, err)
+	for i, client := range []crypt.ID{"client-1", "client-2", "client-3"} {
+		staff, err := StaffSignup(id, client, true)
+		if err != nil || staff != i+1 {
+			t.Fatalf("sign up %v: staff=%v err=%v", client, staff, err)
+		}
 	}
 }
 

@@ -113,7 +113,6 @@
         "invalid_size": "Virheellinen ryhmän koko.",
         "no_change": "Varaus ei muuttunut.",
         "reservation_failed": "Varausta ei voitu tehdä.",
-        "staff_full": "Kaikki henkilökunnan paikat on täytetty.",
         "server_error": "Palvelimella tapahtui virhe. Yritä myöhemmin uudelleen.",
         "rate_limited": "Liian monta pyyntöä. Odota hetki ja yritä uudelleen.",
         "network_error": "Palvelimeen ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.",

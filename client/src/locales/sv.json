@@ -113,7 +113,6 @@
         "invalid_size": "Ogiltig gruppstorlek.",
         "no_change": "Bokningen ändrades inte.",
         "reservation_failed": "Bokningen kunde inte göras.",
-        "staff_full": "Alla personalplatser är tagna.",
         "server_error": "Ett serverfel uppstod. Försök igen senare.",
         "rate_limited": "För många förfrågningar. Vänta en stund och försök igen.",
         "network_error": "Kunde inte nå servern. Kontrollera anslutningen och försök igen.",

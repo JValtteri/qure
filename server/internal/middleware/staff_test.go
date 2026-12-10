@@ -73,21 +73,12 @@ func TestStaffSignupRejectsGuests(t *testing.T) {
 	}
 }
 
-func TestStaffSignupErrorCodes(t *testing.T) {
+func TestStaffSignupUnknownEvent(t *testing.T) {
 	state.ResetEvents()
 	state.ResetClients()
-	event := state.EventFromJson(testjson.EventJson)
-	event.StaffSlots = 1
-	id, _ := state.CreateEvent(event)
-	firstKey := loginAs(t, "staff", "first@test", "firstprint")
 	secondKey := loginAs(t, "staff", "second@test", "secondprint")
 
-	StaffSignup(EventRequest{EventID: id, SessionKey: firstKey, Fingerprint: "firstprint"})
-	resp := StaffSignup(EventRequest{EventID: id, SessionKey: secondKey, Fingerprint: "secondprint"})
-	if resp.Success || resp.ErrorCode != errcode.StaffFull || resp.StaffSignedUp {
-		t.Fatalf("expected staff_full: %+v", resp)
-	}
-	resp = StaffSignup(EventRequest{EventID: "missing", SessionKey: secondKey, Fingerprint: "secondprint"})
+	resp := StaffSignup(EventRequest{EventID: "missing", SessionKey: secondKey, Fingerprint: "secondprint"})
 	if resp.Success || resp.ErrorCode != errcode.EventNotFound {
 		t.Fatalf("expected event_not_found: %+v", resp)
 	}

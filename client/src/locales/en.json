@@ -113,7 +113,6 @@
         "invalid_size": "Invalid group size.",
         "no_change": "The reservation was not changed.",
         "reservation_failed": "The reservation could not be made.",
-        "staff_full": "All staff places are taken.",
         "server_error": "Something went wrong on the server. Please try again later.",
         "rate_limited": "Too many requests. Please wait a moment and try again.",
         "network_error": "Could not reach the server. Check your connection and try again.",

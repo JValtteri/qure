@@ -58,6 +58,8 @@ describe('EventCreation required time rows', () => {
         fireEvent.change(screen.getByLabelText('event.date'), { target: { value: '2026-01-01' } });
         fireEvent.change(screen.getByLabelText('event.start'), { target: { value: '09:00' } });
         fireEvent.change(screen.getByLabelText('event.end'), { target: { value: '10:00' } });
+        fireEvent.change(document.getElementById('event-name')!, { target: { value: 'Event' } });
+        fireEvent.change(document.getElementById('group-size-0')!, { target: { value: '1' } });
 
         fireEvent.click(screen.getByText('+').closest('button')!);
         await waitFor(() => expect(timeslotInputs()).toHaveLength(2));
@@ -94,8 +96,9 @@ describe('EventCreation required time rows', () => {
 
         renderEditEditor('42');
 
-        await waitFor(() => expect(timeslotInputs()).toHaveLength(1));
-        expect(timeslotInputs()[0]).toHaveValue('09:30');
+        // The fresh form already has one row, so wait for the fetched value itself.
+        await waitFor(() => expect(timeslotInputs()[0]).toHaveValue('09:30'));
+        expect(timeslotInputs()).toHaveLength(1);
 
         fireEvent.click(screen.getByText('event.save-draft'));
 

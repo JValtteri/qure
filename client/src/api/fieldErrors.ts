@@ -31,6 +31,13 @@ export function markValidationFields(error: unknown, targets: ValidationFieldTar
     return matched;
 }
 
+/** Adds the `.wrong` style to the given input ids (client-side checks). */
+export function markFields(ids: string[]): void {
+    for (const id of ids) {
+        document.getElementById(id)?.classList.add("wrong");
+    }
+}
+
 /** Removes the `.wrong` style from the given input ids. */
 export function clearValidationFields(ids: string[]): void {
     for (const id of ids) {

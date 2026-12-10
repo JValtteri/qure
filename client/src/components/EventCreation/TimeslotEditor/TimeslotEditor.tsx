@@ -4,6 +4,7 @@ import { useTranslation } from "../../../context/useTranslation";
 import TimeInput from "../../TimeInput/TimeInput";
 
 export const MAX_TIMESLOTS = 100;
+export const MIN_SLOT_SIZE = 1;
 export const MAX_SLOT_SIZE = 1000;
 
 export interface TimeslotRow {
@@ -59,7 +60,7 @@ function TimeslotEditor({ startTime, rows, onChange }: Props) {
                     className="group-size"
                     type="number"
                     value={row.groupSize}
-                    min={1}
+                    min={MIN_SLOT_SIZE}
                     max={MAX_SLOT_SIZE}
                     onChange={(e) => handleGroupSizeChange(index, Number(e.target.value))}
                     required

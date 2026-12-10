@@ -155,6 +155,7 @@ describe('event editor timeslot flow', () => {
         setInput('end-time', '10:00');
         setInput('short-desctiption', 'Short');
         setInput('event-desctiption', 'Long');
+        setInput('group-size-0', '1');
 
         // Add a row but leave its time empty.
         fireEvent.click(screen.getByRole('button', { name: '+' }));

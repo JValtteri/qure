@@ -49,6 +49,7 @@ function fillRequiredFields() {
     fireEvent.change(document.getElementById('end-time')!, { target: { value: '10:00' } });
     fireEvent.change(document.getElementById('short-desctiption')!, { target: { value: 'Short' } });
     fireEvent.change(document.getElementById('event-desctiption')!, { target: { value: 'Long' } });
+    fireEvent.change(document.getElementById('group-size-0')!, { target: { value: '1' } });
 }
 
 function groupSizeInputs(): HTMLInputElement[] {
@@ -147,6 +148,45 @@ describe('EventCreation client limits', () => {
 
         expect(editEventMock).not.toHaveBeenCalled();
         expect(await screen.findByText(/Too many timeslots/)).toBeInTheDocument();
+    });
+});
+
+describe('EventCreation pre-submit checks', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        makeEventMock.mockResolvedValue({ EventID: 1, Error: '' } as never);
+    });
+
+    test('an empty event name blocks saving and marks the name input', () => {
+        renderEditor();
+        fillRequiredFields();
+        fireEvent.change(document.getElementById('event-name')!, { target: { value: '   ' } });
+
+        fireEvent.click(screen.getByText('event.save-draft'));
+
+        expect(makeEventMock).not.toHaveBeenCalled();
+        expect(document.getElementById('event-name')).toHaveClass('wrong');
+    });
+
+    test.each(['0', '1001'])('a slot size of %s blocks saving and marks that slot', (size) => {
+        renderEditor();
+        fillRequiredFields();
+        fireEvent.change(document.getElementById('group-size-0')!, { target: { value: size } });
+
+        fireEvent.click(screen.getByText('event.publish'));
+
+        expect(makeEventMock).not.toHaveBeenCalled();
+        expect(document.getElementById('group-size-0')).toHaveClass('wrong');
+        expect(document.getElementById('event-name')).not.toHaveClass('wrong');
+    });
+
+    test('valid name and slot sizes are submitted', async () => {
+        renderEditor();
+        fillRequiredFields();
+
+        fireEvent.click(screen.getByText('event.publish'));
+
+        await waitFor(() => expect(makeEventMock).toHaveBeenCalled());
     });
 });
 

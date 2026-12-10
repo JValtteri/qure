@@ -13,14 +13,12 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 Local commit should be made at the end of a task.
 When merging branches, prefer rebase.
 Never push to `main`, or merge into a local `main` that will be pushed: repo rules forbid it.
-All changes go through a pull request and must pass the test suite. Do the work on a branch,
-push the branch, and leave creating and merging the PR to the maintainer.
+All changes go through a pull request and must pass the test suite. Do the work on a branch.
 
 ### Timezones in client tests (recurring CI failure, 3+ times)
 
-The developer machine runs in Europe/Helsinki (UTC+2/+3); GitHub Actions runs in **UTC**.
-The client formats times in the local timezone, so a test that hardcodes a rendered
-time (e.g. `'02:00'`) or a local clock time passes locally and fails in CI.
+All code and tests must work regardless of the timezone they are run in. CI runs in a 
+different timezone and will fail if this isn't taken into account.
 
 - Never assert on, or type in, hardcoded local clock times derived from epoch fixtures.
   Assert on timezone-independent text (ids, names), or compute the expected string from the

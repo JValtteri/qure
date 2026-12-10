@@ -59,7 +59,11 @@
         "delete account": "Poista Tili",
         "confirm delete account": "Vahvista Poisto",
         "change password": "Vaihda salasana",
-        "change password for": "Uusi salasana käyttäjälle '{name}'"
+        "change password for": "Uusi salasana käyttäjälle '{name}'",
+        "set password title": "Aseta salasana varaukselle",
+        "set password info": "Jos et aseta salasanaa, varaustunnuksesi on salasanasi. Kirjaudu sähköpostiosoitteellasi ja salasanalla nähdäksesi, muuttaaksesi tai peruaksesi varauksesi.",
+        "skip": "Ohita",
+        "password set": "Salasana asetettu. Kirjaudu sähköpostiosoitteellasi ja uudella salasanallasi."
     },
     "tools": {
         "reservations": "Varaukset",

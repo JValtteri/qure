@@ -22,9 +22,15 @@ import { resumeSession } from '../common/utils';
 import { useTranslation } from '../../context/useTranslation';
 import { MAX_EMAIL_LENGTH, MAX_PARTY_SIZE, MIN_PARTY_SIZE } from '../../api/inputLimits';
 import MarkdownRenderer from '../MarkdownRenderer/MarkdownRenderer';
+import BookerPasswordDialog from '../BookerPasswordDialog/BookerPasswordDialog';
 
 
 const selectedSlot = signal(-1);
+
+interface AnonymousBooking {
+    email: string;
+    reservationID: string;
+}
 
 interface Props {
     showDialog:       boolean;
@@ -43,6 +49,9 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
     const [reservationConfirmationVisible, setReservationConfirmationVisible] = useState(false);
     const [reservationConfiramtion, setReservationConfiramtion] = useState<React.ReactNode>(null);
     const [policyAccepted, setPolicyAccepted] = useState(false);
+    // An anonymous booking is offered a password once its confirmation closes.
+    const [anonymousBooking, setAnonymousBooking] = useState<AnonymousBooking | null>(null);
+    const [showBookerPassword, setShowBookerPassword] = useState(false);
 
     const authKey = `${user.value.loggedIn}:${user.value.username}`;
 
@@ -62,8 +71,24 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
         setReservationConfirmationVisible(true);
     };
 
+    const hideConfirmation = () => {
+        setReservationConfirmationVisible(false);
+        if (anonymousBooking !== null) {
+            setShowBookerPassword(true);
+        }
+    };
+
+    const closeBookerPassword = (passwordSet: boolean) => {
+        setShowBookerPassword(false);
+        setAnonymousBooking(null);
+        if (passwordSet) {
+            showConfirmation(<p className='centered'>{t("user.password set")}</p>);
+        }
+    };
+
     const reserveHandler = async () => {
         const email = emailInput.current?.value ?? "";
+        const anonymous = !user.value.loggedIn;
         clearValidationFields(["reserve-email", "group-size"]);
         if ( policyAccepted === false && user.value.loggedIn === false ) {
             showConfirmation(<>
@@ -91,6 +116,9 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
 
         try {
             const reservation = await makeReservation(email, groupSize, eventID, selectedSlot.value);
+            if (reservation.Error === "" && anonymous) {
+                setAnonymousBooking({ email, reservationID: reservation.Id });
+            }
             if (reservation.Error !== "" ) {
                 showConfirmation(<ReserveFailed message={serverErrorText(t, reservation)} />);
             } else if ( reservation.Confirmed < reservation.Size ) {
@@ -111,7 +139,7 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                 onClose();
                 requestRefresh();
             }
-            if (!user.value.loggedIn) {
+            if (anonymous) {
                 resumeSession();
             }
         } catch (error: unknown) {
@@ -171,9 +199,15 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                     <button className='selected' onClick={ reserveHandler }>{t("event.reserve")}</button>
                 </div>
             </Dialog>
-            <Popup show={reservationConfirmationVisible} onHide={() => setReservationConfirmationVisible(false)}>
+            <Popup show={reservationConfirmationVisible} onHide={hideConfirmation}>
                 {reservationConfiramtion}
             </Popup>
+            <BookerPasswordDialog
+                hidden={!showBookerPassword || anonymousBooking === null}
+                email={anonymousBooking?.email ?? ""}
+                reservationID={anonymousBooking?.reservationID ?? ""}
+                onClose={closeBookerPassword}
+            />
         </>
     );
 }

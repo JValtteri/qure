@@ -173,6 +173,18 @@ describe('UserForm reservation refresh', () => {
         ));
     });
 
+    test('an amend does not offer to set a password', async () => {
+        const alpha = reservation('alpha', 'Alpha Event');
+        api.amendReservation.mockResolvedValue({ ...alpha, Error: '' });
+        await openReservationEditor(alpha);
+
+        fireEvent.click(cardApplyButton());
+
+        expect(await screen.findByText('notification.success')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'common.ok' }));
+        expect(screen.queryByText('user.set password info')).not.toBeInTheDocument();
+    });
+
     test('a cancel sends the stored reservation\'s event and timeslot', async () => {
         const alpha = { ...reservation('alpha', 'Alpha Event'), EventID: 'event-alpha', Timeslot: 4102448400 };
         api.cancelReservation.mockResolvedValue({ ...alpha, Size: 0, Error: '' });

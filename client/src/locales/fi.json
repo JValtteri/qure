@@ -36,7 +36,9 @@
         "timeslots": "Ryhmät",
         "publish": "Julkaise",
         "save-draft": "Tallenna luonnoksena",
-        "group-size": "Ryhmän koko"
+        "group-size": "Ryhmän koko",
+        "created": "Tapahtuma luotu.",
+        "saved": "Muutokset tallennettu."
     },
     "login": {
         "login": "Kirjaudu",
@@ -83,7 +85,8 @@
         },
         "password-length": "Salasanan pituus {size} merkkiä",
         "reservation failed": "Varaus epäonnistui",
-        "invalid size": "Ryhmän koon on oltava {min}–{max}."
+        "invalid size": "Ryhmän koon on oltava {min}–{max}.",
+        "too many timeslots": "Liikaa aikavälejä. Enimmäismäärä on {max}."
     },
     "warning": {
         "deleting event": "Poistetaan tapahtuma",

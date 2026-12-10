@@ -52,17 +52,11 @@ func MakeReservation(
 	unlock := lockReservationState()
 	defer unlock()
 
-	isNewReservation := reservationID == ""
-	if !isNewReservation {
-		if _, found := reservations.ByID[reservationID]; !found {
-			return createErrorResponse(errcode.ReservationNotFound, fmt.Errorf("Invalid reservation ID: '%v'", reservationID))
-		}
+	if reservationID != "" {
+		return amendOwnReservationLocked(sessionKey, fingerprint, size, eventID, timeslot, reservationID)
 	}
 
 	client, err := authenticateSessionLocked(sessionKey, fingerprint)
-	if err != nil && !isNewReservation {
-		return createErrorResponse(errcode.SessionInvalid, fmt.Errorf("couldn't validate session: %v", err))
-	}
 	createdTempClient := false
 	if err != nil || client == nil {
 		client, sessionKey, err = newTempClientForReservationLocked(email, hashedFingerprint)
@@ -86,23 +80,14 @@ func MakeReservation(
 		return createReservationErrorResponse(fmt.Errorf("error creating a reservation: %w", err))
 	}
 
-	if isNewReservation {
-		reservation.Id, err = uniqueReservationIDLocked(10)
-		if err != nil {
-			discardTempClient()
-			return createErrorResponse(errcode.ServerError, fmt.Errorf("error creating a reservation: %v", err))
-		}
-	} else {
-		reservation.Id = reservationID
+	reservation.Id, err = uniqueReservationIDLocked(10)
+	if err != nil {
+		discardTempClient()
+		return createErrorResponse(errcode.ServerError, fmt.Errorf("error creating a reservation: %v", err))
 	}
 
-	if isNewReservation {
-		err = reservation.RegisterLocked(&reservations, &clients)
-	} else {
-		err = reservation.AmendLocked(&reservations, &clients)
-	}
 	var errorCode string
-	if err != nil {
+	if err := reservation.RegisterLocked(&reservations, &clients); err != nil {
 		reservation.Error = fmt.Sprint(err)
 		errorCode = reservationErrorCode(err)
 		if createdTempClient {
@@ -114,7 +99,7 @@ func MakeReservation(
 	}
 
 	// An anonymous reservation can log in using its reservation ID as password.
-	// This happens in the same transaction that creates or amends the booking.
+	// This happens in the same transaction that creates the booking.
 	if isTempClient(client) {
 		client.Password = crypt.GenerateHash(crypt.Key(reservation.Id))
 	}
@@ -125,6 +110,39 @@ func MakeReservation(
 	return view
 }
 
+// amendOwnReservationLocked changes the size of the session client's own
+// reservation. It requires the reservation state write locks. The session is
+// checked before the ID is looked up, and the change is built from the stored
+// reservation's event and timeslot, never from request fields.
+func amendOwnReservationLocked(
+	sessionKey crypt.Key,
+	fingerprint string,
+	size int,
+	eventID crypt.ID,
+	timeslot utils.Epoch,
+	reservationID crypt.ID,
+) model.ReservationView {
+	client, err := authenticateSessionLocked(sessionKey, fingerprint)
+	if err != nil {
+		return createErrorResponse(errcode.SessionInvalid, fmt.Errorf("couldn't validate session: %v", err))
+	}
+	reservation, err := ownReservationObjectLocked(client, reservationID, eventID, timeslot, size)
+	if err != nil {
+		return createReservationErrorResponse(err)
+	}
+	var errorCode string
+	if err := reservation.AmendLocked(&reservations, &clients); err != nil {
+		reservation.Error = fmt.Sprint(err)
+		errorCode = reservationErrorCode(err)
+	}
+	reservation.Session = sessionKey
+	view := model.NewReservationView(reservation)
+	view.ErrorCode = errorCode
+	return view
+}
+
+// CancelReservation removes the session client's own reservation and
+// advances the queue, in one locked transaction.
 func CancelReservation(sessionKey crypt.Key,
 	email string,
 	fingerprint string,
@@ -132,32 +150,24 @@ func CancelReservation(sessionKey crypt.Key,
 	size int,
 	eventID crypt.ID,
 	timeslot utils.Epoch,
-	reservationID crypt.ID, // If ID is given, attempt to modify the reservation
+	reservationID crypt.ID,
 ) model.ReservationView {
-	if reservationID == "" {
-		return model.ReservationView{Error: fmt.Sprintln("Missing reservation ID"), ErrorCode: errcode.ReservationNotFound}
-	}
 	// Cancel keeps the same request shape as reserve; these inputs are unused.
 	_ = email
 	_ = hashedFingerprint
+	_ = size
 
 	unlock := lockReservationState()
 	defer unlock()
-
-	if _, found := reservations.ByID[reservationID]; !found {
-		return createErrorResponse(errcode.ReservationNotFound, fmt.Errorf("Invalid reservation ID: '%v'", reservationID))
-	}
 
 	client, err := authenticateSessionLocked(sessionKey, fingerprint)
 	if err != nil {
 		return createErrorResponse(errcode.SessionInvalid, fmt.Errorf("couldn't validate session: %v", err))
 	}
-
-	reservation, err := newReservationObjectLocked(client, eventID, timeslot, size)
+	reservation, err := ownReservationObjectLocked(client, reservationID, eventID, timeslot, 0)
 	if err != nil {
-		return createReservationErrorResponse(fmt.Errorf("error creating a reservation: %w", err))
+		return createReservationErrorResponse(err)
 	}
-	reservation.Id = reservationID
 
 	var errorCode string
 	if err := reservation.CancelLocked(&reservations, &clients); err != nil {
@@ -449,12 +459,48 @@ func ownersReservationObjectLocked(reservationID crypt.ID, size int) (model.Rese
 	if !found {
 		return model.Reservation{}, fmt.Errorf("%w: invalid reservation ID: '%v'", ErrReservationNotFound, reservationID)
 	}
-	if stored.Event == nil {
-		return model.Reservation{}, fmt.Errorf("%w: reservation has no event", model.ErrInvalidReservation)
-	}
 	owner, found := getClientByIDLocked(stored.Client)
 	if !found {
 		return model.Reservation{}, fmt.Errorf("%w: reservation has no owner", model.ErrInvalidReservation)
+	}
+	return storedReservationObjectLocked(owner, reservationID, stored, size)
+}
+
+// ownReservationObjectLocked builds the change object for a reservation the
+// client owns. It requires the reservation state write locks. An unknown ID
+// and another client's reservation get the same error, so the reply doesn't
+// reveal whether the ID exists. A requested event or timeslot (empty or zero
+// means not given) must match the stored reservation.
+func ownReservationObjectLocked(
+	client *model.Client,
+	reservationID crypt.ID,
+	eventID crypt.ID,
+	timeslot utils.Epoch,
+	size int,
+) (model.Reservation, error) {
+	stored, found := reservations.ByID[reservationID]
+	if reservationID == "" || !found || client == nil || stored.Client != client.Id {
+		return model.Reservation{}, ErrReservationNotFound
+	}
+	if stored.Event != nil && eventID != "" && eventID != stored.Event.ID {
+		return model.Reservation{}, fmt.Errorf("%w: the reservation is for another event", model.ErrInvalidReservation)
+	}
+	if timeslot != 0 && timeslot != stored.Timeslot {
+		return model.Reservation{}, fmt.Errorf("%w: the reservation is for another timeslot", model.ErrInvalidReservation)
+	}
+	return storedReservationObjectLocked(client, reservationID, stored, size)
+}
+
+// storedReservationObjectLocked builds a change object that targets the
+// stored reservation's own event and timeslot.
+func storedReservationObjectLocked(
+	owner *model.Client,
+	reservationID crypt.ID,
+	stored model.Reservation,
+	size int,
+) (model.Reservation, error) {
+	if stored.Event == nil {
+		return model.Reservation{}, fmt.Errorf("%w: reservation has no event", model.ErrInvalidReservation)
 	}
 	reservation, err := newReservationObjectLocked(owner, stored.Event.ID, stored.Timeslot, size)
 	if err != nil {

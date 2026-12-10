@@ -161,4 +161,28 @@ describe('UserForm reservation refresh', () => {
 
         expect(await screen.findByText('Liian monta pyyntöä')).toBeInTheDocument();
     });
+
+    test('an amend sends the stored reservation\'s event and timeslot', async () => {
+        const alpha = { ...reservation('alpha', 'Alpha Event'), EventID: 'event-alpha', Timeslot: 4102448400 };
+        api.amendReservation.mockResolvedValue({ ...alpha, Error: '' });
+        await openReservationEditor(alpha);
+
+        fireEvent.click(cardApplyButton());
+
+        await waitFor(() => expect(api.amendReservation).toHaveBeenCalledWith(
+            'alpha', expect.anything(), expect.anything(), 'event-alpha', 4102448400,
+        ));
+    });
+
+    test('a cancel sends the stored reservation\'s event and timeslot', async () => {
+        const alpha = { ...reservation('alpha', 'Alpha Event'), EventID: 'event-alpha', Timeslot: 4102448400 };
+        api.cancelReservation.mockResolvedValue({ ...alpha, Size: 0, Error: '' });
+        await openReservationEditor(alpha);
+
+        fireEvent.click(screen.getByText('common.delete'));
+
+        await waitFor(() => expect(api.cancelReservation).toHaveBeenCalledWith(
+            'alpha', expect.anything(), 'event-alpha', 4102448400,
+        ));
+    });
 });

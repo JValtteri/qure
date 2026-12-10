@@ -51,7 +51,7 @@ If a value is not present in config.json the server uses default value. Default 
 | :--: | :--: | -- |
 | `ORIGIN_URL` | `"localhost"` |  |
 | `SERVER_PORT` | `"5522"` | port the server is listening on |
-| `ENABLE_TLS` | `"false"` | Should the server use HTTPS |
+| `ENABLE_TLS` | `"false"` | Should the server use HTTPS. HTTPS is required: provide it with this or with a reverse proxy. See [TLS](../doc/configuration.md#tls) |
 | `CERT_FILE` | `"cert.pem"` | Certificate file for use with HTTPS (optional) |
 | `PRIVATE_KEY_FILE` | `"privkey.pem"` | Private key file for use with HTTPS (optional) |
 | `SOURCE_DIR` | `"../client/dist"` | Directory where the frontend files are stored |

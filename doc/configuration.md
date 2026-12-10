@@ -39,7 +39,7 @@ If a value is not present in config.json the server uses default value. Default 
 | :--: | :--: | -- |
 | `ORIGIN_URL` | `"localhost"` |  |
 | `SERVER_PORT` | `"5522"` | port the server is listening on |
-| `ENABLE_TLS` | `"false"` | Should the server use HTTPS |
+| `ENABLE_TLS` | `"false"` | Should the server use HTTPS. HTTPS is required: provide it with this or with a reverse proxy. See [TLS](#tls) |
 | `CERT_FILE` | `"cert.pem"` | Certificate file for use with HTTPS (optional) |
 | `PRIVATE_KEY_FILE` | `"privkey.pem"` | Private key file for use with HTTPS (optional) |
 | `SOURCE_DIR` | `"../client/dist"` | Directory where the frontend files are stored |
@@ -83,11 +83,19 @@ There are even more advanced settings that have not been documented here. You ca
 
 #### TLS
 
-To comply with **GDPR** and other security legislation, it is practically **mandatory to use TLS** on any open web facing service that handles personally identifiable data (PID).
+**HTTPS is required.** The session cookie is always `Secure`, so browsers only send it over HTTPS (and to `http://localhost`). On a site served over plain HTTP nobody can stay logged in. Besides, to comply with **GDPR** and other security legislation, it is practically **mandatory to use TLS** on any open web facing service that handles personally identifiable data (PID).
 
 This server supports TLS directly, but you must supply valid `cert.pem` and `privkey.pem` for it to work. This can be done manually, and there are tools for that.
 
-The recommended approach, however, is to use a reverse proxy, like [caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) or [nginx](https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy/). They can handle certificates automatically for traffic going through them. If you are using their automatic certificate renewal, set `ENABLE_TLS` to `false`.
+The recommended approach, however, is to use a reverse proxy, like [caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) or [nginx](https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy/). They can handle certificates automatically for traffic going through them. If you are using their automatic certificate renewal, set `ENABLE_TLS` to `false`. The browser only needs HTTPS to the proxy: the proxy may talk plain HTTP to the server.
+
+A minimal `Caddyfile`, with the server on its default port `5522`:
+
+```
+reserve.example.com {
+    reverse_proxy localhost:5522
+}
+```
 
 #### Account Policy
 

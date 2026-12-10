@@ -53,6 +53,8 @@ There are two docker image variants available:
 
 `latest` is the newest stable **release**, intended for production use. `dev` is the tip of the main branch, which - following proper practices - should be stable, but is intended as deployment test prior to proper release.
 
+> **HTTPS is required.** The session cookie is only sent over HTTPS, so logging in does not work on a site served over plain HTTP. Provide HTTPS either with a reverse proxy in front of the server (recommended, e.g. [Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy), which renews certificates automatically) or with the server's built-in TLS (`ENABLE_TLS`). See [TLS](./doc/configuration.md#tls).
+
 ### Run setup:
 The recommended procedure for deploying using **Docker** is to run the setup script. This ensures you have the necessary **folder structure**, **users** and **config templates** ready.
 

@@ -4,10 +4,14 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] JSON-body requests are decoded through one strict gate (unknown fields disallowed, trailing tokens rejected); bad JSON is not converted into zero-value requests.
-- [ ] Existing request size limit (`REQUEST_SIZE_LIMIT`, default 30720 bytes) remains enforced; oversized/unreadable bodies are rejected with HTTP 400.
-- [ ] Validation/decode failures return `{"Error":"invalid request","Fields":{...}}` (PascalCase) with appropriate field keys when known.
-- [ ] Existing no-input endpoints still accept empty/no body; JSON bodies on those endpoints are still strict when present.
-- [ ] Each rejected bad request logs one stdlib line containing reason, method, path, remote_ip, and user (`-` when unavailable); no passwords/secrets/raw sensitive payloads are logged.
+- [x] JSON-body requests are decoded through one strict gate (unknown fields disallowed, trailing tokens rejected); bad JSON is not converted into zero-value requests.
+- [x] Existing request size limit (`REQUEST_SIZE_LIMIT`, default 30720 bytes) remains enforced; oversized/unreadable bodies are rejected with HTTP 400.
+- [x] Validation/decode failures return `{"Error":"invalid request","Fields":{...}}` (PascalCase) with appropriate field keys when known.
+- [x] Existing no-input endpoints still accept empty/no body; JSON bodies on those endpoints are still strict when present.
+- [x] Each rejected bad request logs one stdlib line containing reason, method, path, remote_ip, and user (`-` when unavailable); no passwords/secrets/raw sensitive payloads are logged.
+
+## Comments
+
+Resolved on `input-validation-integration` (review fixes through bf0b4e2).

@@ -4,10 +4,15 @@
 
 **Blocked by:** 01 - Backend strict decode gate.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `User` is trimmed where safe, required where used, and capped at 254 characters.
-- [ ] `Password` and `NewPassword` are required where used and capped at 128 characters/bytes (not trimmed); backend min password length remains config-driven (`MIN_PASSWORD_LENGTH`).
-- [ ] Overlong passwords are rejected before Argon2 hashing/verification work on affected endpoints.
-- [ ] `Role` changes accept only `user`, `staff`, or `admin`.
-- [ ] Invalid auth/account/admin-user payloads return 400 field errors and do not mutate state or create sessions/users/role changes.
+- [x] `User` is trimmed where safe, required where used, and capped at 254 characters.
+- [x] `Password` and `NewPassword` are required where used and capped at 128 characters/bytes (not trimmed); backend min password length remains config-driven (`MIN_PASSWORD_LENGTH`).
+- [x] Overlong passwords are rejected before Argon2 hashing/verification work on affected endpoints.
+- [x] `Role` changes accept only `user`, `staff`, or `admin`.
+- [x] Invalid auth/account/admin-user payloads return 400 field errors and do not mutate state or create sessions/users/role changes.
+
+## Comments
+
+Resolved on `input-validation-integration` (review fixes through bf0b4e2).
+Deviation: the role whitelist also accepts `guest`, because the existing admin UI offers that role.

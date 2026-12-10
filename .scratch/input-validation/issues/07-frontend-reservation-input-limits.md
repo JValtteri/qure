@@ -4,10 +4,14 @@
 
 **Blocked by:** 05 - Frontend API validation error plumbing.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Reservation inputs enforce matching client-side caps/checks (user/email max 254 where applicable, reservation size 1..100 for reserve/amend, required IDs/fields where available).
-- [ ] Backend 400 field errors map to corresponding reservation inputs with existing `.wrong` styling.
-- [ ] When a field cannot be mapped, the UI falls back to existing popup/message behavior.
-- [ ] Existing valid reservation create/amend/cancel flows continue to work.
-- [ ] No new validation/UI library is added.
+- [x] Reservation inputs enforce matching client-side caps/checks (user/email max 254 where applicable, reservation size 1..100 for reserve/amend, required IDs/fields where available).
+- [x] Backend 400 field errors map to corresponding reservation inputs with existing `.wrong` styling.
+- [x] When a field cannot be mapped, the UI falls back to existing popup/message behavior.
+- [x] Existing valid reservation create/amend/cancel flows continue to work.
+- [x] No new validation/UI library is added.
+
+## Comments
+
+Resolved on `input-validation-integration` (review fixes through bf0b4e2).

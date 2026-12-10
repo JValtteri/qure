@@ -16,3 +16,5 @@ Type: improvement
 ## Comments
 
 Reported during grilling for input validation. Current pass intentionally limits backend per-request checks to cheap DoS/data-safety caps (size/count/length/whitelist/required) due limited hardware and low-overhead requirement.
+
+From the input-validation code review (2026-12-10): event create/edit still accepts client-supplied `Timeslot.Reservations`, `Queue` and `Reserved`. Only timeslot `Size` and count are validated. This predates the feature and is bounded by `REQUEST_SIZE_LIMIT`, but those fields should probably be ignored or rejected on input.

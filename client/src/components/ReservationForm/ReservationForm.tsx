@@ -37,6 +37,7 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
     useSignals();
     const { t } = useTranslation();
     const emailInput = useRef<HTMLInputElement>(null);
+    const cancelButton = useRef<HTMLButtonElement>(null);
     const [groupSize, setGroupSize] = useState(0);
     const [reservationConfirmationVisible, setReservationConfirmationVisible] = useState(false);
     const [reservationConfiramtion, setReservationConfiramtion] = useState<React.ReactNode>(null);
@@ -47,6 +48,13 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
     useEffect(() => {
         selectedSlot.value = -1;
     }, [eventID]);
+
+    // Focus the dialog's first control when it opens, so it is announced and on screen.
+    useEffect(() => {
+        if (showDialog) {
+            cancelButton.current?.focus();
+        }
+    }, [showDialog]);
 
     const showConfirmation = (content: React.ReactNode) => {
         setReservationConfiramtion(content);
@@ -122,7 +130,7 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
             <Dialog className='reservation' hidden={ !showDialog }>
                 <div className="header-container">
                     <h3>{t("event.reservation")}</h3>
-                    <button onClick={ handleClose }>{t("common.cancel")}</button>
+                    <button ref={cancelButton} onClick={ handleClose }>{t("common.cancel")}</button>
                 </div>
                 <div></div>
 

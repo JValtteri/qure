@@ -59,7 +59,7 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
     }
 
     const showError = (message: string) => {
-        setPopupMessage(`Error: ${message}`);
+        setPopupMessage(t(`Error: ${message}`));
         setShowPopup(true);
     };
 
@@ -67,10 +67,10 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
         try {
             const resp = await adminDeleteUser(targetClient.Email, adminPassword);
             if (resp.Success) {
-                setPopupMessage("Success");
+                setPopupMessage(t("notification.success"));
                 void updateUserListHandler();
             } else {
-                setPopupMessage(`Error: ${resp.Error}`);
+                setPopupMessage(t(`Error: ${resp.Error}`));
             }
             setShowDeleteDialog(false);
             setShowUserCard(false);

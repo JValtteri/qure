@@ -98,7 +98,7 @@ function UserForm({user, show}: Props) {
         try {
             const resp = await deleteUser(user.value.username, password);
             if (resp.Success) {
-                setPopupMessage("Success");
+                setPopupMessage(t("notification.success"));
                 loggedOut();
                 setNewPassword("");
                 setNewPassword2("");
@@ -147,7 +147,7 @@ function UserForm({user, show}: Props) {
             if (reservation.Error != "" ) {
                 setPopupMessage(reservation.Error);
             } else {
-                setPopupMessage("Success");
+                setPopupMessage(t("notification.success"));
                 requestRefresh();
                 await updateReservationsHandler();
             }
@@ -169,7 +169,7 @@ function UserForm({user, show}: Props) {
                 setPopupMessage(reservation.Error);
             } else {
                 setReservations(current => current.filter(item => item.Id != reservationID));
-                setPopupMessage("Success");
+                setPopupMessage(t("notification.success"));
                 requestRefresh();
                 await updateReservationsHandler();
             }
@@ -198,7 +198,7 @@ function UserForm({user, show}: Props) {
                 setPassword("");
                 setNewPassword("");
                 setNewPassword2("");
-                setPopupMessage("Success");
+                setPopupMessage(t("notification.success"));
             } else {
                 markFields(passwordFields);
                 setPopupMessage(`Error: ${resp.Error}`);

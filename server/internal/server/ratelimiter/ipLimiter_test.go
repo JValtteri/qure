@@ -11,9 +11,8 @@ import (
 
 
 func TestGetBucket(t *testing.T) {
-	var limiter = NewLimiter(60000, 1)
 	var ipLimiter = IPLimiter{
-		limitRule:		*limiter,
+		bucketConfig:	bucketConfig{maxTokens: 60000, tokensPerMinute: 1},
 		buckets:		make(map[IP]*LimitRule),
 		lastResetTime:	time.Now(),
 	}
@@ -33,9 +32,8 @@ func TestGetBucket(t *testing.T) {
 }
 
 func TestWatchdog(t *testing.T) {
-	var limiter = NewLimiter(60000, 1)
 	var ipLimiter = IPLimiter{
-		limitRule:		*limiter,
+		bucketConfig:	bucketConfig{maxTokens: 60000, tokensPerMinute: 1},
 		buckets:		make(map[IP]*LimitRule),
 		lastResetTime:	time.Now(),
 	}
@@ -80,9 +78,8 @@ func waitForNewBucket(t *testing.T, ipLimiter *IPLimiter, previous *LimitRule) {
 }
 
 func TestWatchdogLimiterReport(t *testing.T) {
-	var limiter = NewLimiter(60000, 1)
 	var ipLimiter = IPLimiter{
-		limitRule:		*limiter,
+		bucketConfig:	bucketConfig{maxTokens: 60000, tokensPerMinute: 1},
 		buckets:		make(map[IP]*LimitRule),
 		lastResetTime:	time.Now(),
 	}
@@ -144,7 +141,7 @@ func TestWatchdogReportsConcurrentBlockedHits(t *testing.T) {
 	)
 	var rule = NewLimiter(0, 0)
 	var ipLimiter = IPLimiter{
-		limitRule:		*rule,
+		bucketConfig:	bucketConfig{maxTokens: 0, tokensPerMinute: 0},
 		buckets:		map[IP]*LimitRule{IP(ip): rule},
 		lastResetTime:	time.Now(),
 	}

@@ -57,7 +57,9 @@
         "new-password": "New password",
         "confirm-password": "Confirm password",
         "delete account": "Delete Account",
-        "confirm delete account": "Confirm Delete Account"
+        "confirm delete account": "Confirm Delete Account",
+        "change password": "Change password",
+        "change password for": "New password for '{name}'"
     },
     "tools": {
         "reservations": "Reservations",
@@ -67,7 +69,8 @@
         "Role": "Role",
         "no-matches": "No matches",
         "select-event": "Select event to inspect",
-        "search": "Search by {name}"
+        "search": "Search by {name}",
+        "admin password": "Your admin password"
     },
     "notification": {
         "success": "Success",
@@ -100,7 +103,8 @@
         "confirm-delete-account": "Are you sure you want to delete account '{name}'?",
         "no-takebacks": "This action is not reversible!",
         "changeing role": "Changing '{name}' to '{role}'",
-        "are you sure": "Are you sure you want to do this?"
+        "are you sure": "Are you sure you want to do this?",
+        "changing password": "Changing password of '{name}'"
     },
     "server-error": {
         "invalid_request": "The request was invalid. Please check the form and try again.",

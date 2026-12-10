@@ -15,10 +15,11 @@ interface Props {
     hidden: boolean;
     onDelete: (id: string)=>void
     onRoleChange: (role: string)=>void
+    onChangePassword: ()=>void
     onClose: ()=>void;
 }
 
-function UserInspectCard({client, className, hidden, onDelete, onRoleChange, onClose}: Props) {
+function UserInspectCard({client, className, hidden, onDelete, onRoleChange, onChangePassword, onClose}: Props) {
     const { t } = useTranslation();
 
     const [editMode, setEditMode] = useState(false);
@@ -74,6 +75,15 @@ function UserInspectCard({client, className, hidden, onDelete, onRoleChange, onC
                         setEditMode(false);
                     }}>
                         {t("common.ok")}
+                </button>
+                <button
+                    className="centered-button"
+                    id="change-password"
+                    onClick={ () => {
+                        onChangePassword();
+                        setEditMode(false);
+                    } }>
+                        {t("user.change password")}
                 </button>
                 <button
                     className="centered-button red-button"

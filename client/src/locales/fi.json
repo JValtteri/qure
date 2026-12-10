@@ -57,7 +57,9 @@
         "new-password": "Uusi salasana",
         "confirm-password": "Vahvista salasana",
         "delete account": "Poista Tili",
-        "confirm delete account": "Vahvista Poisto"
+        "confirm delete account": "Vahvista Poisto",
+        "change password": "Vaihda salasana",
+        "change password for": "Uusi salasana käyttäjälle '{name}'"
     },
     "tools": {
         "reservations": "Varaukset",
@@ -67,7 +69,8 @@
         "Role": "Rooli",
         "no-matches": "tyhjä",
         "select-event": "Valitse tapahtuma tarkasteltavaksi",
-        "search": "Etsi {name}"
+        "search": "Etsi {name}",
+        "admin password": "Ylläpitäjän salasanasi"
     },
     "notification": {
         "success": "Onnistui",
@@ -100,7 +103,8 @@
         "confirm-delete-account": "Oletko varma että haluat poistaa tilin '{name}'?",
         "no-takebacks": "Tätä ei voi peruuttaa!",
         "changeing role": "Muutetaan '{name}' rooliksi '{role}'",
-        "are you sure": "Haluatko varmasti tehdä näin?"
+        "are you sure": "Haluatko varmasti tehdä näin?",
+        "changing password": "Vaihdetaan käyttäjän '{name}' salasana"
     },
     "server-error": {
         "invalid_request": "Virheellinen pyyntö. Tarkista lomake ja yritä uudelleen.",

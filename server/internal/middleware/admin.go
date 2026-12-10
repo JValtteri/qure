@@ -6,6 +6,7 @@ import (
 	"log"
 	"slices"
 
+	c "github.com/JValtteri/qure/server/internal/config"
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/errcode"
 	"github.com/JValtteri/qure/server/internal/state"
@@ -145,6 +146,51 @@ func AdminChangeUserRole(rq RoleChangeRequest) SuccessResponse {
 	return SuccessResponse{
 		Success: true,
 	}
+}
+
+// AdminChangeUserPassword sets a new password for any user. Password holds the
+// acting admin's own password, which confirms the action; NewPassword is the
+// user's new password. All of the user's sessions end. Every attempt is logged
+// as a GDPR processing event.
+func AdminChangeUserPassword(rq PasswordChangeRequest) SuccessResponse {
+	if len(rq.NewPassword) < c.GetConfig().MIN_PASSWORD_LENGTH {
+		return SuccessResponse{
+			Error:       fmt.Sprintf("Password length must be at least %v characters", c.GetConfig().MIN_PASSWORD_LENGTH),
+			ErrorCode:   errcode.PasswordTooShort,
+			ErrorParams: minLengthParams(c.GetConfig().MIN_PASSWORD_LENGTH),
+		}
+	}
+	var failure = SuccessResponse{
+		Success:   false,
+		Error:     "Authentication failed",
+		ErrorCode: errcode.AuthFailed,
+	}
+	var action = fmt.Sprintf("change user: '%s's' password", rq.User)
+
+	authorized, username, _ := enhancedAdminAuthority(state.Credentials{
+		User:        rq.User,
+		SessionKey:  rq.SessionKey,
+		Fingerprint: rq.Fingerprint,
+		Password:    rq.Password,
+	})
+	if !authorized {
+		log.Print(logGdprFormat(username, action, false))
+		return failure
+	}
+	log.Print(logGdprFormat(username, action, true))
+
+	client, found := state.GetClientByEmail(rq.User)
+	if !found {
+		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
+		failure.ErrorCode = errcode.UserNotFound
+		return failure
+	}
+	if err := state.ResetClientPassword(client.Id, rq.NewPassword); err != nil {
+		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
+		failure.ErrorCode = errcode.UserNotFound
+		return failure
+	}
+	return SuccessResponse{Success: true}
 }
 
 func AdminRemoveUser(rq EnhancedUserRequest) SuccessResponse {

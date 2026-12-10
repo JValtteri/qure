@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { adminDeleteUser, changeUserRole, listAllClients, type ClientResponse } from '../../api/api';
+import { adminChangeUserPassword, adminDeleteUser, changeUserRole, listAllClients, type ClientResponse } from '../../api/api';
 import { handleRequestError } from '../../api/fieldErrors';
 import { requestErrorText, serverErrorText } from '../../api/serverError';
 import { useTranslation } from '../../context/useTranslation';
@@ -10,6 +10,8 @@ import GenericTable from '../common/GenericTable/GenericTable';
 import UserInspectCard from '../UserInspectCard/UserInspectCard';
 import ConfirmDeleteDialog from '../ConfirmDeleteDialog/ConfirmDeleteDialog';
 import ConfirmRoleDialog from '../ConfirmRoleDialog/ConfirmRoleDialog';
+import AdminPasswordDialog from '../AdminPasswordDialog/AdminPasswordDialog';
+import ConfirmPasswordChangeDialog from '../ConfirmPasswordChangeDialog/ConfirmPasswordChangeDialog';
 
 
 
@@ -28,6 +30,10 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [showRoleDialog, setShowRoleDialog] = useState(false);
     const [newRole, setNewRole] = useState("none");
+    const [showPasswordDialog, setShowPasswordDialog] = useState(false);
+    const [showConfirmPasswordDialog, setShowConfirmPasswordDialog] = useState(false);
+    // The pending new password lives only between Apply and the admin's confirmation.
+    const newPassword = useRef("");
     const clientGeneration = useRef(0);
 
     const updateUserListHandler = useCallback(() => {
@@ -100,6 +106,38 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
         setShowPopup(true);
     }
 
+    const handlePasswordApply = (password: string) => {
+        newPassword.current = password;
+        setShowPasswordDialog(false);
+        setShowConfirmPasswordDialog(true);
+    }
+
+    const closePasswordDialogs = () => {
+        newPassword.current = "";
+        setShowPasswordDialog(false);
+        setShowConfirmPasswordDialog(false);
+    }
+
+    const handleChangePasswordRequest = async (adminPassword: string) => {
+        try {
+            const resp = await adminChangeUserPassword(targetClient.Email, newPassword.current, adminPassword);
+            if (resp.Success) {
+                setPopupMessage(t("notification.success"));
+            } else {
+                setPopupMessage(serverErrorText(t, resp));
+            }
+            closePasswordDialogs();
+            setShowUserCard(false);
+        } catch (error: unknown) {
+            handleRequestError(error, { Password: "confirm-password-change-password" }, () => {
+                closePasswordDialogs();
+                showError(requestErrorText(t, error));
+            });
+            return;
+        }
+        setShowPopup(true);
+    }
+
     return (
         <>
             <Frame>
@@ -121,6 +159,7 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
                 hidden={!showUserCard}
                 onDelete={ ()=>setShowDeleteDialog(true) }
                 onRoleChange={ handleRoleChange }
+                onChangePassword={ ()=>setShowPasswordDialog(true) }
                 onClose={()=>setShowUserCard(false)}
             />
             <ConfirmDeleteDialog
@@ -137,6 +176,18 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
                 onCancel={ () => {
                     setShowRoleDialog(false);
                 }}
+            />
+            <AdminPasswordDialog
+                hidden={!showPasswordDialog}
+                userName={targetClient.Email}
+                onApply={handlePasswordApply}
+                onCancel={closePasswordDialogs}
+            />
+            <ConfirmPasswordChangeDialog
+                hidden={!showConfirmPasswordDialog}
+                userName={targetClient.Email}
+                onConfirm={handleChangePasswordRequest}
+                onCancel={closePasswordDialogs}
             />
         </>
     );

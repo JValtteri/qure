@@ -1,6 +1,7 @@
 package state
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
@@ -139,5 +140,41 @@ func TestGetAllClients(t *testing.T) {
 	resp = GetAllClients(true)
 	if len(resp) == 0 {
 		t.Errorf("Expected: %v, Got: %v\n", "1+", len(resp))
+	}
+}
+
+func TestResetClientPasswordReplacesHashAndEndsSessions(t *testing.T) {
+	ResetClients()
+	t.Cleanup(ResetClients)
+	email := "reset@example.com"
+	id, sessionKey, err := NewClientWithSession("user", email, crypt.Key("old-password"), crypt.GenerateHash("0.0.0.0"))
+	if err != nil {
+		t.Fatalf("NewClientWithSession: %v", err)
+	}
+
+	if err := ResetClientPassword(id, crypt.Key("new-password")); err != nil {
+		t.Fatalf("ResetClientPassword: %v", err)
+	}
+
+	client, _ := GetClientByID(id)
+	if !crypt.CompareToHash("new-password", client.Password) {
+		t.Error("new password does not match the stored hash")
+	}
+	if crypt.CompareToHash("old-password", client.Password) {
+		t.Error("old password still matches the stored hash")
+	}
+	if _, found := GetClientBySession(sessionKey); found {
+		t.Error("session issued before the reset still resolves to the client")
+	}
+	if len(client.Sessions) != 0 {
+		t.Errorf("sessions after reset: got %d, want 0", len(client.Sessions))
+	}
+}
+
+func TestResetClientPasswordUnknownClient(t *testing.T) {
+	ResetClients()
+	t.Cleanup(ResetClients)
+	if err := ResetClientPassword(crypt.ID("missing"), crypt.Key("new-password")); !errors.Is(err, ErrClientNotFound) {
+		t.Fatalf("got %v, want %v", err, ErrClientNotFound)
 	}
 }

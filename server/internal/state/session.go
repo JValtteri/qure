@@ -158,10 +158,16 @@ func ChangePasswordAndRotate(
 	if !found {
 		return "", ErrClientNotFound
 	}
-	if _, err := authenticateSessionLocked(sessionKey, resumeFingerprint); err != nil {
+	sessionClient, err := authenticateSessionLocked(sessionKey, resumeFingerprint)
+	if err != nil {
 		if errors.Is(err, crypt.ErrBusy) {
 			return "", err
 		}
+		return "", ErrAuthentication
+	}
+	// The session must belong to the account being changed: a valid session
+	// for one account does not authorize changing another's password.
+	if sessionClient == nil || sessionClient.Id != client.Id {
 		return "", ErrAuthentication
 	}
 	matches, err := crypt.CompareToHash(currentPassword, client.Password)

@@ -4,9 +4,13 @@
 
 **Blocked by:** 07 (session code changed in 07; kept sequential for a linear history).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] User B, logged in, cannot change user A's password even with A's correct current password. A's password and sessions are unchanged.
-- [ ] A user can still change their own password, and sessions rotate as before.
-- [ ] The anonymous booker's set-password flow from ticket 04 still works.
-- [ ] Regression test in the state package and through the HTTP handler.
+- [x] User B, logged in, cannot change user A's password even with A's correct current password. A's password and sessions are unchanged.
+- [x] A user can still change their own password, and sessions rotate as before.
+- [x] The anonymous booker's set-password flow from ticket 04 still works.
+- [x] Regression test in the state package and through the HTTP handler.
+
+## Comments
+
+- Resolved on sa-08: `state.ChangePasswordAndRotate` now rejects with `ErrAuthentication` (generic `auth_failed`) unless the session's client is the target account; the check runs before the password compare, after the busy check.

@@ -68,8 +68,10 @@ You should not need to modify these settings.
 | `REQUEST_SIZE_LIMIT` | `30720` | Maximum allowed request size in bytes. This is to protect from excessively large requests |
 | `LOGIN_THROTTLE_MAX_FAILURES` | `5` | Consecutive failed logins to one account before further attempts are refused for a while. See [Login Throttle](#login-throttle) |
 | `LOGIN_THROTTLE_BASE_SECONDS` | `30` | First login back-off window. Doubles with each further failure |
-| `LOGIN_THROTTLE_MAX_SECONDS` | `900` (15 min) | Cap for the login back-off window |
+| `LOGIN_THROTTLE_MAX_SECONDS` | `300` (5 min) | Cap for the login back-off window |
 | `LOGIN_THROTTLE_MAX_ENTRIES` | `10000` | Most accounts (emails) the login throttle tracks at once |
+| `TRUSTED_DEVICE_DAYS` | `90` | Days a trusted-device cookie, set by a successful login, stays valid. See [Trusted Devices](#trusted-devices) |
+| `TRUSTED_DEVICE_MAX_FAILURES` | `3` | Consecutive failed logins allowed with one trusted-device cookie before its own back-off starts |
 | `HASH_MAX_CONCURRENT` | `0` | Most password hashing operations (Argon2id) running at once. Zero = one per thread in use. See [Password Hashing Limit](#password-hashing-limit) |
 | `HASH_QUEUE_TIMEOUT_MS` | `1000` | Milliseconds a request waits for a free password hashing slot before failing as busy |
 
@@ -119,9 +121,17 @@ Failed logins are counted per account (per email as typed, whether or not an acc
 
 A login in progress counts against the account's remaining attempts until it finishes, so parallel logins can't together get more guesses than `LOGIN_THROTTLE_MAX_FAILURES` (or more than one after a back-off window).
 
-The throttle never locks an account out permanently. It is kept in memory only, so a restart clears it. An account's failures are forgotten after it has had no login attempt for four times `LOGIN_THROTTLE_MAX_SECONDS`. At most `LOGIN_THROTTLE_MAX_ENTRIES` accounts are tracked. When full, forgotten entries are removed first; an account with recorded failures is never evicted, so trying many other emails can't reset its counter. If every tracked account has recorded failures, logins to accounts not yet tracked are refused with the same `too_many_attempts` error until entries are forgotten; the retry time is when the oldest tracked entry will be forgotten. This favours resistance to password guessing over availability: an attacker who keeps the table full of failing emails can delay other users' logins, but never gets untracked guesses. Raise `LOGIN_THROTTLE_MAX_ENTRIES` to make that harder.
+The throttle never locks an account out permanently. It is kept in memory only, so a restart clears it. An account's failures are forgotten after it has had no login attempt for four times `LOGIN_THROTTLE_MAX_SECONDS`. At most `LOGIN_THROTTLE_MAX_ENTRIES` accounts are tracked. When full, forgotten entries are removed first; an account with recorded failures is never evicted, so trying many other emails can't reset its counter. If every tracked account has recorded failures, logins to accounts not yet tracked are refused with the same `too_many_attempts` error until entries are forgotten; the retry time is when the oldest tracked entry will be forgotten. This favours resistance to password guessing over availability: an attacker who keeps the table full of failing emails can delay other users' logins, but never gets untracked guesses. Raise `LOGIN_THROTTLE_MAX_ENTRIES` to make that harder. With the default `LOGIN_THROTTLE_MAX_SECONDS` of 300 seconds, the longest such wait is 20 minutes. Logins from a trusted device (below) are not affected by a full table.
 
 Logins to other accounts are not affected. A login with an unknown email does the same password hashing work as one with a known email, so response times don't reveal which emails have accounts.
+
+##### Trusted Devices
+
+Anyone who knows an email can lock that account out by failing logins to it. So that the real user can still log in, a successful login also sets a trusted-device cookie in that browser (the OWASP "device cookie" defence). A later login from that browser with a valid cookie for the account being logged into skips the account's throttle: neither a lockout nor a full table refuses it, and its failures don't count against the account. Instead each cookie has its own allowance of `TRUSTED_DEVICE_MAX_FAILURES` consecutive failures, after which the same doubling back-off applies to that cookie only, so a stolen cookie gives very few guesses. A successful login from a trusted device doesn't reset the account's counter, so it doesn't give an attacker fresh guesses either. Per-cookie failures are kept in a separate table of the same size and windows. A login without a valid cookie (none, expired, tampered with, or for another account) is throttled exactly as described above.
+
+The cookie is `HttpOnly; Secure; SameSite=Strict` and only sent to the login endpoint (`Path=/api/user/login`). It is `Secure` unless `INSECURE_SESSION_COOKIE` is set, like the session cookie. Its `Max-Age` is `TRUSTED_DEVICE_DAYS` days. It names the account by its internal ID, never its email, and carries a random value and its issue time, signed with the server's persisted secret. Every successful login replaces it with a fresh one.
+
+Changing the password (by the user or an admin reset) and deleting the account invalidate every trusted-device cookie issued for it before: the signature covers the account's stored password hash, which changes with every new password. The cookie is checked against the secret saved with the server state, so cookies stay valid across restarts.
 
 #### Sessions
 

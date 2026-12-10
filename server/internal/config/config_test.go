@@ -100,3 +100,16 @@ func TestSessionCookieIsSecureByDefault(t *testing.T) {
         t.Errorf("INSECURE_SESSION_COOKIE: true was not loaded")
     }
 }
+
+func TestLoginThrottleAndTrustedDeviceDefaults(t *testing.T) {
+    cfg := GetConfig()
+    if cfg.LOGIN_THROTTLE_MAX_SECONDS != 300 {
+        t.Errorf("LOGIN_THROTTLE_MAX_SECONDS = %d, want 300", cfg.LOGIN_THROTTLE_MAX_SECONDS)
+    }
+    if cfg.TRUSTED_DEVICE_DAYS != 90 {
+        t.Errorf("TRUSTED_DEVICE_DAYS = %d, want 90", cfg.TRUSTED_DEVICE_DAYS)
+    }
+    if cfg.TRUSTED_DEVICE_MAX_FAILURES != 3 {
+        t.Errorf("TRUSTED_DEVICE_MAX_FAILURES = %d, want 3", cfg.TRUSTED_DEVICE_MAX_FAILURES)
+    }
+}

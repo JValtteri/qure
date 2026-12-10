@@ -45,6 +45,8 @@ type Config struct {
 	LOGIN_THROTTLE_BASE_SECONDS	int				// First back-off window in seconds; doubles with each further failure
 	LOGIN_THROTTLE_MAX_SECONDS	int				// Cap for the back-off window in seconds
 	LOGIN_THROTTLE_MAX_ENTRIES	int				// Most accounts (emails) tracked by the login throttle at once
+	TRUSTED_DEVICE_DAYS			int				// Lifetime in days of the trusted-device cookie set by a successful login
+	TRUSTED_DEVICE_MAX_FAILURES	int				// Consecutive failed logins allowed per trusted-device cookie before its own back-off starts
 }
 
 // loadedConfig is set by LoadConfig at startup and is read-only afterwards.
@@ -82,8 +84,10 @@ var loadedConfig = Config{
 	REQUEST_SIZE_LIMIT:				30720,
 	LOGIN_THROTTLE_MAX_FAILURES:	5,
 	LOGIN_THROTTLE_BASE_SECONDS:	30,
-	LOGIN_THROTTLE_MAX_SECONDS:		60*15,
+	LOGIN_THROTTLE_MAX_SECONDS:		60*5,
 	LOGIN_THROTTLE_MAX_ENTRIES:		10000,
+	TRUSTED_DEVICE_DAYS:			90,
+	TRUSTED_DEVICE_MAX_FAILURES:	3,
 }
 
 // LoadConfig reads startup settings. It must be called before the server

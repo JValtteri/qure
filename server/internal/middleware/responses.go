@@ -63,6 +63,7 @@ type Authentication struct {
 	Authenticated	bool
 	Role			string
 	SessionKey		crypt.Key			`json:"-"` // set as a cookie by the HTTP layer, never in the body
+	DeviceToken		string				`json:"-"` // trusted-device token; set as a cookie by the HTTP layer, never in the body
 	Error			string
 	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
 	ErrorParams	map[string]string	`json:",omitempty"` // values for the translated message

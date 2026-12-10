@@ -20,8 +20,16 @@ func authenticateSession(w http.ResponseWriter, request *http.Request) {
 	genericHandler(w, request, ware.AuthenticateRequest{}, ware.AuthenticateSession, optionalBody)
 }
 
+// loginUser logs in with the trusted-device cookie the browser sent, if any,
+// and sets a fresh one after a successful login.
 func loginUser(w http.ResponseWriter, request *http.Request) {
-	genericHandler(w, request, ware.LoginRequest{}, ware.Login, requiredBody)
+	deviceToken := getCookie(request, trustedDeviceCookieName)
+	login := func(rq ware.LoginRequest) ware.Authentication {
+		auth := ware.LoginWithDevice(rq, deviceToken)
+		setTrustedDeviceCookie(w, auth.DeviceToken)
+		return auth
+	}
+	genericHandler(w, request, ware.LoginRequest{}, login, requiredBody)
 }
 
 func logoutUser(w http.ResponseWriter, request *http.Request) {

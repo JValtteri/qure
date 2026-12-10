@@ -19,11 +19,11 @@ func passwordMatches(t *testing.T, password crypt.Key, hash crypt.Hash) bool {
 
 // legacyFingerprintHash makes a fingerprint hash the way versions before the
 // HMAC scheme did: with Argon2id.
-func legacyFingerprintHash(t *testing.T, fingerprint string) crypt.Hash {
+func legacyFingerprintHash(t *testing.T, fingerprint string) crypt.FingerprintHash {
 	t.Helper()
 	hash, err := crypt.GenerateHash(fingerprint)
 	if err != nil {
 		t.Fatalf("making legacy fingerprint hash: %v", err)
 	}
-	return hash
+	return crypt.FingerprintHash(hash)
 }

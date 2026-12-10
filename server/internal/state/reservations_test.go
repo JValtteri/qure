@@ -235,7 +235,7 @@ func TestAmendAndCancelReservation(t *testing.T) {
 		t.Errorf("Expected: %v, Got: %v\n", smaller, res.Confirmed)
 	}
 	// Cancel reservation
-	res = CancelReservation(res.Session, email, fingerprint, crypt.HashFingerprint(fingerprint), 0, eventID, 1100, res.Id)
+	res = CancelReservation(res.Session, fingerprint, eventID, 1100, res.Id)
 	if res.Error != "" {
 		t.Fatalf("Expected: %v, Got: %v\n", nil, res.Error)
 	}

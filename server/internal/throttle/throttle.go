@@ -1,6 +1,11 @@
 // Package throttle slows down repeated failed attempts against one key, such
 // as logins to one account. State is kept in memory only and is bounded in
 // size; it never locks a key out permanently.
+//
+// An attempt is reserved with Allow and then settled with exactly one of
+// Failure, Success or Abandon. A reserved attempt counts against the key's
+// remaining guesses until it is settled, so parallel attempts cannot together
+// exceed the failures allowed before back-off.
 package throttle
 
 import (
@@ -8,8 +13,10 @@ import (
 	"time"
 )
 
-// IdleFactor sets how long a key's failures are remembered: an entry with no
-// failure for IdleFactor * MaxBackoff is forgotten and its counter restarts.
+// IdleFactor sets how long a key's state is remembered: an entry with no
+// activity (attempt or failure) for IdleFactor * MaxBackoff is forgotten and
+// its counters restart. This also releases attempts that were reserved but,
+// by a caller bug, never settled.
 const IdleFactor = 4
 
 // Settings configures a Throttle.
@@ -22,7 +29,8 @@ type Settings struct {
 
 type entry struct {
 	failures    int
-	lastFailure time.Time
+	pending     int // attempts allowed but not yet settled
+	lastSeen    time.Time
 	blockedTill time.Time
 }
 
@@ -48,42 +56,77 @@ func New(settings Settings, now func() time.Time) *Throttle {
 	}
 }
 
-// Allow reports whether an attempt for key may proceed now. It does not
-// change the throttle state.
+// Allow reports whether an attempt for key may proceed now and, if so,
+// reserves it: the caller must settle it with Failure, Success or Abandon.
+//
+// An attempt is refused while the key is in a back-off window, and while the
+// attempts already in flight use up the key's remaining guesses: the failures
+// left before back-off starts, or a single guess once a back-off window has
+// passed.
+//
+// An untracked key is refused when the table is full of keys that have
+// recorded failures or attempts in flight (see entryForLocked). This fails
+// closed: it can stop accounts not yet tracked from logging in while an
+// attacker keeps the table full, but the alternatives are worse. Evicting a
+// tracked key would reset its failures and hand the attacker fresh guesses
+// against it, and letting an untracked key through would give unlimited
+// guesses against any account not yet in the table. Raising MaxEntries makes
+// filling the table more expensive.
 func (t *Throttle) Allow(key string) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	e, found := t.entries[key]
-	return !found || !t.now().Before(e.blockedTill)
+	now := t.now()
+	e := t.entryForLocked(key, now)
+	if e == nil {
+		return false
+	}
+	if now.Before(e.blockedTill) || e.pending >= t.guessesLeftLocked(e) {
+		return false
+	}
+	e.pending++
+	e.lastSeen = now
+	return true
 }
 
-// Failure records a failed attempt for key and starts or extends its
-// back-off once the key has MaxFailures consecutive failures.
+// Failure settles a reserved attempt for key as failed, and starts or extends
+// its back-off once the key has MaxFailures consecutive failures. A failure
+// for an untracked key is recorded only if there is room for it.
 func (t *Throttle) Failure(key string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	now := t.now()
-	e, found := t.entries[key]
-	if found && t.idle(e, now) {
-		*e = entry{}
+	e := t.entryForLocked(key, now)
+	if e == nil {
+		return
 	}
-	if !found {
-		t.makeRoomLocked(now)
-		e = &entry{}
-		t.entries[key] = e
-	}
+	e.pending = max(e.pending-1, 0)
 	e.failures++
-	e.lastFailure = now
+	e.lastSeen = now
 	if e.failures >= t.settings.MaxFailures {
-		e.blockedTill = now.Add(t.backoff(e.failures))
+		e.blockedTill = now.Add(t.backoffLocked(e.failures))
 	}
 }
 
-// Success forgets the failures recorded for key.
+// Success settles a reserved attempt for key as successful and forgets the
+// failures recorded for key.
 func (t *Throttle) Success(key string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	delete(t.entries, key)
+}
+
+// Abandon settles a reserved attempt for key without an outcome, for example
+// when the attempt could not be checked because the server was busy. It does
+// not count as a failure.
+func (t *Throttle) Abandon(key string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	e, found := t.entries[key]
+	if !found {
+		return
+	}
+	e.pending = max(e.pending-1, 0)
+	t.forgetIfEmptyLocked(key, e)
 }
 
 // Cleanup removes entries that have been idle long enough to be forgotten.
@@ -100,7 +143,38 @@ func (t *Throttle) Len() int {
 	return len(t.entries)
 }
 
-func (t *Throttle) backoff(failures int) time.Duration {
+// entryForLocked returns key's entry, reset if it has gone idle, or a new
+// entry if there is room for one. It returns nil when the key is untracked
+// and the table is full.
+func (t *Throttle) entryForLocked(key string, now time.Time) *entry {
+	if e, found := t.entries[key]; found {
+		if t.idleLocked(e, now) {
+			*e = entry{}
+		}
+		return e
+	}
+	if !t.makeRoomLocked(now) {
+		return nil
+	}
+	e := &entry{lastSeen: now}
+	t.entries[key] = e
+	return e
+}
+
+// guessesLeftLocked is how many attempts e may have in flight: the failures
+// left before back-off, or one once back-off has started.
+func (t *Throttle) guessesLeftLocked(e *entry) int {
+	return max(t.settings.MaxFailures-e.failures, 1)
+}
+
+// forgetIfEmptyLocked drops an entry that holds nothing worth remembering.
+func (t *Throttle) forgetIfEmptyLocked(key string, e *entry) {
+	if e.failures == 0 && e.pending == 0 {
+		delete(t.entries, key)
+	}
+}
+
+func (t *Throttle) backoffLocked(failures int) time.Duration {
 	window := t.settings.BaseBackoff
 	for i := t.settings.MaxFailures; i < failures && window < t.settings.MaxBackoff; i++ {
 		window *= 2
@@ -108,46 +182,44 @@ func (t *Throttle) backoff(failures int) time.Duration {
 	return min(window, t.settings.MaxBackoff)
 }
 
-func (t *Throttle) idle(e *entry, now time.Time) bool {
-	return now.Sub(e.lastFailure) >= IdleFactor*t.settings.MaxBackoff
+func (t *Throttle) idleLocked(e *entry, now time.Time) bool {
+	return now.Sub(e.lastSeen) >= IdleFactor*t.settings.MaxBackoff
 }
 
 func (t *Throttle) cleanupLocked(now time.Time) {
 	for key, e := range t.entries {
-		if t.idle(e, now) {
+		if t.idleLocked(e, now) {
 			delete(t.entries, key)
 		}
 	}
 }
 
-// makeRoomLocked frees one slot when the table is full: first idle entries,
-// then the oldest entry not in a back-off window, and only if every entry is
-// in back-off, the oldest one. Spraying random keys, which each fail once,
-// therefore does not evict a key that is being throttled.
-func (t *Throttle) makeRoomLocked(now time.Time) {
+// makeRoomLocked reports whether there is room for one more entry, freeing
+// one if needed. Only idle entries and entries with no failures and no
+// attempt in flight are dropped, the oldest first; an entry with recorded
+// failures or a pending attempt is never evicted, so spraying new keys
+// cannot reset a key being guessed at.
+func (t *Throttle) makeRoomLocked(now time.Time) bool {
 	if len(t.entries) < t.settings.MaxEntries {
-		return
+		return true
 	}
 	t.cleanupLocked(now)
 	if len(t.entries) < t.settings.MaxEntries {
-		return
+		return true
 	}
-	var oldestKey, oldestBlockedKey string
-	var oldest, oldestBlocked *entry
+	var oldestKey string
+	var oldest *entry
 	for key, e := range t.entries {
-		if now.Before(e.blockedTill) {
-			if oldestBlocked == nil || e.lastFailure.Before(oldestBlocked.lastFailure) {
-				oldestBlockedKey, oldestBlocked = key, e
-			}
+		if e.failures > 0 || e.pending > 0 {
 			continue
 		}
-		if oldest == nil || e.lastFailure.Before(oldest.lastFailure) {
+		if oldest == nil || e.lastSeen.Before(oldest.lastSeen) {
 			oldestKey, oldest = key, e
 		}
 	}
-	if oldest != nil {
-		delete(t.entries, oldestKey)
-		return
+	if oldest == nil {
+		return false
 	}
-	delete(t.entries, oldestBlockedKey)
+	delete(t.entries, oldestKey)
+	return true
 }

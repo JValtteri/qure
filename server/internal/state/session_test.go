@@ -16,7 +16,7 @@ func TestAddSessions(t *testing.T) {
     log.SetOutput(os.Stdout)
     role := "test"
     email := "session@example.com"
-    fingerprint := crypt.Hash("0.0.0.0")
+    fingerprint := crypt.FingerprintHash("0.0.0.0")
     temp := false
 	expect := c.GetConfig().SESSION_KEY_LENGTH
     client, err := NewClient(role, email, crypt.Key("asdf"), temp)
@@ -172,7 +172,7 @@ func TestCullExpired(t *testing.T) {
 	}
 }
 
-func addPersistantSession(fingerprint crypt.Hash, client *model.Client) {
+func addPersistantSession(fingerprint crypt.FingerprintHash, client *model.Client) {
 	sessionKey, _ := model.CreateUniqueKey(c.GetConfig().SESSION_KEY_LENGTH, clients.BySession)
 	now := utils.EpochNow()
 	var session model.Session = model.Session{

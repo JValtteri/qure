@@ -17,6 +17,10 @@ export interface ServerErrorFields {
     ErrorParams?: Record<string, string>;
 }
 
+/** Server code for a reservation that could not be made, e.g. a temporary
+ * account could not be created for an anonymous booking. */
+export const RESERVATION_FAILED = "reservation_failed";
+
 export const SERVER_ERROR_CODES: ReadonlySet<string> = new Set([
     "invalid_request",
     "auth_failed",
@@ -30,7 +34,7 @@ export const SERVER_ERROR_CODES: ReadonlySet<string> = new Set([
     "reservation_not_found",
     "invalid_size",
     "no_change",
-    "reservation_failed",
+    RESERVATION_FAILED,
     "server_error",
     "server_busy",
 ]);

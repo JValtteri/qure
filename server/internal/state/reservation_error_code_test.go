@@ -63,15 +63,12 @@ func TestCancelReservationErrorCodes(t *testing.T) {
 	if first.Error != "" {
 		t.Fatalf("first reservation failed: %q", first.Error)
 	}
-	cancel := func(sessionKey crypt.Key, size int, reservationID crypt.ID) string {
-		return CancelReservation(
-			sessionKey, "cancel@example", codeFingerprint, crypt.HashFingerprint(codeFingerprint),
-			size, eventID, 1100, reservationID,
-		).ErrorCode
+	cancel := func(sessionKey crypt.Key, reservationID crypt.ID) string {
+		return CancelReservation(sessionKey, codeFingerprint, eventID, 1100, reservationID).ErrorCode
 	}
 
-	expectReservationCode(t, "missing id", cancel(first.Session, 0, ""), errcode.ReservationNotFound)
-	expectReservationCode(t, "unknown id", cancel(first.Session, 0, "no-such-id"), errcode.ReservationNotFound)
-	expectReservationCode(t, "no session", cancel("no-such-session", 0, first.Id), errcode.SessionInvalid)
-	expectReservationCode(t, "success", cancel(first.Session, 0, first.Id), "")
+	expectReservationCode(t, "missing id", cancel(first.Session, ""), errcode.ReservationNotFound)
+	expectReservationCode(t, "unknown id", cancel(first.Session, "no-such-id"), errcode.ReservationNotFound)
+	expectReservationCode(t, "no session", cancel("no-such-session", first.Id), errcode.SessionInvalid)
+	expectReservationCode(t, "success", cancel(first.Session, first.Id), "")
 }

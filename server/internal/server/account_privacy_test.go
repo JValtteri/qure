@@ -45,9 +45,6 @@ func emailEndpoints(t *testing.T) []emailEndpoint {
 	resetCookieTestState(t)
 	eventID := httpOwnershipEvent(t, 2300000061, httpOwnSlot)
 	return []emailEndpoint{
-		{"login", loginUser, "/api/user/login", func(email string) string {
-			return loginBody(email, cookieTestPassword)
-		}},
 		{"register", registerUser, "/api/user/register", func(email string) string {
 			return utils.UnloadJSON(ware.RegisterRequest{User: email, Password: cookieTestPassword})
 		}},
@@ -81,15 +78,43 @@ func TestWellFormedEmailPassesValidation(t *testing.T) {
 	}
 }
 
+// Accounts created before the email format check may have any name; login
+// must not lock them out.
+func TestLegacyNonEmailAccountCanLogIn(t *testing.T) {
+	resetCookieTestState(t)
+	cookieTestUser(t, "bob")
+
+	response := callHandler(loginUser, "/api/user/login", loginBody("bob", cookieTestPassword))
+
+	var auth ware.Authentication
+	decodeAuthBody(t, response, &auth)
+	if response.Code != http.StatusOK || !auth.Authenticated {
+		t.Fatalf("legacy login: status %d, body %s", response.Code, response.Body.String())
+	}
+	assertIssuedSessionCookie(t, response, true)
+}
+
+// Without the format check, a non-email name is just another user name: an
+// unknown one fails exactly like a wrong password.
+func TestUnknownNonEmailLoginMatchesWrongPassword(t *testing.T) {
+	resetCookieTestState(t)
+	cookieTestUser(t, "bob")
+
+	wrongPassword := callHandler(loginUser, "/api/user/login", loginBody("bob", "wrong-password"))
+	unknown := callHandler(loginUser, "/api/user/login", loginBody("carol", cookieTestPassword))
+
+	assertSameResponse(t, wrongPassword, unknown)
+}
+
 // The first admin account is created with the name "admin", which is not an
 // email address; it must still be able to log in.
 func TestFirstAdminNameCanStillLogIn(t *testing.T) {
 	resetCookieTestState(t)
-	setupFirstAdminUser(ware.FirstAdminName, func(_ *crypt.Key, _ int) (crypt.Key, error) {
+	setupFirstAdminUser("admin", func(_ *crypt.Key, _ int) (crypt.Key, error) {
 		return cookieTestPassword, nil
 	})
 
-	response := callHandler(loginUser, "/api/user/login", loginBody(ware.FirstAdminName, cookieTestPassword))
+	response := callHandler(loginUser, "/api/user/login", loginBody("admin", cookieTestPassword))
 
 	var auth ware.Authentication
 	decodeAuthBody(t, response, &auth)

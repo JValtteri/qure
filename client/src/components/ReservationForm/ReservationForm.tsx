@@ -8,7 +8,7 @@ import { makeReservation, type Timeslot } from '../../api/api';
 import { validEmail } from '../../utils/utils';
 import { requestRefresh, type AuthState } from '../../state/appState';
 import { clearValidationFields, handleRequestError, markFields } from '../../api/fieldErrors';
-import { requestErrorText, serverErrorText } from '../../api/serverError';
+import { RESERVATION_FAILED, requestErrorText, serverErrorText } from '../../api/serverError';
 
 import Dialog from '../common/Dialog/Dialog';
 import TimeslotList from '../TimeslotList/TimeslotList';
@@ -122,7 +122,7 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
             if (reservation.Error !== "" ) {
                 // The server doesn't say whether the email has an account, so
                 // a visitor gets a neutral hint to log in if they have one.
-                const message = anonymous && reservation.ErrorCode === "reservation_failed"
+                const message = anonymous && reservation.ErrorCode === RESERVATION_FAILED
                     ? t("error.reservation failed anonymous")
                     : serverErrorText(t, reservation);
                 showConfirmation(<ReserveFailed message={message} />);

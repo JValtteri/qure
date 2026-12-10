@@ -76,8 +76,8 @@ function renderForm(loggedIn: boolean) {
     );
 }
 
-/** Fills in and submits the booking form, then dismisses the confirmation. */
-async function reserve(loggedIn: boolean) {
+/** Fills in and submits the booking form. */
+async function submitReservation(loggedIn: boolean) {
     fireEvent.click(document.querySelector('.timeslot-list-card') as HTMLElement);
     fireEvent.change(screen.getByLabelText('event.reservation size'), { target: { value: '2' } });
     if (!loggedIn) {
@@ -86,6 +86,11 @@ async function reserve(loggedIn: boolean) {
     }
     fireEvent.click(screen.getByRole('button', { name: 'event.reserve' }));
     await waitFor(() => expect(api.makeReservation).toHaveBeenCalled());
+}
+
+/** Fills in and submits the booking form, then dismisses the confirmation. */
+async function reserve(loggedIn: boolean) {
+    await submitReservation(loggedIn);
     fireEvent.click(await screen.findByRole('button', { name: 'common.ok' }));
 }
 
@@ -142,8 +147,14 @@ describe('anonymous booker sets a password', () => {
         api.makeReservation.mockResolvedValue(reservation());
         renderForm(true);
 
-        await reserve(true);
+        await submitReservation(true);
 
+        // Wait for the booking to complete and dismiss its confirmation: that
+        // is when an anonymous booking opens the dialog.
+        expect(await screen.findByText('notification.reservation successfull')).toBeVisible();
+        expect(screen.getByText(reservationID)).toBeVisible();
+        fireEvent.click(screen.getByRole('button', { name: 'common.ok' }));
+        await waitFor(() => expect(screen.getByText('notification.reservation successfull')).not.toBeVisible());
         expect(passwordDialogShown()).toBe(false);
     });
 

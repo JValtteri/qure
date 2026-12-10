@@ -60,7 +60,7 @@ func TestClientReservationViewsUseStoredState(t *testing.T) {
 	if second.Error != "" || second.Confirmed != 0 {
 		t.Fatalf("second reservation should be queued: %+v", second)
 	}
-	if err := CancelReservation(firstKey, "list-first@example.com", "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 0, eventID, timeslot, first.Id); err.Error != "" {
+	if err := CancelReservation(firstKey, "0.0.0.0", eventID, timeslot, first.Id); err.Error != "" {
 		t.Fatalf("cancel: %s", err.Error)
 	}
 
@@ -207,7 +207,7 @@ func TestConcurrentAmendAndCancelHaveOneFinalState(t *testing.T) {
 				case 1:
 					MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, timeslot, initial.Id)
 				default:
-					CancelReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 0, eventID, timeslot, initial.Id)
+					CancelReservation(key, "0.0.0.0", eventID, timeslot, initial.Id)
 				}
 			}
 		}(worker)
@@ -266,7 +266,7 @@ func TestQueuePromotionUpdatesConfirmedCountsOnce(t *testing.T) {
 		waiting = append(waiting, res)
 	}
 
-	canceled := CancelReservation(clients[0], emails[0], "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 0, eventID, timeslot, first.Id)
+	canceled := CancelReservation(clients[0], "0.0.0.0", eventID, timeslot, first.Id)
 	if canceled.Error != "" {
 		t.Fatalf("cancel: %s", canceled.Error)
 	}

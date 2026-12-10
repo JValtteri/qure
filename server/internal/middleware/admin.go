@@ -325,10 +325,6 @@ func enhancedAdminAuthority(credentials state.Credentials) (bool, string, error)
 	return true, username, nil
 }
 
-func busySuccessResponse() SuccessResponse {
-	return SuccessResponse{Success: false, Error: busyMessage, ErrorCode: errcode.ServerBusy}
-}
-
 func logGdprFormat(username string, requestedAction string, success bool) string {
 	// [Unknown] is reserved for requests whose session key identifies no
 	// client at all. Once a client is identifiable, the authority check returns

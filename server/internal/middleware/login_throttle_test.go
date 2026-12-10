@@ -136,6 +136,45 @@ func TestLoginThrottleBacksOffAndResetsOnSuccess(t *testing.T) {
 	}
 }
 
+// A login in flight holds its guess, so a parallel login on the account's
+// last guess before back-off is refused without any hash work.
+func TestParallelLoginsCannotShareTheLastGuess(t *testing.T) {
+	useTestLoginThrottle(t)
+	registerThrottleTestUser(t, "parallel@example", "correct-password")
+	login("parallel@example", "wrong-password")
+	login("parallel@example", "wrong-password")
+
+	held := make(chan struct{})
+	release := make(chan struct{})
+	var first atomic.Bool
+	var others atomic.Int64
+	t.Cleanup(crypt.ObserveHashOperationsForTest(func() {
+		if first.CompareAndSwap(false, true) {
+			close(held)
+			<-release
+			return
+		}
+		others.Add(1)
+	}))
+	done := make(chan Authentication)
+	go func() { done <- login("parallel@example", "wrong-password") }()
+	<-held
+
+	parallel := login("parallel@example", "correct-password")
+	close(release)
+	<-done
+
+	if parallel.Authenticated {
+		t.Errorf("parallel login on the last guess authenticated")
+	}
+	if n := others.Load(); n != 0 {
+		t.Errorf("parallel login on the last guess ran %d hash operations, want 0", n)
+	}
+	if login("parallel@example", "correct-password").Authenticated {
+		t.Errorf("login allowed after the 3rd failure, want back-off")
+	}
+}
+
 func TestLoginThrottleIsPerAccount(t *testing.T) {
 	useTestLoginThrottle(t)
 	registerThrottleTestUser(t, "victim@example", "correct-password")

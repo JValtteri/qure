@@ -12,6 +12,9 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 Local commit should be made at the end of a task.
 When merging branches, prefer rebase.
+Never push to `main`, or merge into a local `main` that will be pushed: repo rules forbid it.
+All changes go through a pull request and must pass the test suite. Do the work on a branch,
+push the branch, and leave creating and merging the PR to the maintainer.
 
 ### Timezones in client tests (recurring CI failure, 3+ times)
 

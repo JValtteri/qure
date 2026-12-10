@@ -15,6 +15,8 @@
   --yellow-color:           #aaaa77;
   --warning-color:          #d41f1f;
   --dim-warning-color:      #a41f1f;
+  --free-color:             #5cc86a;
+  --full-color:             #e05a5a;
 
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;

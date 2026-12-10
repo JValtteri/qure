@@ -5,7 +5,7 @@ import { Signal } from '@preact/signals-react';
 import { useSignals } from "@preact/signals-react/runtime";
 
 import { login, registerUser } from '../../api/api';
-import { clearValidationFields, markValidationFields, requestErrorMessage } from '../../api/fieldErrors';
+import { clearValidationFields, handleRequestError } from '../../api/fieldErrors';
 import { useTranslation } from '../../context/useTranslation';
 import { MAX_EMAIL_LENGTH, MAX_PASSWORD_LENGTH } from '../../api/inputLimits';
 import { closeLoginDialog, loginSucceeded } from '../../state/appState';
@@ -35,19 +35,20 @@ function LoginDialog({showLogin}: Props) {
   const passInput2 = document.getElementById("password-confirm");
 
   const submit = async () => {
-    let auth = null;
-    let fieldError = false;
+    let auth;
     try {
         auth = await login(username, password);
     } catch (error: unknown) {
-        fieldError = markValidationFields(error, { User: "email", Password: "password" });
-        console.warn(requestErrorMessage(error));
+        handleRequestError(error, { User: "email", Password: "password" }, () => {
+          labelWrongCredentials(emailInput, passInput);
+        });
+        return;
     }
     if ( auth != null ) {
       loginSucceeded(username, auth.Role);
       clearValidationFields(["email", "password", "password-confirm"]);
       setPassword("");
-    } else if (!fieldError) {
+    } else {
       labelWrongCredentials(emailInput, passInput);
     }
   };
@@ -73,15 +74,10 @@ function LoginDialog({showLogin}: Props) {
         clearValidationFields(["email", "password", "password-confirm"]);
         setNewAccount(false);
       } catch (error: unknown) {
-        const message = requestErrorMessage(error);
-        const fieldError = markValidationFields(error, {
+        handleRequestError(error, {
           User: "email",
           Password: ["password", "password-confirm"],
-        });
-        console.warn(message);
-        if (!fieldError) {
-          setRegisterErr(t(message));
-        }
+        }, (message) => setRegisterErr(t(message)));
       }
   }
 

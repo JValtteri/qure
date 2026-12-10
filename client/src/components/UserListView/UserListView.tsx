@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { adminDeleteUser, changeUserRole, listAllClients, type ClientResponse } from '../../api/api';
-import { markValidationFields, requestErrorMessage } from '../../api/fieldErrors';
+import { handleRequestError } from '../../api/fieldErrors';
 import { useTranslation } from '../../context/useTranslation';
 
 import Frame from '../common/Frame/Frame';
@@ -58,6 +58,11 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
         setNewRole(role);
     }
 
+    const showError = (message: string) => {
+        setPopupMessage(`Error: ${message}`);
+        setShowPopup(true);
+    };
+
     const handleAdminDeleteUserRequest = async (adminPassword: string) => {
         try {
             const resp = await adminDeleteUser(targetClient.Email, adminPassword);
@@ -70,13 +75,8 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
             setShowDeleteDialog(false);
             setShowUserCard(false);
         } catch (error: unknown) {
-            const message = requestErrorMessage(error);
-            const fieldError = markValidationFields(error, { Password: "confirm-delete-password" });
-            console.warn(message);
-            if (fieldError) {
-                return;
-            }
-            setPopupMessage(`Error: ${message}`);
+            handleRequestError(error, { Password: "confirm-delete-password" }, showError);
+            return;
         }
         setShowPopup(true);
     }
@@ -93,13 +93,8 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
             setShowRoleDialog(false);
             setShowUserCard(false);
         } catch (error: unknown) {
-            const message = requestErrorMessage(error);
-            const fieldError = markValidationFields(error, { Password: "confirm-role-password" });
-            console.warn(message);
-            if (fieldError) {
-                return;
-            }
-            setPopupMessage(t(`Error: ${message}`));
+            handleRequestError(error, { Password: "confirm-role-password" }, showError);
+            return;
         }
         setShowPopup(true);
     }

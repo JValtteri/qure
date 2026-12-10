@@ -7,7 +7,7 @@ import { useSignals } from "@preact/signals-react/runtime";
 import { makeReservation, type Timeslot } from '../../api/api';
 import { validEmail } from '../../utils/utils';
 import { requestRefresh, type AuthState } from '../../state/appState';
-import { clearValidationFields, markValidationFields, requestErrorMessage } from '../../api/fieldErrors';
+import { clearValidationFields, handleRequestError, markFields } from '../../api/fieldErrors';
 
 import Dialog from '../common/Dialog/Dialog';
 import TimeslotList from '../TimeslotList/TimeslotList';
@@ -67,13 +67,13 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
             </>);
             return;
         } else if ( groupSize < MIN_PARTY_SIZE || groupSize > MAX_PARTY_SIZE ) {
-            document.getElementById("group-size")?.classList.add("wrong");
+            markFields(["group-size"]);
             showConfirmation(<>
                 <MarkdownRenderer content={t("error.missing size")} />
             </>);
             return;
         } else if ( !validEmail(email) ) {
-            document.getElementById("reserve-email")?.classList.add("wrong");
+            markFields(["reserve-email"]);
             showConfirmation(<>
                 <MarkdownRenderer content={t("error.missing email")} />
             </>);
@@ -106,11 +106,9 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                 resumeSession();
             }
         } catch (error: unknown) {
-            const mapped = markValidationFields(error, { User: "reserve-email", Size: "group-size" });
-            if (!mapped) {
-                showConfirmation(<ReserveFailed error={requestErrorMessage(error)} />);
-            }
-            console.warn(requestErrorMessage(error));
+            handleRequestError(error, { User: "reserve-email", Size: "group-size" }, (message) => {
+                showConfirmation(<ReserveFailed error={message} />);
+            });
         }
     };
 

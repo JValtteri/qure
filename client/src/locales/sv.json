@@ -95,6 +95,24 @@
         "changeing role": "Ändrar '{name}' roll till '{role}'",
         "are you sure": "Är du säker på att du vill göra detta?"
     },
+    "server-error": {
+        "invalid_request": "Ogiltig begäran. Kontrollera formuläret och försök igen.",
+        "auth_failed": "Autentiseringen misslyckades.",
+        "session_invalid": "Din session har gått ut. Logga in igen.",
+        "user_not_found": "Användaren hittades inte.",
+        "username_too_short": "Användarnamnet måste vara minst {min} tecken.",
+        "password_too_short": "Lösenordet måste vara minst {min} tecken.",
+        "email_taken": "E-postadressen är redan registrerad.",
+        "event_not_found": "Evenemanget hittades inte.",
+        "reservation_not_found": "Bokningen hittades inte.",
+        "invalid_size": "Ogiltig gruppstorlek.",
+        "no_change": "Bokningen ändrades inte.",
+        "reservation_failed": "Bokningen kunde inte göras.",
+        "server_error": "Ett serverfel uppstod. Försök igen senare.",
+        "rate_limited": "För många förfrågningar. Vänta en stund och försök igen.",
+        "network_error": "Kunde inte nå servern. Kontrollera anslutningen och försök igen.",
+        "unknown": "Något gick fel. Försök igen."
+    },
     "policy": {
         "name": "användarvillkor"
     },
@@ -104,9 +122,5 @@
     "Size": "Storlek",
     "Role": "Roll",
     "CreatedDt": "Skapad",
-    "ExpiresDt": "Upphör",
-    "Error: Authentication failed": "Autentisering misslyckades",
-    "Username length must be at least 4 characters": "Användarnamnet måste vara minst 4 tecken",
-    "Password length must be at least 3 characters": "Lösenordet måste vara minst 3 tecken",
-    "error creating client: error: client email not unique": "Användarnamnet är redan registrerat"
+    "ExpiresDt": "Upphör"
 }

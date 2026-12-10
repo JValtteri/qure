@@ -4,6 +4,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useSignals } from "@preact/signals-react/runtime";
 
 import { fetchEvents, type EventResponse } from './api/api';
+import { requestErrorText } from './api/serverError';
+import { useTranslation } from './context/useTranslation';
 import { requestedUpdate, show, showLogin, user } from './state/appState';
 
 import Spinner from './components/Spinner/Spinner';
@@ -20,9 +22,10 @@ const Popup = lazy(() => import('./components/Popup/Popup'));
 
 function App() {
     useSignals();
+    const {t} = useTranslation();
 
     const [errorVisible, setErrorVisible] = useState(false);
-    const [serverError, setServerError] = useState("");
+    const [serverError, setServerError] = useState<unknown>(null);
     const [events, setEvents] = useState(new Array<EventResponse>());
     const eventsGeneration = useRef(0);
     const previousAuth = useRef("");
@@ -45,7 +48,10 @@ function App() {
     }, []);
 
     useEffect(() => {
-        resumeSession(setServerError, setErrorVisible);
+        void resumeSession(error => {
+            setServerError(error);
+            setErrorVisible(true);
+        });
     }, []);
 
     useEffect(() => {
@@ -86,7 +92,7 @@ function App() {
                     <LoginDialog showLogin={showLogin}/> }
                 { errorVisible &&
                     <Popup show={errorVisible} onHide={() => setErrorVisible(false)} className='error'>
-                        {serverError}
+                        {requestErrorText(t, serverError)}
                     </Popup>
                 }
             </Suspense>

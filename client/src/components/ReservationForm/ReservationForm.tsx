@@ -8,6 +8,7 @@ import { makeReservation, type Timeslot } from '../../api/api';
 import { validEmail } from '../../utils/utils';
 import { requestRefresh, type AuthState } from '../../state/appState';
 import { clearValidationFields, handleRequestError, markFields } from '../../api/fieldErrors';
+import { requestErrorText, serverErrorText } from '../../api/serverError';
 
 import Dialog from '../common/Dialog/Dialog';
 import TimeslotList from '../TimeslotList/TimeslotList';
@@ -91,7 +92,7 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
         try {
             const reservation = await makeReservation(email, groupSize, eventID, selectedSlot.value);
             if (reservation.Error !== "" ) {
-                showConfirmation(<ReserveFailed error={reservation.Error} />);
+                showConfirmation(<ReserveFailed message={serverErrorText(t, reservation)} />);
             } else if ( reservation.Confirmed < reservation.Size ) {
                 showConfirmation(<ReservePartial
                     confirmed={reservation.Confirmed}
@@ -114,8 +115,8 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                 resumeSession();
             }
         } catch (error: unknown) {
-            handleRequestError(error, { User: "reserve-email", Size: "group-size" }, (message) => {
-                showConfirmation(<ReserveFailed error={message} />);
+            handleRequestError(error, { User: "reserve-email", Size: "group-size" }, () => {
+                showConfirmation(<ReserveFailed message={requestErrorText(t, error)} />);
             });
         }
     };

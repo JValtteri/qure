@@ -141,6 +141,23 @@ test("registration falls back to the inline error when no field maps", async () 
     fillRegistration("user@example.com", "hunter2", "hunter2");
     submitForm(container);
 
-    expect(await screen.findByText("boom")).toBeInTheDocument();
-    expect(container.querySelector("#register-error")).toHaveTextContent("boom");
+    expect(await screen.findByText("server-error.unknown")).toBeInTheDocument();
+    expect(container.querySelector("#register-error")).toHaveTextContent("server-error.unknown");
+});
+
+test("registration shows the translated server error code", async () => {
+    registerMock.mockResolvedValue({
+        SessionKey: "",
+        Error: "Password length must be at least 8 characters",
+        ErrorCode: "password_too_short",
+        ErrorParams: { min: "8" },
+    });
+
+    const { container } = renderLoginDialog();
+    fireEvent.click(screen.getByLabelText(/login\.new account/));
+    fillRegistration("user@example.com", "hunter2", "hunter2");
+    submitForm(container);
+
+    expect(await screen.findByText("server-error.password_too_short")).toBeInTheDocument();
+    expect(screen.queryByText(/Password length must be/)).not.toBeInTheDocument();
 });

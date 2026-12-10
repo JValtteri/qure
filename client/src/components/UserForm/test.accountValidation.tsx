@@ -10,7 +10,7 @@ import {
     editPassword,
     listReservations,
 } from '../../api/api';
-import { ApiValidationError } from '../../api/apiError';
+import { ApiError, ApiValidationError } from '../../api/apiError';
 import { resetAppState } from '../../state/appState';
 import UserForm from './UserForm';
 
@@ -29,7 +29,8 @@ jest.mock('../../api/api', () => ({
 
 // Keys in this dictionary come back translated; any other key is returned as-is.
 const mockTranslations: Record<string, string> = {
-    'Error: Authentication failed': 'Tunnistautuminen epäonnistui',
+    'server-error.auth_failed': 'Tunnistautuminen epäonnistui',
+    'server-error.rate_limited': 'Liian monta pyyntöä',
 };
 jest.mock('../../context/useTranslation', () => ({
     useTranslation: () => ({ t: (key: string) => mockTranslations[key] ?? key }),
@@ -117,7 +118,7 @@ describe('UserForm account validation', () => {
         fillPasswordChange('old-password', 'new-password', 'new-password');
         fireEvent.click(document.getElementById('apply-button')!);
 
-        expect(await screen.findByText('Error: boom')).toBeInTheDocument();
+        expect(await screen.findByText('server-error.unknown')).toBeInTheDocument();
     });
 
     test('self delete maps backend password errors to the dialog input', async () => {
@@ -145,10 +146,10 @@ describe('UserForm account validation', () => {
         fireEvent.change(dialogInput, { target: { value: 'password' } });
         fireEvent.click(screen.getByRole('button', { name: 'user.confirm delete account' }));
 
-        expect(await screen.findByText('Error: boom')).toBeInTheDocument();
+        expect(await screen.findByText('server-error.unknown')).toBeInTheDocument();
     });
     test('password change backend error popup is translated', async () => {
-        api.editPassword.mockResolvedValue({ Success: false, Error: 'Authentication failed', SessionKey: '' });
+        api.editPassword.mockResolvedValue({ Success: false, Error: 'Authentication failed', ErrorCode: 'auth_failed', SessionKey: '' });
         renderAccount();
 
         fillPasswordChange('wrong-password', 'new-password', 'new-password');
@@ -158,17 +159,17 @@ describe('UserForm account validation', () => {
     });
 
     test('password change request failure popup is translated', async () => {
-        api.editPassword.mockRejectedValue(new Error('Authentication failed'));
+        api.editPassword.mockRejectedValue(new ApiError(429, 'HTTP error! Status: 429', 'rate_limited'));
         renderAccount();
 
         fillPasswordChange('wrong-password', 'new-password', 'new-password');
         fireEvent.click(document.getElementById('apply-button') as HTMLButtonElement);
 
-        expect(await screen.findByText('Tunnistautuminen epäonnistui')).toBeInTheDocument();
+        expect(await screen.findByText('Liian monta pyyntöä')).toBeInTheDocument();
     });
 
     test('self delete backend error popup is translated', async () => {
-        api.deleteUser.mockResolvedValue({ Success: false, Error: 'Authentication failed', SessionKey: '' });
+        api.deleteUser.mockResolvedValue({ Success: false, Error: 'Authentication failed', ErrorCode: 'auth_failed', SessionKey: '' });
         renderAccount();
 
         fireEvent.click(document.getElementById('delete-account')!);

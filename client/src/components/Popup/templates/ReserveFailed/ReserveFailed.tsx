@@ -1,17 +1,17 @@
 import { useTranslation } from "../../../../context/useTranslation";
 
 interface Props {
-    error: string;
+    message: string;    // already translated
 }
 
-function ReserveFailed({error}: Props) {
+function ReserveFailed({message}: Props) {
     const {t} = useTranslation();
     return (
         <>
             <h3 className='centered'>
                 {t("error.reservation failed")}
             </h3>
-            <p className='centered'>{t(error)}</p>
+            <p className='centered'>{message}</p>
         </>
     );
 }

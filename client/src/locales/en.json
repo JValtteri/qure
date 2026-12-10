@@ -95,6 +95,24 @@
         "changeing role": "Changing '{name}' to '{role}'",
         "are you sure": "Are you sure you want to do this?"
     },
+    "server-error": {
+        "invalid_request": "The request was invalid. Please check the form and try again.",
+        "auth_failed": "Authentication failed.",
+        "session_invalid": "Your session has expired. Please log in again.",
+        "user_not_found": "User not found.",
+        "username_too_short": "Username must be at least {min} characters.",
+        "password_too_short": "Password must be at least {min} characters.",
+        "email_taken": "This email is already registered.",
+        "event_not_found": "Event not found.",
+        "reservation_not_found": "Reservation not found.",
+        "invalid_size": "Invalid group size.",
+        "no_change": "The reservation was not changed.",
+        "reservation_failed": "The reservation could not be made.",
+        "server_error": "Something went wrong on the server. Please try again later.",
+        "rate_limited": "Too many requests. Please wait a moment and try again.",
+        "network_error": "Could not reach the server. Check your connection and try again.",
+        "unknown": "Something went wrong. Please try again."
+    },
     "policy": {
         "name": "privacy policy"
     },
@@ -104,9 +122,5 @@
     "Size": "Size",
     "Role": "Role",
     "CreatedDt": "Created",
-    "ExpiresDt": "Expires",
-    "Error: Authentication failed": "Authentication failed",
-    "Username length must be at least 4 characters": "Username length must be at least 4 characters",
-    "Password length must be at least 3 characters": "Password length must be at least 3 characters",
-    "error creating client: error: client email not unique": "Email not unique"
+    "ExpiresDt": "Expires"
 }

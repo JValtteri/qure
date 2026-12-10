@@ -1,15 +1,28 @@
-import { ApiValidationError } from "./apiError";
+import { ApiError, ApiValidationError } from "./apiError";
 
 type ValidationErrorBody = {
     Error?: unknown;
+    ErrorCode?: unknown;
+    ErrorParams?: unknown;
     Fields?: unknown;
 };
 
+/** Client-side error code for a failure that carries no readable body. */
+function statusErrorCode(status: number): string | undefined {
+    if (status === 429) {
+        return "rate_limited";
+    }
+    if (status >= 500) {
+        return "server_error";
+    }
+    return undefined;
+}
+
 /**
- * Keep only string field reasons; anything malformed is dropped so callers can
+ * Keep only string values (field reasons, error params); anything malformed is dropped so callers can
  * rely on `fields` being a plain `Record<string, string>`.
  */
-function parseValidationFields(value: unknown): Record<string, string> {
+function parseStringRecord(value: unknown): Record<string, string> {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
         return {};
     }
@@ -44,7 +57,14 @@ async function throwValidationError(response: Response): Promise<never> {
     const message = typeof body.Error === "string" && body.Error.length > 0
         ? body.Error
         : `HTTP error! Status: ${response.status}`;
-    throw new ApiValidationError(response.status, message, parseValidationFields(body.Fields));
+    const code = typeof body.ErrorCode === "string" && body.ErrorCode.length > 0 ? body.ErrorCode : undefined;
+    throw new ApiValidationError(
+        response.status,
+        message,
+        parseStringRecord(body.Fields),
+        code,
+        parseStringRecord(body.ErrorParams),
+    );
 }
 
 export async function generalRequest(
@@ -68,7 +88,7 @@ export async function generalRequest(
         if (response.status === 400) {
             return throwValidationError(response);
         }
-        throw new Error(`HTTP error! Status: ${response.status}`)
+        throw new ApiError(response.status, `HTTP error! Status: ${response.status}`, statusErrorCode(response.status));
     }
     return response;
 }

@@ -74,7 +74,7 @@ describe('EventCreation client limits', () => {
 
     test('a validation error maps the offending field and reports the message', async () => {
         makeEventMock.mockRejectedValue(
-            new ApiValidationError(400, 'invalid request', { Name: 'too long' })
+            new ApiValidationError(400, 'invalid request', { Name: 'too long' }, 'invalid_request')
         );
         const { update } = renderEditor();
         fillRequiredFields();
@@ -83,7 +83,7 @@ describe('EventCreation client limits', () => {
 
         await waitFor(() => expect(makeEventMock).toHaveBeenCalled());
         await waitFor(() => expect(document.getElementById('event-name')).toHaveClass('wrong'));
-        expect(screen.getByText(/invalid request/)).toBeInTheDocument();
+        expect(screen.getByText(/server-error\.invalid_request/)).toBeInTheDocument();
         expect(update).not.toHaveBeenCalled();
     });
 
@@ -112,7 +112,7 @@ describe('EventCreation client limits', () => {
 
     test('an error without a mapped field falls back to the popup message', async () => {
         makeEventMock.mockRejectedValue(
-            new ApiValidationError(400, 'invalid request', { EventID: 'bad id' })
+            new ApiValidationError(400, 'invalid request', { EventID: 'bad id' }, 'invalid_request')
         );
         renderEditor();
         fillRequiredFields();
@@ -120,7 +120,7 @@ describe('EventCreation client limits', () => {
         fireEvent.click(screen.getByText('event.save-draft'));
 
         await waitFor(() => expect(makeEventMock).toHaveBeenCalled());
-        expect(await screen.findByText('invalid request')).toBeInTheDocument();
+        expect(await screen.findByText('server-error.invalid_request')).toBeInTheDocument();
     });
 
     test('more than the maximum timeslots blocks saving without calling the API', async () => {

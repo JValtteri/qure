@@ -39,12 +39,12 @@ func TestEventManipulationValidationRejectsInvalidCreate(t *testing.T) {
 		},
 		{
 			name:  "overlong name",
-			event: model.Event{Name: strings.Repeat("a", 121)},
+			event: model.Event{Name: strings.Repeat("a", 36)},
 			want:  `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"Name":"too long"}}`,
 		},
 		{
 			name:  "overlong short description",
-			event: model.Event{Name: "Event", ShortDescription: strings.Repeat("a", 281)},
+			event: model.Event{Name: "Event", ShortDescription: strings.Repeat("a", 41)},
 			want:  `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"ShortDescription":"too long"}}`,
 		},
 		{

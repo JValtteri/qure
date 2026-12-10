@@ -9,8 +9,8 @@ export const MAX_PASSWORD_LENGTH = 128;
 export const MIN_PARTY_SIZE = 1;
 export const MAX_PARTY_SIZE = 100;
 
-export const MAX_EVENT_NAME_LENGTH = 120;
-export const MAX_SHORT_DESC_LENGTH = 280;
+export const MAX_EVENT_NAME_LENGTH = 35;
+export const MAX_SHORT_DESC_LENGTH = 40;
 export const MAX_LONG_DESC_LENGTH = 5000;
 export const MAX_TIMESLOTS = 100;
 export const MIN_SLOT_SIZE = 1;

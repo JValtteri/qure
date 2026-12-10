@@ -39,7 +39,7 @@ func TestLoadUnloadJSON(t *testing.T) {
         t.Errorf("JSON unmarshal error: %v" , err)
     }
     var got []byte = []byte(UnloadJSON(obj))
-    if bytes.Contains(got, []byte(`"shortDescription": "Lorem ipsum dolor sit amet, meis illud at his"`)) {
+    if bytes.Contains(got, []byte(`"shortDescription": "Lorem ipsum dolor sit amet"`)) {
         t.Errorf("Expected: shortDescription to contain lorem ipsum. Got: %v\n", string(got))
     }
 }

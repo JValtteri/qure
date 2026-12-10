@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	maxEventNameLen = 120
-	maxShortDescLen = 280
+	maxEventNameLen = 35
+	maxShortDescLen = 40
 	maxLongDescLen  = 5000
 	maxTimeslots    = 100
 	minSlotSize     = 1

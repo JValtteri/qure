@@ -19,7 +19,16 @@ type Response interface {
 	PasswordChangeResponse |
 	[]model.Event |
 	[]ReservationResponse |
-	[]model.Client
+	[]model.Client |
+	ReservationEmailResponse
+}
+
+// ReservationEmailResponse carries a reservation owner's email. It is sent
+// only on an explicit, logged admin request.
+type ReservationEmailResponse struct {
+	Email		string
+	Error		string
+	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
 }
 
 type RegistrationResponse struct {

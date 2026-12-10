@@ -19,7 +19,8 @@ type Request interface {
 	UserEventRequest |
 	PasswordChangeRequest |
 	EnhancedUserRequest |
-	RoleChangeRequest
+	RoleChangeRequest |
+	AdminReservationRequest
 }
 
 type EventRequest struct {
@@ -99,6 +100,15 @@ type EnhancedUserRequest struct {
 	Fingerprint	string
 	HashPrint	crypt.Hash
 	Password	crypt.Key
+}
+
+// AdminReservationRequest targets any reservation by ID. The owner is looked
+// up by the server, so the request never carries the owner's email.
+type AdminReservationRequest struct {
+	Id			crypt.ID
+	Size		int
+	SessionKey	crypt.Key
+	Fingerprint	string
 }
 
 type UniversalRequest struct {

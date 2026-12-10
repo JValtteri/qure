@@ -179,6 +179,53 @@ func AdminRemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	}
 }
 
+// AdminAmendReservation changes the size of any reservation. Changes to
+// another user's booking are logged as GDPR processing events.
+func AdminAmendReservation(rq AdminReservationRequest) ReservationResponse {
+	action := fmt.Sprintf("change reservation '%s' size to %d", rq.Id, rq.Size)
+	if !adminActionAuthorized(rq.SessionKey, rq.Fingerprint, action) {
+		return ReservationResponse{Error: "Authentication failed", ErrorCode: errcode.AuthFailed}
+	}
+	return reservationViewToResponse(state.AdminAmendReservation(rq.Id, rq.Size))
+}
+
+// AdminCancelReservation removes any reservation. Removing another user's
+// booking is logged as a GDPR processing event.
+func AdminCancelReservation(rq AdminReservationRequest) ReservationResponse {
+	action := fmt.Sprintf("cancel reservation '%s'", rq.Id)
+	if !adminActionAuthorized(rq.SessionKey, rq.Fingerprint, action) {
+		return ReservationResponse{Error: "Authentication failed", ErrorCode: errcode.AuthFailed}
+	}
+	return reservationViewToResponse(state.AdminCancelReservation(rq.Id))
+}
+
+// AdminRevealReservationEmail returns the email of a reservation's owner.
+// Reservation lists never carry it; every reveal is logged to comply with
+// GDPR Article 33:1,3 and Article 34:6.
+func AdminRevealReservationEmail(rq AdminReservationRequest) ReservationEmailResponse {
+	action := fmt.Sprintf("email of reservation '%s''s owner", rq.Id)
+	if !adminActionAuthorized(rq.SessionKey, rq.Fingerprint, action) {
+		return ReservationEmailResponse{Error: "Authentication failed", ErrorCode: errcode.AuthFailed}
+	}
+	email, found := state.GetReservationOwnerEmail(rq.Id)
+	if !found {
+		return ReservationEmailResponse{Error: "Reservation not found", ErrorCode: errcode.ReservationNotFound}
+	}
+	return ReservationEmailResponse{Email: email}
+}
+
+// adminActionAuthorized checks admin authority and writes the GDPR record
+// for the action, with the acting admin's identity, on success and failure.
+func adminActionAuthorized(sessionKey crypt.Key, fingerprint string, action string) bool {
+	username := ""
+	if reqUser, found := state.GetClientBySession(sessionKey); found {
+		username = reqUser.Email
+	}
+	authorized, _ := adminAuthority(sessionKey, fingerprint)
+	log.Print(logGdprFormat(username, action, authorized))
+	return authorized
+}
+
 // Checks for valid staff authority
 func staffAuthority(sessionKey crypt.Key, fingerprint string) (bool, error) {
 	auth := AuthenticateSession(AuthenticateRequest{sessionKey, fingerprint})

@@ -410,3 +410,34 @@ export async function adminGetUserReservations(
     const respBody = await response.json() as ReservationList;
     return respBody;
 }
+
+//* Admin Reservation Management *//
+
+interface ReservationEmailResponse {
+    Email:      string;
+    Error:      string;
+    ErrorCode?: string;
+    ErrorParams?: Record<string, string>;
+}
+
+export async function adminAmendReservation(reservationID: string, size: number): Promise<ReservationResponse> {
+    const body = { "Id": reservationID, "Size": size };
+    const response = await generalRequest("/api/admin/reservation/amend", "POST", body);
+    const respBody = await response.json() as ReservationResponse;
+    return respBody;
+}
+
+export async function adminCancelReservation(reservationID: string): Promise<ReservationResponse> {
+    const body = { "Id": reservationID };
+    const response = await generalRequest("/api/admin/reservation/cancel", "POST", body);
+    const respBody = await response.json() as ReservationResponse;
+    return respBody;
+}
+
+// The owner's email is never in reservation lists. Each reveal is logged by the server.
+export async function adminRevealReservationEmail(reservationID: string): Promise<ReservationEmailResponse> {
+    const body = { "Id": reservationID };
+    const response = await generalRequest("/api/admin/reservation/email", "POST", body);
+    const respBody = await response.json() as ReservationEmailResponse;
+    return respBody;
+}

@@ -69,7 +69,7 @@ func testRegisterUser(name string) (string, error) {
 		request: TRequest[ware.RegisterRequest] {
 			rtype: "POST",
 			path: "/api/user/register",
-			body: ware.RegisterRequest{User: name, Password: "password", HashPrint: crypt.Hash("0.0.0.0")},
+			body: ware.RegisterRequest{User: name, Password: "password", Fingerprint: "0.0.0.0"},
 		},
 	}
 	key, err := eventTester(data, "SessionKey")
@@ -89,7 +89,7 @@ func testRegisterDuplicateUser(name string) (string, error) {
 		request: TRequest[ware.RegisterRequest] {
 			rtype: "POST",
 			path: "/api/user/register",
-			body: ware.RegisterRequest{User: name, Password: "password", HashPrint: crypt.Hash("0.0.0.0")},
+			body: ware.RegisterRequest{User: name, Password: "password", Fingerprint: "0.0.0.0"},
 		},
 	}
 	key, err := eventTester(data, "SessionKey")
@@ -129,7 +129,7 @@ func testLoginUser(name string, password crypt.Key) (string, error) {
 		request: TRequest[ware.LoginRequest] {
 			rtype: "POST",
 			path: "/api/user/login",
-			body: ware.LoginRequest{User: name, Password: password, HashPrint: crypt.GenerateHash("0.0.0.0")},
+			body: ware.LoginRequest{User: name, Password: password, Fingerprint: "0.0.0.0"},
 		},
 	}
 	key, err := eventTester(data, "SessionKey")
@@ -153,7 +153,6 @@ func testChangePassword(user string, newPassword crypt.Key, sessionKey crypt.Key
 					User:			user,
 					SessionKey:		sessionKey,
 					Fingerprint:	"",
-					HashPrint:		crypt.Hash("0.0.0.0"),
 					Password:		"password",
 					NewPassword:	newPassword,
 			},
@@ -196,7 +195,7 @@ func testLoginAdmin(name string) (string, error) {
 		request: TRequest[ware.LoginRequest] {
 			rtype: "POST",
 			path: "/api/user/login",
-			body: ware.LoginRequest{User: name, Password: crypt.Key("adminpasswordexample"), HashPrint: crypt.GenerateHash("0.0.0.0")},
+			body: ware.LoginRequest{User: name, Password: crypt.Key("adminpasswordexample"), Fingerprint: "0.0.0.0"},
 		},
 	}
 	key, err := eventTester(data, "SessionKey")
@@ -246,7 +245,6 @@ func testReserve(sessionKey string, name string, size int, eventID crypt.ID) (st
 				SessionKey:		crypt.Key(sessionKey),
 				User:			name,
 				Fingerprint:	"0.0.0.0",
-				HashPrint:		crypt.Hash(""),
 				Size:			size,
 				EventID:		eventID,
 				Timeslot:		utils.Epoch(1100),
@@ -275,7 +273,6 @@ func testAmendReserve(reservationID crypt.ID, sessionKey string, name string, si
 				SessionKey:		crypt.Key(sessionKey),
 				User:			name,
 				Fingerprint:	"0.0.0.0",
-				HashPrint:		crypt.Hash(""),
 				Size:			size,
 				EventID:		eventID,
 				Timeslot:		utils.Epoch(1100),
@@ -304,7 +301,6 @@ func testCancelReserve(reservationID crypt.ID, sessionKey string, name string, e
 				SessionKey:		crypt.Key(sessionKey),
 				User:			name,
 				Fingerprint:	"0.0.0.0",
-				HashPrint:		crypt.Hash(""),
 				Size:			0,
 				EventID:		eventID,
 				Timeslot:		utils.Epoch(1100),

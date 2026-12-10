@@ -27,40 +27,40 @@ func expectMinParam(t *testing.T, params map[string]string, min int) {
 
 func TestRegisterErrorCodes(t *testing.T) {
 	state.ResetClients()
-	print := crypt.GenerateHash("0.0.0.0")
+	print := "0.0.0.0"
 
-	resp := Register(RegisterRequest{User: "a", Password: "long-enough-password", HashPrint: print})
+	resp := Register(RegisterRequest{User: "a", Password: "long-enough-password", Fingerprint: print})
 	expectCode(t, resp.ErrorCode, errcode.UsernameTooShort)
 	expectMinParam(t, resp.ErrorParams, c.GetConfig().MIN_USERNAME_LENGTH)
 
-	resp = Register(RegisterRequest{User: "codes@example", Password: "a", HashPrint: print})
+	resp = Register(RegisterRequest{User: "codes@example", Password: "a", Fingerprint: print})
 	expectCode(t, resp.ErrorCode, errcode.PasswordTooShort)
 	expectMinParam(t, resp.ErrorParams, c.GetConfig().MIN_PASSWORD_LENGTH)
 
-	resp = Register(RegisterRequest{User: "codes@example", Password: "long-enough-password", HashPrint: print})
+	resp = Register(RegisterRequest{User: "codes@example", Password: "long-enough-password", Fingerprint: print})
 	expectCode(t, resp.ErrorCode, "")
 	if resp.ErrorParams != nil {
 		t.Errorf("ErrorParams: expected nil on success, got %v", resp.ErrorParams)
 	}
 
-	resp = Register(RegisterRequest{User: "codes@example", Password: "long-enough-password", HashPrint: print})
+	resp = Register(RegisterRequest{User: "codes@example", Password: "long-enough-password", Fingerprint: print})
 	expectCode(t, resp.ErrorCode, errcode.RegistrationFailed)
 }
 
 func TestChangePasswordErrorCodes(t *testing.T) {
 	state.ResetClients()
-	print := crypt.GenerateHash("0.0.0.0")
-	reg := Register(RegisterRequest{User: "pass@example", Password: "long-enough-password", HashPrint: print})
+	print := "0.0.0.0"
+	reg := Register(RegisterRequest{User: "pass@example", Password: "long-enough-password", Fingerprint: print})
 
 	resp := ChangePassword(PasswordChangeRequest{
-		User: "pass@example", SessionKey: reg.SessionKey, Fingerprint: "0.0.0.0", HashPrint: print,
+		User: "pass@example", SessionKey: reg.SessionKey, Fingerprint: "0.0.0.0",
 		Password: "long-enough-password", NewPassword: "a",
 	})
 	expectCode(t, resp.ErrorCode, errcode.PasswordTooShort)
 	expectMinParam(t, resp.ErrorParams, c.GetConfig().MIN_PASSWORD_LENGTH)
 
 	resp = ChangePassword(PasswordChangeRequest{
-		User: "pass@example", SessionKey: reg.SessionKey, Fingerprint: "0.0.0.0", HashPrint: print,
+		User: "pass@example", SessionKey: reg.SessionKey, Fingerprint: "0.0.0.0",
 		Password: "wrong-password", NewPassword: "another-long-password",
 	})
 	expectCode(t, resp.ErrorCode, errcode.AuthFailed)
@@ -68,17 +68,17 @@ func TestChangePasswordErrorCodes(t *testing.T) {
 
 func TestRemoveUserErrorCodes(t *testing.T) {
 	state.ResetClients()
-	print := crypt.GenerateHash("0.0.0.0")
-	reg := Register(RegisterRequest{User: "remove@example", Password: "long-enough-password", HashPrint: print})
+	print := "0.0.0.0"
+	reg := Register(RegisterRequest{User: "remove@example", Password: "long-enough-password", Fingerprint: print})
 
 	resp := RemoveUser(EnhancedUserRequest{
-		User: "remove@example", SessionKey: reg.SessionKey, Fingerprint: "0.0.0.0", HashPrint: print,
+		User: "remove@example", SessionKey: reg.SessionKey, Fingerprint: "0.0.0.0",
 		Password: "wrong-password",
 	})
 	expectCode(t, resp.ErrorCode, errcode.AuthFailed)
 
 	resp = RemoveUser(EnhancedUserRequest{
-		User: "nobody@example", SessionKey: reg.SessionKey, Fingerprint: "0.0.0.0", HashPrint: print,
+		User: "nobody@example", SessionKey: reg.SessionKey, Fingerprint: "0.0.0.0",
 		Password: "long-enough-password",
 	})
 	expectCode(t, resp.ErrorCode, errcode.AuthFailed)
@@ -106,7 +106,7 @@ func TestAdminErrorCodesWithAdminSession(t *testing.T) {
 	if _, err := state.NewClient("admin", "admin@codes", adminPass, false); err != nil {
 		t.Fatalf("creating admin: %v", err)
 	}
-	auth := Login(LoginRequest{User: "admin@codes", Password: adminPass, HashPrint: crypt.GenerateHash("admin-print")})
+	auth := Login(LoginRequest{User: "admin@codes", Password: adminPass, Fingerprint: "admin-print"})
 	if !auth.Authenticated {
 		t.Fatalf("admin login failed: %v", auth.Error)
 	}
@@ -122,12 +122,12 @@ func TestAdminErrorCodesWithAdminSession(t *testing.T) {
 
 	roleResp := AdminChangeUserRole(RoleChangeRequest{
 		User: "nobody@codes", Role: "staff", SessionKey: auth.SessionKey, Fingerprint: "admin-print",
-		HashPrint: crypt.GenerateHash("admin-print"), Password: adminPass,
+		Password: adminPass,
 	})
 	expectCode(t, roleResp.ErrorCode, errcode.UserNotFound)
 	removeResp := AdminRemoveUser(EnhancedUserRequest{
 		User: "nobody@codes", SessionKey: auth.SessionKey, Fingerprint: "admin-print",
-		HashPrint: crypt.GenerateHash("admin-print"), Password: adminPass,
+		Password: adminPass,
 	})
 	expectCode(t, removeResp.ErrorCode, errcode.DeleteFailed)
 }

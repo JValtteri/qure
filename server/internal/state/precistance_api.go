@@ -16,6 +16,7 @@ type gobEncoder func(
 	map[crypt.ID]*model.Client,
 	map[crypt.ID]model.Event,
 	map[crypt.ID]model.Reservation,
+	[]byte,
 ) error
 
 type gobFileWriter func(string, []byte) error
@@ -45,7 +46,7 @@ func Save(filename string) {
 	func() {
 		unlock := lockAllStateRead()
 		defer unlock()
-		encodeErr = encodeGob(&buffer, clients.ByID, events, reservations.ByID)
+		encodeErr = encodeGob(&buffer, clients.ByID, events, reservations.ByID, crypt.FingerprintSecret())
 	}()
 	if encodeErr != nil {
 		log.Printf("save: encoding snapshot: %v", encodeErr)
@@ -73,6 +74,12 @@ func Load(filename string) {
 		clients.ByID = store.Clients
 		events = store.Events
 		reservations.ByID = store.Reservations
+		// A file saved before the secret was persisted has none: keep the
+		// current one. Sessions from that file hold legacy fingerprint
+		// hashes, which are re-stored with this secret on their next use.
+		if len(store.FingerprintSecret) > 0 {
+			crypt.SetFingerprintSecret(store.FingerprintSecret)
+		}
 		rebuildIndexes()
 	}
 }

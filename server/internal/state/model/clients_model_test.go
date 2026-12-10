@@ -53,7 +53,7 @@ func TestClientModel(t *testing.T) {
 
 func TestClientsReservations(t *testing.T) {
 	clients := getTestClients()
-	client := CreateClient(crypt.ID("testID"), utils.EpochNow(), email, crypt.Key(password), role)
+	client := CreateClient(crypt.ID("testID"), utils.EpochNow(), email, crypt.Hash(password), role)
 	if got := client.GetEmail() ; got != email {
 		t.Errorf("Expected: %v, Got: %v\n", email, got)
 	}
@@ -76,7 +76,7 @@ func TestClientsReservations(t *testing.T) {
 
 func TestClientsSessions(t *testing.T) {
 	clients := getTestClients()
-	client := CreateClient(crypt.ID("testID"), utils.EpochNow(), email, crypt.Key(password), role)
+	client := CreateClient(crypt.ID("testID"), utils.EpochNow(), email, crypt.Hash(password), role)
 	key := crypt.Key("session-key")
 	client.Sessions[key] = Session{Key: key}
 	clients.BySession[key] = client

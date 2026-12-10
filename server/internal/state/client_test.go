@@ -67,7 +67,7 @@ func TestEditClient(t *testing.T) {
 	/* Change Client Password */
 	ChangeClientPassword(client.Id, "qwerty")
 	client, _ = GetClientByID(client.Id)
-	ok := crypt.CompareToHash("qwerty", client.Password)
+	ok := passwordMatches(t, "qwerty", client.Password)
 	if !ok {
 		t.Errorf("Expected: %v, Got: %v\n", true, ok)
 	}
@@ -147,7 +147,7 @@ func TestResetClientPasswordReplacesHashAndEndsSessions(t *testing.T) {
 	ResetClients()
 	t.Cleanup(ResetClients)
 	email := "reset@example.com"
-	id, sessionKey, err := NewClientWithSession("user", email, crypt.Key("old-password"), crypt.GenerateHash("0.0.0.0"))
+	id, sessionKey, err := NewClientWithSession("user", email, crypt.Key("old-password"), crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -157,10 +157,10 @@ func TestResetClientPasswordReplacesHashAndEndsSessions(t *testing.T) {
 	}
 
 	client, _ := GetClientByID(id)
-	if !crypt.CompareToHash("new-password", client.Password) {
+	if !passwordMatches(t, "new-password", client.Password) {
 		t.Error("new password does not match the stored hash")
 	}
-	if crypt.CompareToHash("old-password", client.Password) {
+	if passwordMatches(t, "old-password", client.Password) {
 		t.Error("old password still matches the stored hash")
 	}
 	if _, found := GetClientBySession(sessionKey); found {

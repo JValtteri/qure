@@ -126,6 +126,7 @@
         "no_change": "Bokningen ändrades inte.",
         "reservation_failed": "Bokningen kunde inte göras.",
         "server_error": "Ett serverfel uppstod. Försök igen senare.",
+        "server_busy": "Servern är upptagen. Försök igen om en stund.",
         "rate_limited": "För många förfrågningar. Vänta en stund och försök igen.",
         "network_error": "Kunde inte nå servern. Kontrollera anslutningen och försök igen.",
         "unknown": "Något gick fel. Försök igen."

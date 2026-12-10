@@ -37,4 +37,6 @@ const (
 	ReservationFailed = "reservation_failed"
 	// ServerError: an internal failure the user can only retry.
 	ServerError = "server_error"
+	// ServerBusy: too many password checks are running; retry shortly.
+	ServerBusy = "server_busy"
 )

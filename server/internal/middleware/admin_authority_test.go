@@ -27,7 +27,7 @@ func TestEnhancedAdminActionRejectsWrongFingerprint(t *testing.T) {
 	auth := Login(LoginRequest{
 		User:      adminEmail,
 		Password:  crypt.Key(password),
-		HashPrint: crypt.GenerateHash(fingerprint),
+		Fingerprint: fingerprint,
 	})
 	if !auth.Authenticated {
 		t.Fatalf("admin login failed: %v", auth.Error)
@@ -41,7 +41,6 @@ func TestEnhancedAdminActionRejectsWrongFingerprint(t *testing.T) {
 		Role:        "staff",
 		SessionKey:  auth.SessionKey,
 		Fingerprint: "wrong-print",
-		HashPrint:   crypt.GenerateHash("wrong-print"),
 		Password:    crypt.Key(password),
 	})
 	if resp.Success || resp.Error == "" {
@@ -115,7 +114,6 @@ func TestEnhancedAdminActionsUseSameGdprIdentity(t *testing.T) {
 					User:        targetEmail,
 					SessionKey:  sessionKey,
 					Fingerprint: fingerprint,
-					HashPrint:   crypt.GenerateHash(fingerprint),
 					Password:    password,
 				})
 			},
@@ -128,7 +126,6 @@ func TestEnhancedAdminActionsUseSameGdprIdentity(t *testing.T) {
 					Role:        "staff",
 					SessionKey:  sessionKey,
 					Fingerprint: fingerprint,
-					HashPrint:   crypt.GenerateHash(fingerprint),
 					Password:    password,
 				})
 			},
@@ -140,7 +137,6 @@ func TestEnhancedAdminActionsUseSameGdprIdentity(t *testing.T) {
 					User:        targetEmail,
 					SessionKey:  sessionKey,
 					Fingerprint: fingerprint,
-					HashPrint:   crypt.GenerateHash(fingerprint),
 					Password:    password,
 				})
 			},
@@ -158,7 +154,7 @@ func TestEnhancedAdminActionsUseSameGdprIdentity(t *testing.T) {
 			auth := Login(LoginRequest{
 				User:      adminEmail,
 				Password:  crypt.Key(password),
-				HashPrint: crypt.GenerateHash(fingerprint),
+				Fingerprint: fingerprint,
 			})
 			if !auth.Authenticated {
 				t.Fatalf("admin login failed: %v", auth.Error)

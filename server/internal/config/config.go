@@ -21,6 +21,7 @@ type Config struct {
 	MIN_USERNAME_LENGTH			int
 	MIN_PASSWORD_LENGTH			int
 	MAX_SESSION_AGE				utils.Epoch
+	MAX_SESSIONS_PER_CLIENT		int				// Most sessions one account can have; a new session over the cap drops the oldest
 	MAX_PENDIG_RESERVATION_TIME	utils.Epoch
 	RESERVATION_OVERTIME		utils.Epoch
 	TEMP_CLIENT_AGE				utils.Epoch		// undocumented
@@ -30,6 +31,8 @@ type Config struct {
 	HASH_MEMORY					uint32			// HASH settings should not be changed from defaults
 	HASH_ITERATIONS				uint32			// Defaults are OWASP recommendations
 	HASH_PARALLELISM			uint8
+	HASH_MAX_CONCURRENT			int				// Most Argon2id operations (password hashing and comparison) running at once. 0 means the number of threads in use
+	HASH_QUEUE_TIMEOUT_MS		int				// How long a request waits for a free Argon2id slot before failing as busy
 	EXTRA_STRICT_SESSIONS		bool			// Enables detecting session ID counterfits. Defaults to passive blocking counterfit attempts.
 	MAX_THREADS					int				// Maximum amount of Go threads allowed
 	RATE_LIMIT_PER_MINUTE		float64			// Maximum allowed requests/minute per client
@@ -57,6 +60,7 @@ var loadedConfig = Config{
 	MIN_USERNAME_LENGTH:			4,
 	MIN_PASSWORD_LENGTH:			8,
 	MAX_SESSION_AGE:				60*60*24*30,	// max age in seconds
+	MAX_SESSIONS_PER_CLIENT:		10,
 	MAX_PENDIG_RESERVATION_TIME:	60*10,			// seconds
 	RESERVATION_OVERTIME:			60*60,			// seconds a reservation is kept past reservation start time
 	TEMP_CLIENT_AGE: 				60*60*24*30,	// max age in seconds
@@ -66,6 +70,8 @@ var loadedConfig = Config{
 	HASH_MEMORY:					19*1024,		// HASH settings should not be changed from defaults
 	HASH_ITERATIONS:				2,				// Defaults are OWASP recommendations
 	HASH_PARALLELISM:				1,
+	HASH_MAX_CONCURRENT:			0,				// 0 is automatic: one per thread in use
+	HASH_QUEUE_TIMEOUT_MS:			1000,
 	EXTRA_STRICT_SESSIONS:			false,			// Active counterfit detection: High resource use
 	MAX_THREADS:					0,				// 0 is automatic, set this manually if you encounter performance issues with container
 	RATE_LIMIT_PER_MINUTE:			60,
@@ -94,6 +100,15 @@ func LoadConfig(configName string) {
 	}
 	if loadedConfig.SESSION_KEY_LENGTH < 20 || loadedConfig.SESSION_KEY_LENGTH > 1000 {				// Do not allow short session keys
 		loadedConfig.SESSION_KEY_LENGTH = 20
+	}
+	if loadedConfig.MAX_SESSIONS_PER_CLIENT < 1 {			// Every account needs room for at least one session
+		loadedConfig.MAX_SESSIONS_PER_CLIENT = 1
+	}
+	if loadedConfig.HASH_MAX_CONCURRENT < 0 {
+		loadedConfig.HASH_MAX_CONCURRENT = 0
+	}
+	if loadedConfig.HASH_QUEUE_TIMEOUT_MS < 0 {
+		loadedConfig.HASH_QUEUE_TIMEOUT_MS = 0
 	}
 	var osThreads = runtime.GOMAXPROCS(loadedConfig.MAX_THREADS)
 	log.Printf("Detected %v available OS Threads\n", osThreads)

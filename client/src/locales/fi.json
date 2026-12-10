@@ -126,6 +126,7 @@
         "no_change": "Varaus ei muuttunut.",
         "reservation_failed": "Varausta ei voitu tehdä.",
         "server_error": "Palvelimella tapahtui virhe. Yritä myöhemmin uudelleen.",
+        "server_busy": "Palvelin on ruuhkautunut. Yritä hetken kuluttua uudelleen.",
         "rate_limited": "Liian monta pyyntöä. Odota hetki ja yritä uudelleen.",
         "network_error": "Palvelimeen ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.",
         "unknown": "Jokin meni vikaan. Yritä uudelleen."

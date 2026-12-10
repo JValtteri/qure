@@ -56,7 +56,7 @@ func TestNewClientWithSessionFailureLeavesNoClient(t *testing.T) {
 	t.Cleanup(ResetClients)
 
 	email := "atomic-register@example.com"
-	fingerprint := crypt.GenerateHash("0.0.0.0")
+	fingerprint := crypt.HashFingerprint("0.0.0.0")
 	restore := failSessionKeys(t)
 
 	id, key, err := NewClientWithSession("guest", email, crypt.Key("password"), fingerprint)
@@ -87,17 +87,17 @@ func TestChangePasswordAndRotateFailureKeepsPasswordAndSessions(t *testing.T) {
 	t.Cleanup(ResetClients)
 
 	email := "atomic-password@example.com"
-	id, key, err := NewClientWithSession("guest", email, crypt.Key("old-password"), crypt.GenerateHash("0.0.0.0"))
+	id, key, err := NewClientWithSession("guest", email, crypt.Key("old-password"), crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
-	otherKey, err := AddSession(id, "guest", email, false, crypt.GenerateHash("0.0.0.0"))
+	otherKey, err := AddSession(id, "guest", email, false, crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}
 
 	restore := failSessionKeys(t)
-	_, err = ChangePasswordAndRotate(email, key, "0.0.0.0", crypt.GenerateHash("new-fingerprint"),
+	_, err = ChangePasswordAndRotate(email, key, "0.0.0.0", crypt.HashFingerprint("new-fingerprint"),
 		crypt.Key("old-password"), crypt.Key("new-password"))
 	if err == nil {
 		t.Fatal("expected session rotation to fail")
@@ -107,10 +107,10 @@ func TestChangePasswordAndRotateFailureKeepsPasswordAndSessions(t *testing.T) {
 	if !found {
 		t.Fatal("client disappeared after failed rotation")
 	}
-	if !crypt.CompareToHash("old-password", client.Password) {
+	if !passwordMatches(t, "old-password", client.Password) {
 		t.Fatal("password changed despite the session failure")
 	}
-	if crypt.CompareToHash("new-password", client.Password) {
+	if passwordMatches(t, "new-password", client.Password) {
 		t.Fatal("new password was applied despite the session failure")
 	}
 	if len(client.Sessions) != 2 {
@@ -124,7 +124,7 @@ func TestChangePasswordAndRotateFailureKeepsPasswordAndSessions(t *testing.T) {
 	}
 
 	restore()
-	newKey, err := ChangePasswordAndRotate(email, key, "0.0.0.0", crypt.GenerateHash("new-fingerprint"),
+	newKey, err := ChangePasswordAndRotate(email, key, "0.0.0.0", crypt.HashFingerprint("new-fingerprint"),
 		crypt.Key("old-password"), crypt.Key("new-password"))
 	if err != nil {
 		t.Fatalf("retry after failure: %v", err)
@@ -143,7 +143,7 @@ func TestPasswordLoginCannotCreateSessionAfterRotation(t *testing.T) {
 
 	email := "login-rotation@example.com"
 	fingerprint := "0.0.0.0"
-	id, initialKey, err := NewClientWithSession("guest", email, crypt.Key("old-password"), crypt.GenerateHash(fingerprint))
+	id, initialKey, err := NewClientWithSession("guest", email, crypt.Key("old-password"), crypt.HashFingerprint(fingerprint))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -165,7 +165,7 @@ func TestPasswordLoginCannotCreateSessionAfterRotation(t *testing.T) {
 
 	go func() {
 		defer close(loginFinished)
-		client, key, err := VerifyPasswordAndAddSession(id, crypt.Key("old-password"), crypt.GenerateHash(fingerprint))
+		client, key, err := VerifyPasswordAndAddSession(id, crypt.Key("old-password"), crypt.HashFingerprint(fingerprint))
 		loginDone <- loginResult{client: client, key: key, err: err}
 	}()
 
@@ -174,7 +174,7 @@ func TestPasswordLoginCannotCreateSessionAfterRotation(t *testing.T) {
 	go func() {
 		defer close(rotateFinished)
 		key, err := ChangePasswordAndRotate(email, initialKey, fingerprint,
-			crypt.GenerateHash("new-fingerprint"), crypt.Key("old-password"), crypt.Key("new-password"))
+			crypt.HashFingerprint("new-fingerprint"), crypt.Key("old-password"), crypt.Key("new-password"))
 		rotateDone <- rotateResult{key: key, err: err}
 	}()
 
@@ -202,7 +202,7 @@ func TestPasswordLoginCannotCreateSessionAfterRotation(t *testing.T) {
 	if len(client.Sessions) != 1 {
 		t.Fatalf("expected only the rotated session, got %d", len(client.Sessions))
 	}
-	if crypt.CompareToHash("old-password", client.Password) {
+	if passwordMatches(t, "old-password", client.Password) {
 		t.Fatal("old password still valid after rotation")
 	}
 }
@@ -211,7 +211,7 @@ func TestVerifyPasswordDoesNotBlockClientWrites(t *testing.T) {
 	ResetClients()
 	t.Cleanup(ResetClients)
 
-	id, _, err := NewClientWithSession("guest", "verify-off-lock@example.com", crypt.Key("password"), crypt.GenerateHash("0.0.0.0"))
+	id, _, err := NewClientWithSession("guest", "verify-off-lock@example.com", crypt.Key("password"), crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -256,7 +256,7 @@ func TestVerifyPasswordCreatesNoSession(t *testing.T) {
 	ResetClients()
 	t.Cleanup(ResetClients)
 
-	id, _, err := NewClientWithSession("guest", "verify@example.com", crypt.Key("password"), crypt.GenerateHash("0.0.0.0"))
+	id, _, err := NewClientWithSession("guest", "verify@example.com", crypt.Key("password"), crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -288,7 +288,7 @@ func TestReservationTemporaryClientFailureLeavesNoClient(t *testing.T) {
 	email := "atomic-guest@example.com"
 
 	restore := failSessionKeys(t)
-	res := MakeReservation("0", email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, slot, "")
+	res := MakeReservation("0", email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, slot, "")
 	if res.Error == "" {
 		t.Fatal("expected temporary client creation to fail")
 	}
@@ -303,7 +303,7 @@ func TestReservationTemporaryClientFailureLeavesNoClient(t *testing.T) {
 	}
 
 	restore()
-	res = MakeReservation("0", email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, slot, "")
+	res = MakeReservation("0", email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, slot, "")
 	if res.Error != "" {
 		t.Fatalf("retry after failure: %s", res.Error)
 	}

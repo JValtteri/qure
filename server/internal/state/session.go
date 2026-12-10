@@ -59,7 +59,8 @@ func CheckPasswordByClientID(clientID crypt.ID, password crypt.Key) (Credentials
 	}
 	snapshot := credentialsSnapshotLocked(client)
 	unlock()
-	return snapshot, comparePasswordOffLock(password, snapshot.PasswordHash), nil
+	matches, err := comparePasswordOffLock(password, snapshot.PasswordHash)
+	return snapshot, matches, err
 }
 
 // CheckPasswordBySessionKey takes a short client read lock to resolve the
@@ -75,7 +76,8 @@ func CheckPasswordBySessionKey(sessionKey crypt.Key, password crypt.Key) (Creden
 	}
 	snapshot := credentialsSnapshotLocked(client)
 	unlock()
-	return snapshot, comparePasswordOffLock(password, snapshot.PasswordHash), nil
+	matches, err := comparePasswordOffLock(password, snapshot.PasswordHash)
+	return snapshot, matches, err
 }
 
 // credentialsSnapshotLocked copies from a live client. It takes no lock: the
@@ -90,11 +92,12 @@ func credentialsSnapshotLocked(client *model.Client) CredentialsSnapshot {
 
 // comparePasswordOffLock compares a password against a copied hash without
 // holding any state lock. Call passwordCompared afterwards so tests can pause
-// between the comparison and the caller's locked re-check.
-func comparePasswordOffLock(password crypt.Key, copiedHash crypt.Hash) bool {
-	match := crypt.CompareToHash(password, copiedHash)
+// between the comparison and the caller's locked re-check. A comparison that
+// found no free Argon2id slot returns crypt.ErrBusy and no match.
+func comparePasswordOffLock(password crypt.Key, copiedHash crypt.Hash) (bool, error) {
+	match, err := crypt.CompareToHash(password, copiedHash)
 	passwordCompared()
-	return match
+	return match, err
 }
 
 // clientWithStoredHashLocked reads the live client under the caller's client
@@ -145,7 +148,10 @@ func ChangePasswordAndRotate(
 	currentPassword crypt.Key,
 	newPassword crypt.Key,
 ) (crypt.Key, error) {
-	newHash := crypt.GenerateHash(newPassword)
+	newHash, err := crypt.GenerateHash(newPassword)
+	if err != nil {
+		return "", err
+	}
 	defer lockClientsWrite()()
 
 	client, found := getClientByEmailLocked(user)
@@ -153,9 +159,16 @@ func ChangePasswordAndRotate(
 		return "", ErrClientNotFound
 	}
 	if _, err := authenticateSessionLocked(sessionKey, resumeFingerprint); err != nil {
+		if errors.Is(err, crypt.ErrBusy) {
+			return "", err
+		}
 		return "", ErrAuthentication
 	}
-	if !crypt.CompareToHash(currentPassword, client.Password) {
+	matches, err := crypt.CompareToHash(currentPassword, client.Password)
+	if err != nil {
+		return "", err
+	}
+	if !matches {
 		return "", ErrAuthentication
 	}
 
@@ -246,6 +259,9 @@ func VerifyPassword(clientID crypt.ID, password crypt.Key) (*model.Client, error
 // No session is created.
 func VerifyEnhancedAdminAuthority(credentials Credentials) (string, error) {
 	snapshot, passwordMatches, err := CheckPasswordBySessionKey(credentials.SessionKey, credentials.Password)
+	if errors.Is(err, crypt.ErrBusy) {
+		return snapshot.Email, err
+	}
 	if err != nil {
 		return "", ErrAuthentication
 	}
@@ -268,13 +284,20 @@ func VerifyEnhancedAdminAuthority(credentials Credentials) (string, error) {
 		return client.Email, ErrAuthentication
 	}
 	authorized, err := authenticateSessionLocked(credentials.SessionKey, credentials.Fingerprint)
+	if errors.Is(err, crypt.ErrBusy) {
+		return client.Email, err
+	}
 	if err != nil || authorized == nil || authorized.Id != client.Id {
 		return client.Email, ErrAuthentication
 	}
 	// Enhanced admin authority always checks the fingerprint against this
 	// client's stored session, even when EXTRA_STRICT_SESSIONS is off. Other
 	// session paths keep their existing config-driven fingerprint behaviour.
-	if !fingerprintMatchLocked(credentials.Fingerprint, client, credentials.SessionKey) {
+	fingerprintMatches, err := sessionFingerprintMatchesLocked(client, credentials.SessionKey, credentials.Fingerprint)
+	if err != nil {
+		return client.Email, err
+	}
+	if !fingerprintMatches {
 		return client.Email, ErrAuthentication
 	}
 	if client.Role != "admin" {
@@ -296,9 +319,19 @@ func authenticateSessionLocked(sessionKey crypt.Key, resumeFingerprint string) (
 		removeSessionLocked(client, sessionKey)
 		return client, fmt.Errorf("session expired: %v", sessionKey)
 	}
-	if c.GetConfig().EXTRA_STRICT_SESSIONS && !fingerprintMatchLocked(resumeFingerprint, client, sessionKey) {
-		removeSessionLocked(client, sessionKey)
-		return client, fmt.Errorf("fingerprint doesn't match stored fingerprint")
+	if c.GetConfig().EXTRA_STRICT_SESSIONS {
+		matches, err := sessionFingerprintMatchesLocked(client, sessionKey, resumeFingerprint)
+		if err != nil {
+			// Busy checking a legacy hash: refuse this request but keep the
+			// session, which did nothing wrong.
+			return client, err
+		}
+		if !matches {
+			removeSessionLocked(client, sessionKey)
+			return client, fmt.Errorf("fingerprint doesn't match stored fingerprint")
+		}
+	} else {
+		upgradeSessionFingerprintLocked(client, sessionKey, resumeFingerprint)
 	}
 	if err := cullExpiredSessionsLocked(client); err != nil {
 		return client, err
@@ -306,9 +339,34 @@ func authenticateSessionLocked(sessionKey crypt.Key, resumeFingerprint string) (
 	return client, nil
 }
 
-func fingerprintMatchLocked(resumeFingerprint string, client *model.Client, sessionKey crypt.Key) bool {
-	storedFingerprint := client.Sessions[sessionKey].Fingerprint
-	return crypt.CompareToHash(resumeFingerprint, storedFingerprint)
+// sessionFingerprintMatchesLocked compares a request fingerprint with the one
+// stored for the session. A matching legacy (Argon2id) hash costs one Argon2id
+// comparison and is then re-stored in the HMAC format, so the session's later
+// checks are cheap. It requires the client write lock.
+func sessionFingerprintMatchesLocked(client *model.Client, sessionKey crypt.Key, fingerprint string) (bool, error) {
+	session := client.Sessions[sessionKey]
+	matches, legacy, err := crypt.CompareFingerprint(fingerprint, session.Fingerprint)
+	if err != nil {
+		return false, err
+	}
+	if matches && legacy {
+		session.Fingerprint = crypt.HashFingerprint(fingerprint)
+		client.Sessions[sessionKey] = session
+	}
+	return matches, nil
+}
+
+// upgradeSessionFingerprintLocked re-stores a fingerprint hash made before the
+// HMAC scheme. With EXTRA_STRICT_SESSIONS off the fingerprint is not checked,
+// so a session from before the upgrade keeps working and simply takes the
+// current fingerprint. It requires the client write lock.
+func upgradeSessionFingerprintLocked(client *model.Client, sessionKey crypt.Key, fingerprint string) {
+	session := client.Sessions[sessionKey]
+	if crypt.IsCurrentFingerprintHash(session.Fingerprint) {
+		return
+	}
+	session.Fingerprint = crypt.HashFingerprint(fingerprint)
+	client.Sessions[sessionKey] = session
 }
 
 func cullExpiredSessionsLocked(client *model.Client) error {

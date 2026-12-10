@@ -24,7 +24,7 @@
 |     SessionKey      | For securing active user session. The key doesn't contain any identifiable information, other than that it is unique. <br>It alone won't give access to an account. A matching fingerprint is required.\*                                                                                           |    plain text    |
 |                     |                                                                                                                                                                                                                                                                                                   |                  |
 
-*\*) This is true only if `EXTRA_STRICT_SESSIONS` are enabled, or if sessions are redesigned to improve fingerprinting performance*
+*\*) This is true only if `EXTRA_STRICT_SESSIONS` is enabled. Fingerprints are hashed with HMAC-SHA-256 keyed by a server secret, so the check is cheap.*
 
 ## Fingerprinting
 

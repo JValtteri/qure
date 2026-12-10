@@ -20,11 +20,11 @@ func TestConcurrentSaveSkipsDuplicate(t *testing.T) {
 	release := make(chan struct{})
 	var calls atomic.Int32
 	original := encodeGob
-	encodeGob = func(w io.Writer, clients map[crypt.ID]*model.Client, events map[crypt.ID]model.Event, reservations map[crypt.ID]model.Reservation) error {
+	encodeGob = func(w io.Writer, clients map[crypt.ID]*model.Client, events map[crypt.ID]model.Event, reservations map[crypt.ID]model.Reservation, fingerprintSecret []byte) error {
 		calls.Add(1)
 		close(started)
 		<-release
-		return original(w, clients, events, reservations)
+		return original(w, clients, events, reservations, fingerprintSecret)
 	}
 	t.Cleanup(func() { encodeGob = original })
 
@@ -71,9 +71,9 @@ func TestSaveHoldsAllLocksWhileEncoding(t *testing.T) {
 	filename := filepath.Join(t.TempDir(), "db.gob")
 	original := encodeGob
 	locksHeld := false
-	encodeGob = func(w io.Writer, clients map[crypt.ID]*model.Client, events map[crypt.ID]model.Event, reservations map[crypt.ID]model.Reservation) error {
+	encodeGob = func(w io.Writer, clients map[crypt.ID]*model.Client, events map[crypt.ID]model.Event, reservations map[crypt.ID]model.Reservation, fingerprintSecret []byte) error {
 		locksHeld = allStateReadLocksHeld()
-		return original(w, clients, events, reservations)
+		return original(w, clients, events, reservations, fingerprintSecret)
 	}
 	t.Cleanup(func() { encodeGob = original })
 
@@ -90,7 +90,7 @@ func TestFailedEncodeKeepsPreviousDBFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	original := encodeGob
-	encodeGob = func(io.Writer, map[crypt.ID]*model.Client, map[crypt.ID]model.Event, map[crypt.ID]model.Reservation) error {
+	encodeGob = func(io.Writer, map[crypt.ID]*model.Client, map[crypt.ID]model.Event, map[crypt.ID]model.Reservation, []byte) error {
 		return errors.New("encode failed")
 	}
 	t.Cleanup(func() { encodeGob = original })

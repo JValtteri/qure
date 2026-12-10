@@ -3,6 +3,7 @@ package state
 import (
 	"errors"
 	"fmt"
+	"time"
 	c "github.com/JValtteri/qure/server/internal/config"
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/state/model"
@@ -75,9 +76,15 @@ func GetAllClients(isAdmin bool) []model.Client {
 	return clientList
 }
 
+// NewClient creates a client. The password is hashed before the client lock
+// is taken; the hash fails with crypt.ErrBusy when Argon2id is saturated.
 func NewClient(role string, email string, password crypt.Key, temp bool) (*model.Client, error) {
+	passwordHash, err := initialPasswordHash(password, temp)
+	if err != nil {
+		return nil, err
+	}
 	defer lockClientsWrite()()
-	client, err := newClientLocked(role, email, password, temp)
+	client, err := newClientLocked(role, email, passwordHash, temp)
 	if err != nil {
 		return nil, err
 	}
@@ -93,8 +100,12 @@ func NewClientWithSession(
 	password crypt.Key,
 	fingerprint crypt.Hash,
 ) (crypt.ID, crypt.Key, error) {
+	passwordHash, err := crypt.GenerateHash(password)
+	if err != nil {
+		return "", "", err
+	}
 	defer lockClientsWrite()()
-	client, sessionKey, err := newClientWithSessionLocked(role, email, password, false, fingerprint)
+	client, sessionKey, err := newClientWithSessionLocked(role, email, passwordHash, false, fingerprint)
 	if err != nil {
 		return "", "", err
 	}
@@ -102,12 +113,16 @@ func NewClientWithSession(
 }
 
 func ChangeClientPassword(clientID crypt.ID, password crypt.Key) error {
+	newHash, err := crypt.GenerateHash(password)
+	if err != nil {
+		return err
+	}
 	defer lockClientsWrite()()
 	client, found := getClientByIDLocked(clientID)
 	if !found {
 		return fmt.Errorf("client not found: %v", clientID)
 	}
-	client.Password = crypt.GenerateHash(password)
+	client.Password = newHash
 	return nil
 }
 
@@ -115,7 +130,10 @@ func ChangeClientPassword(clientID crypt.ID, password crypt.Key) error {
 // and ends all of the client's sessions, so a reset locks out anyone still
 // signed in with the old password. The slow hash is made before the lock.
 func ResetClientPassword(clientID crypt.ID, password crypt.Key) error {
-	newHash := crypt.GenerateHash(password)
+	newHash, err := crypt.GenerateHash(password)
+	if err != nil {
+		return err
+	}
 	defer lockClientsWrite()()
 	client, found := getClientByIDLocked(clientID)
 	if !found {
@@ -170,6 +188,9 @@ func removeClientLocked(client *model.Client) {
 // account deleted on stale credentials.
 func RemoveClientWithCredentials(credentials Credentials) error {
 	snapshot, matches, err := CheckPasswordBySessionKey(credentials.SessionKey, credentials.Password)
+	if errors.Is(err, crypt.ErrBusy) {
+		return err
+	}
 	if err != nil {
 		// Unknown session but known target: the request may be stale, so it
 		// cannot delete anything. An unknown target is reported as not found.
@@ -196,6 +217,9 @@ func RemoveClientWithCredentials(credentials Credentials) error {
 		return ErrAuthentication
 	}
 	authorized, err := authenticateSessionLocked(credentials.SessionKey, credentials.Fingerprint)
+	if errors.Is(err, crypt.ErrBusy) {
+		return err
+	}
 	if err != nil || authorized == nil || authorized.Id != client.Id {
 		return ErrAuthentication
 	}
@@ -222,8 +246,19 @@ func AdminClientExists() bool {
 	return false
 }
 
-func newClientLocked(role string, email string, password crypt.Key, isTemp bool) (*model.Client, error) {
-	client, err := prepareClientLocked(role, email, password, isTemp)
+// initialPasswordHash hashes a new client's password. A temporary client gets
+// no usable password here: it is given one (its reservation ID) in the same
+// transaction that books its reservation, so hashing one now would be wasted
+// Argon2id work.
+func initialPasswordHash(password crypt.Key, isTemp bool) (crypt.Hash, error) {
+	if isTemp {
+		return "", nil
+	}
+	return crypt.GenerateHash(password)
+}
+
+func newClientLocked(role string, email string, passwordHash crypt.Hash, isTemp bool) (*model.Client, error) {
+	client, err := prepareClientLocked(role, email, passwordHash, isTemp)
 	if err != nil {
 		return nil, err
 	}
@@ -236,11 +271,11 @@ func newClientLocked(role string, email string, password crypt.Key, isTemp bool)
 func newClientWithSessionLocked(
 	role string,
 	email string,
-	password crypt.Key,
+	passwordHash crypt.Hash,
 	isTemp bool,
 	fingerprint crypt.Hash,
 ) (*model.Client, crypt.Key, error) {
-	client, err := prepareClientLocked(role, email, password, isTemp)
+	client, err := prepareClientLocked(role, email, passwordHash, isTemp)
 	if err != nil {
 		return nil, "", fmt.Errorf("error creating client: %w", err)
 	}
@@ -252,7 +287,7 @@ func newClientWithSessionLocked(
 	return client, sessionKey, nil
 }
 
-func prepareClientLocked(role string, email string, password crypt.Key, isTemp bool) (*model.Client, error) {
+func prepareClientLocked(role string, email string, passwordHash crypt.Hash, isTemp bool) (*model.Client, error) {
 	if _, exists := clients.ByEmail[email]; exists {
 		return nil, ErrEmailNotUnique
 	}
@@ -260,11 +295,7 @@ func prepareClientLocked(role string, email string, password crypt.Key, isTemp b
 	if err != nil {
 		return nil, fmt.Errorf("error: Creating a new client\n%v", err)
 	}
-	storedPassword := password
-	if isTemp {
-		storedPassword = crypt.Key(id)
-	}
-	client := model.CreateClient(id, calculateExpiration(isTemp), email, storedPassword, role)
+	client := model.CreateClient(id, calculateExpiration(isTemp), email, passwordHash, role)
 	client.IsTemporary = isTemp
 	return client, nil
 }
@@ -333,12 +364,46 @@ func appendSessionLocked(client *model.Client, sessionKey crypt.Key, fingerprint
 		Key:         sessionKey,
 		ExpiresDt:   utils.EpochNow() + c.GetConfig().MAX_SESSION_AGE,
 		Fingerprint: fingerprint,
+		IssuedNano:  time.Now().UnixNano(),
 	}
 	if !c.GetConfig().EXTRA_STRICT_SESSIONS {
 		session.Key = crypt.Key(fmt.Sprintf("%s%s", sessionKey, fingerprint))
 	}
 	client.Sessions[sessionKey] = session
 	clients.BySession[sessionKey] = client
+	dropOldestSessionsLocked(client, sessionKey)
+}
+
+// dropOldestSessionsLocked removes the client's oldest sessions until it has
+// no more than MAX_SESSIONS_PER_CLIENT. The session just added is never
+// dropped. Sessions saved before IssuedNano existed count as oldest; ties
+// fall back to the earlier expiry. It requires the client write lock.
+func dropOldestSessionsLocked(client *model.Client, keep crypt.Key) {
+	limit := max(c.GetConfig().MAX_SESSIONS_PER_CLIENT, 1)
+	for len(client.Sessions) > limit {
+		var oldestKey crypt.Key
+		var oldest model.Session
+		found := false
+		for key, session := range client.Sessions {
+			if key == keep {
+				continue
+			}
+			if !found || sessionIsOlder(session, oldest) {
+				oldestKey, oldest, found = key, session, true
+			}
+		}
+		if !found {
+			return
+		}
+		removeSessionLocked(client, oldestKey)
+	}
+}
+
+func sessionIsOlder(a, b model.Session) bool {
+	if a.IssuedNano != b.IssuedNano {
+		return a.IssuedNano < b.IssuedNano
+	}
+	return a.ExpiresDt < b.ExpiresDt
 }
 
 func calculateExpiration(temp bool) utils.Epoch {

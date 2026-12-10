@@ -23,7 +23,7 @@ func TestRegistrationLogin(t *testing.T) {
     registerRequest := RegisterRequest{
         User: "second@example",
         Password: crypt.Key("asdfghjk"),
-        HashPrint: crypt.GenerateHash("0.0.0.0"),
+        Fingerprint: "0.0.0.0",
     }
     reg := Register(registerRequest)
     if reg.Error != "" {
@@ -61,7 +61,7 @@ func TestNotReservationLogin(t *testing.T) {
 	rq := LoginRequest{
 		User: "not",
 		Password: "foo",
-		HashPrint: "none",
+		Fingerprint: "none",
     }
     expected := false
 	got := Login(rq)
@@ -91,7 +91,7 @@ func TestReservationLogin(t *testing.T) {
 	eventLogin := LoginRequest{
 		User: reserveRequest.User,
 		Password: crypt.Key(res.Id),
-		HashPrint: crypt.GenerateHash(reserveRequest.Fingerprint),
+		Fingerprint: reserveRequest.Fingerprint,
 	}
 	got := Login(eventLogin)
     if !got.Authenticated {
@@ -114,7 +114,7 @@ func TestAuthenticateWrongFingerprintAndSessionKey(t *testing.T) {
 	pass := crypt.Key("asdfghjk")
 	fingerprint := "0.0.0.0"
 	expected := false
-	regis := Register(RegisterRequest{user, pass, crypt.GenerateHash(fingerprint)})
+	regis := Register(RegisterRequest{user, pass, fingerprint})
 	if regis.Error != "" {
 		t.Fatalf("Expected: %v, Got: %v\n", expected, regis.Error)
 	}
@@ -138,7 +138,7 @@ func TestRegisterAuthenticateAndLogout(t *testing.T) {
     pass := crypt.Key("asdfghjk")
     fingerprint := "0.0.0.0"
     expected := ""
-    got := Register(RegisterRequest{user, pass, crypt.GenerateHash(fingerprint)})
+    got := Register(RegisterRequest{user, pass, fingerprint})
     if got.Error != "" {
         t.Errorf("Expected: %v, Got: %v\n", expected, got.Error)
     }
@@ -156,7 +156,7 @@ func TestRegisterAuthenticateAndLogout(t *testing.T) {
 func TestDuplicateRegister(t *testing.T) {
     user := "example@example"
     pass := crypt.Key("asdfghjk")
-    fingerprint := crypt.Hash("0.0.0.0")
+    fingerprint := "0.0.0.0"
     expected := "Some error"
     _ = Register(RegisterRequest{user, pass, fingerprint})
     got := Register(RegisterRequest{user, pass, fingerprint})
@@ -168,7 +168,7 @@ func TestDuplicateRegister(t *testing.T) {
 func TestShortRegisters(t *testing.T) {
     user := "long@example"
     pass := crypt.Key("asdfghjk")
-    fingerprint := crypt.Hash("0.0.0.0")
+    fingerprint := "0.0.0.0"
     expected := "Some error"
     got := Register(RegisterRequest{"1", pass, fingerprint})
     if got.Error == "" {
@@ -223,22 +223,22 @@ func TestLogin(t *testing.T) {
     fingerprint := "0.0.0.0"
     expected := ""
 	expectedRole := "guest"
-    got := Register(RegisterRequest{user, pass, crypt.GenerateHash(fingerprint)})
+    got := Register(RegisterRequest{user, pass, fingerprint})
     if got.Error != "" {
         t.Errorf("Expected: %v, Got: %v\n", expected, got.Error)
     }
-    auth := Login(LoginRequest{user, pass, crypt.GenerateHash(fingerprint)})
+    auth := Login(LoginRequest{user, pass, fingerprint})
     if !auth.Authenticated {
         t.Errorf("Expected: %v, Got: %v\n", "Authenticated", auth.Error)
     }
 	if got.Role != expectedRole {
 		t.Errorf("Expected: %v, Got: %v\n", expectedRole, got.Role)
     }
-    auth = Login(LoginRequest{user, "wrong", crypt.GenerateHash(fingerprint)})
+    auth = Login(LoginRequest{user, "wrong", fingerprint})
     if auth.Authenticated {
         t.Errorf("Expected: %v, Got: %v\n", "No Auth", auth.Authenticated)
     }
-    auth = Login(LoginRequest{user, pass, crypt.GenerateHash("wrong")})
+    auth = Login(LoginRequest{user, pass, "wrong"})
     if !auth.Authenticated {
         t.Errorf("Expected: %v, Got: %v\n", "Auth", auth.Authenticated)
     }
@@ -249,7 +249,7 @@ func TestChangePassword(t *testing.T) {
 	pass := crypt.Key("12345678")
 	newPass := crypt.Key("65432178")
 	fingerprint := "0.0.0.0"
-	got := Register(RegisterRequest{user, pass, crypt.GenerateHash(fingerprint)})
+	got := Register(RegisterRequest{user, pass, fingerprint})
 	if got.Error != "" {
 		t.Fatalf("Client wasn't created: %v", got.Error)
 	}
@@ -261,11 +261,10 @@ func TestChangePassword(t *testing.T) {
 		User: user,
 		SessionKey: got.SessionKey,
 		Fingerprint: fingerprint,
-		HashPrint: crypt.GenerateHash(fingerprint),
 		Password: pass,
 		NewPassword: newPass,
 	})
-	auth := Login(LoginRequest{user, newPass, crypt.GenerateHash(fingerprint)})
+	auth := Login(LoginRequest{user, newPass, fingerprint})
 	if !auth.Authenticated {
 		t.Errorf("Expected: %v, Got: %v\n", "Authenticated", auth.Error)
 	}
@@ -276,7 +275,7 @@ func TestRemoveUser(t *testing.T) {
 	user := "remove@example"
 	pass := crypt.Key("12345678")
 	fingerprint := "0.0.0.0"
-	got := Register(RegisterRequest{user, pass, crypt.GenerateHash(fingerprint)})
+	got := Register(RegisterRequest{user, pass, fingerprint})
 	if got.Error != "" {
 		t.Fatalf("Client wasn't created: %v", got.Error)
 	}
@@ -288,10 +287,9 @@ func TestRemoveUser(t *testing.T) {
 		User: user,
 		SessionKey: got.SessionKey,
 		Fingerprint: fingerprint,
-		HashPrint: crypt.GenerateHash(fingerprint),
 		Password: pass,
 	})
-	auth := Login(LoginRequest{user, pass, crypt.GenerateHash(fingerprint)})
+	auth := Login(LoginRequest{user, pass, fingerprint})
 	if auth.Authenticated {
 		t.Errorf("Expected: %v, Got: %v\n", false, auth.Authenticated)
 	}
@@ -302,11 +300,11 @@ func TestRemoveUser(t *testing.T) {
 func TestRemoveUserRejectsSessionBelongingToAnotherUser(t *testing.T) {
 	state.ResetClients()
 	fingerprint := "0.0.0.0"
-	owner := Register(RegisterRequest{"owner@example", crypt.Key("ownerpassword"), crypt.GenerateHash(fingerprint)})
+	owner := Register(RegisterRequest{"owner@example", crypt.Key("ownerpassword"), fingerprint})
 	if owner.Error != "" {
 		t.Fatalf("owner registration: %v", owner.Error)
 	}
-	victim := Register(RegisterRequest{"victim@example", crypt.Key("victimpassword"), crypt.GenerateHash(fingerprint)})
+	victim := Register(RegisterRequest{"victim@example", crypt.Key("victimpassword"), fingerprint})
 	if victim.Error != "" {
 		t.Fatalf("victim registration: %v", victim.Error)
 	}
@@ -315,7 +313,6 @@ func TestRemoveUserRejectsSessionBelongingToAnotherUser(t *testing.T) {
 		User:        "victim@example",
 		SessionKey:  owner.SessionKey,
 		Fingerprint: fingerprint,
-		HashPrint:   crypt.GenerateHash(fingerprint),
 		Password:    crypt.Key("victimpassword"),
 	})
 	if got.Success || got.Error != "Authentication failed" {

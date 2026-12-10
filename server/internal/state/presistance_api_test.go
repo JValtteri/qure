@@ -49,14 +49,14 @@ func TestSaveLoadAndReIndexReservations(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Error in creating client: %v", err)
 	}
-	sessionKey, _ := AddSession(client.Id, role, email, temp, crypt.GenerateHash(fingerprint))
+	sessionKey, _ := AddSession(client.Id, role, email, temp, crypt.HashFingerprint(fingerprint))
 	event := EventFromJson(testjson.EventJson)
 	eventID, err := CreateEvent(event)
 	if err != nil {
 		t.Fatalf("CreateEvent: %v", err)
 	}
 	event.Append(timeslot, time)
-	MakeReservation(sessionKey, email, fingerprint, crypt.GenerateHash(fingerprint), size, eventID, time, crypt.ID(""))
+	MakeReservation(sessionKey, email, fingerprint, crypt.HashFingerprint(fingerprint), size, eventID, time, crypt.ID(""))
 
 	Save(filename)
 	ResetClients()

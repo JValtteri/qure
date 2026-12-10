@@ -58,6 +58,11 @@ func MakeReservation(
 	}
 
 	client, err := authenticateSessionLocked(sessionKey, fingerprint)
+	if errors.Is(err, crypt.ErrBusy) {
+		// Don't fall back to an anonymous booking for a session that could
+		// not be checked.
+		return createErrorResponse(errcode.ServerBusy, fmt.Errorf("error creating a reservation: %w", err))
+	}
 	loggedIn := err == nil && client != nil
 	// Only staff and admins may book a draft event. Everyone else gets the
 	// missing-event error, before any temporary client is created, so a
@@ -115,7 +120,14 @@ func MakeReservation(
 	// and only then: a later booking in the same session must not overwrite a
 	// password the booker chose.
 	if createdTempClient {
-		client.Password = crypt.GenerateHash(crypt.Key(reservation.Id))
+		passwordHash, err := crypt.GenerateHash(crypt.Key(reservation.Id))
+		if err != nil {
+			// Without a password the booker could never sign in again, so
+			// undo the booking instead of keeping it.
+			discardTempClient()
+			return createErrorResponse(errcode.ServerBusy, fmt.Errorf("error creating a reservation: %w", err))
+		}
+		client.Password = passwordHash
 	}
 
 	reservation.Session = sessionKey // Sent when a session is created simultaneously
@@ -228,7 +240,7 @@ func reservationErrorCode(err error) string {
 // session while the client lock is held. Uniqueness checks happen inside the
 // same critical section as the insert.
 func newTempClientForReservationLocked(email string, hashedFingerprint crypt.Hash) (*model.Client, crypt.Key, error) {
-	client, sessionKey, err := newClientWithSessionLocked("guest", email, crypt.Key(""), true, hashedFingerprint)
+	client, sessionKey, err := newClientWithSessionLocked("guest", email, crypt.Hash(""), true, hashedFingerprint)
 	if err != nil {
 		return nil, "", fmt.Errorf("error creating temporary client for reservation: %w", err)
 	}

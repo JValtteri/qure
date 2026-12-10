@@ -47,9 +47,10 @@ If a value is not present in config.json the server uses default value. Default 
 | `MIN_USERNAME_LENGTH` | `4` | Minimum allowed username length |
 | `MIN_PASSWORD_LENGTH` | `8` | Minimum allowed password length |
 | `MAX_SESSION_AGE` | `2592000` (30 d) | Maximum session cookie lifetime |
+| `MAX_SESSIONS_PER_CLIENT` | `10` | Most sessions (signed-in browsers) one account can have. A new session over the cap ends the oldest. See [Sessions](#sessions) |
 | `MAX_PENDIG_RESERVATION_TIME` | `600` (10 min) | Seconds to wait for reservation confirmation |
 | `RESERVATION_OVERTIME` | `3600` (1h) | How much past reservation start time reservation is kept in system |
-| `EXTRA_STRICT_SESSIONS` | `false` | Detect session key forgery. High resource useage |
+| `EXTRA_STRICT_SESSIONS` | `false` | Detect session key forgery: a session only works from the browser fingerprint it was created with. See [Sessions](#sessions) |
 | `INSECURE_SESSION_COOKIE` | `false` | **Local development over plain HTTP only.** Drops the `Secure` flag from the session cookie. See [Session Cookie](#session-cookie) |
 
 #### Advanced Server Settings
@@ -69,6 +70,8 @@ You should not need to modify these settings.
 | `LOGIN_THROTTLE_BASE_SECONDS` | `30` | First login back-off window. Doubles with each further failure |
 | `LOGIN_THROTTLE_MAX_SECONDS` | `900` (15 min) | Cap for the login back-off window |
 | `LOGIN_THROTTLE_MAX_ENTRIES` | `10000` | Most accounts (emails) the login throttle tracks at once |
+| `HASH_MAX_CONCURRENT` | `0` | Most password hashing operations (Argon2id) running at once. Zero = one per thread in use. See [Password Hashing Limit](#password-hashing-limit) |
+| `HASH_QUEUE_TIMEOUT_MS` | `1000` | Milliseconds a request waits for a free password hashing slot before failing as busy |
 
 There are even more advanced settings that have not been documented here. You can find them in the source [config.go](./internal/config/config.go). The reason they are not documented is you really shouldn't modify them. Changeing them may be detrimental to security or break compatability with previously saved data.
 
@@ -109,6 +112,18 @@ Failed logins are counted per account (per email as typed, whether or not an acc
 The throttle never locks an account out permanently. It is kept in memory only, so a restart clears it. An account's failures are forgotten after it has had no failed login for four times `LOGIN_THROTTLE_MAX_SECONDS`. At most `LOGIN_THROTTLE_MAX_ENTRIES` accounts are tracked; when full, forgotten entries are removed first, then the oldest account not currently in a back-off window.
 
 Logins to other accounts are not affected. A login with an unknown email does the same password hashing work as one with a known email, so response times don't reveal which emails have accounts.
+
+#### Sessions
+
+Each login, registration and reservation made without an account creates a session. An account keeps at most `MAX_SESSIONS_PER_CLIENT` sessions; when a new one goes over the cap, the oldest session is ended and that browser has to log in again.
+
+With `EXTRA_STRICT_SESSIONS` on, every request checks that it comes from the same browser fingerprint (request headers and address) as the session was created with, and ends the session if not. The fingerprint is hashed with HMAC-SHA-256, keyed by a random server secret. The secret is generated on first start and saved with the server data in `DB_FILE_NAME`, so sessions survive restarts. It is never logged. Keep the data file private: anyone with it could link fingerprint hashes to browsers.
+
+Upgrading from a version that hashed fingerprints with Argon2id keeps existing sessions working. With `EXTRA_STRICT_SESSIONS` off, an old session takes the hash of the fingerprint it is next used with. With it on, the old hash is checked once (one Argon2id comparison) and then replaced with the new hash. Data files from older versions load as before; the server creates a secret and saves it with the next save.
+
+#### Password Hashing Limit
+
+Passwords are hashed with Argon2id, which uses about `HASH_MEMORY` KiB of memory and noticeable CPU per operation. To keep a burst of logins from exhausting the server, at most `HASH_MAX_CONCURRENT` hashing operations (password hashing and comparison) run at once. A request that cannot get a free slot within `HASH_QUEUE_TIMEOUT_MS` fails with the `server_busy` error, and the user can retry. A busy login does not count as a failed login for the [Login Throttle](#login-throttle). Requests that don't check a password, such as listing events, do no Argon2id work.
 
 #### Rate Limiter
 

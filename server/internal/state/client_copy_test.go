@@ -12,7 +12,7 @@ func TestClientCopyIsolatesMutableState(t *testing.T) {
 	t.Cleanup(ResetClients)
 
 	email := "client-copy@example.com"
-	fingerprint := crypt.GenerateHash("0.0.0.0")
+	fingerprint := crypt.HashFingerprint("0.0.0.0")
 	id, key, err := NewClientWithSession("guest", email, crypt.Key("password"), fingerprint)
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
@@ -50,7 +50,7 @@ func TestClientMutatorsUseIDs(t *testing.T) {
 	t.Cleanup(ResetClients)
 
 	email := "client-mutators@example.com"
-	id, key, err := NewClientWithSession("guest", email, crypt.Key("password"), crypt.GenerateHash("0.0.0.0"))
+	id, key, err := NewClientWithSession("guest", email, crypt.Key("password"), crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -62,7 +62,7 @@ func TestClientMutatorsUseIDs(t *testing.T) {
 	if !found {
 		t.Fatalf("Expected client after password change")
 	}
-	if !crypt.CompareToHash("new-password", client.Password) {
+	if !passwordMatches(t, "new-password", client.Password) {
 		t.Fatalf("Password was not changed by ID")
 	}
 
@@ -74,7 +74,7 @@ func TestClientMutatorsUseIDs(t *testing.T) {
 		t.Fatalf("Role was not changed by ID: %+v", client)
 	}
 
-	if _, err := AddSession(id, "staff", email, false, crypt.GenerateHash("0.0.0.0")); err != nil {
+	if _, err := AddSession(id, "staff", email, false, crypt.HashFingerprint("0.0.0.0")); err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}
 

@@ -93,7 +93,8 @@ func TestSaveAndLoad(t *testing.T) {
 	// --- Create data and save state --- //
 	clients, events, reservations := initState()
 	var buffer bytes.Buffer
-	if err := EncodeGob(&buffer, clients.ByID, events, reservations.ByID); err != nil {
+	secret := []byte("0123456789abcdef0123456789abcdef")
+	if err := EncodeGob(&buffer, clients.ByID, events, reservations.ByID, secret); err != nil {
 		t.Fatal(err)
 	}
 	filename := filepath.Join(t.TempDir(), testFileName)
@@ -107,6 +108,9 @@ func TestSaveAndLoad(t *testing.T) {
 
 	// --- Load state from save --- //
 	store, err := LoadGob(filename)
+	if !bytes.Equal(store.FingerprintSecret, secret) {
+		t.Errorf("fingerprint secret not restored: got %d bytes", len(store.FingerprintSecret))
+	}
 	clients.ByID 		= store.Clients
 	events		 		= store.Events
 	reservations.ByID 	= store.Reservations
@@ -147,7 +151,7 @@ func testClient1State(t *testing.T, clients *model.Clients) (*model.Client, bool
 	if client1.ExpiresDt != epoch1 {
 		t.Errorf("Expected: %v, Got: %v\n", epoch1, client1.ExpiresDt)
 	}
-	auth := crypt.CompareToHash(pass1, client1.Password)
+	auth, _ := crypt.CompareToHash(pass1, client1.Password)
 	if !auth {
 		t.Errorf("Expected: %v, Got: %v\n", true, auth)
 	}
@@ -168,7 +172,7 @@ func testClient2State(t *testing.T, clients *model.Clients, auth bool) {
 	if client2.ExpiresDt != epoch2 {
 		t.Errorf("Expected: %v, Got: %v\n", epoch2, client2.ExpiresDt)
 	}
-	auth = crypt.CompareToHash(pass2, client2.Password)
+	auth, _ = crypt.CompareToHash(pass2, client2.Password)
 	if !auth {
 		t.Errorf("Expected: %v, Got: %v\n", true, auth)
 	}
@@ -224,8 +228,10 @@ func initState() (model.Clients, map[crypt.ID]model.Event, model.Reservations) {
 	clients, events, reservations := clearState()
 
 	// Setup Clients
-	client1 := model.CreateClient(id1, epoch1, email1, pass1, role1)
-	client2 := model.CreateClient(id2, epoch2, email2, pass2, role2)
+	hash1, _ := crypt.GenerateHash(pass1)
+	hash2, _ := crypt.GenerateHash(pass2)
+	client1 := model.CreateClient(id1, epoch1, email1, hash1, role1)
+	client2 := model.CreateClient(id2, epoch2, email2, hash2, role2)
 
 	// Create an event
 	event := createTestEvent()

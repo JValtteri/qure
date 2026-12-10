@@ -36,7 +36,7 @@ func TestSaveDuringHTTPTrafficReloadsConsistentSet(t *testing.T) {
 	if !found {
 		t.Fatalf("test client not found")
 	}
-	sessionKey, err := state.AddSession(client.Id, "guest", email, false, crypt.GenerateHash("0.0.0.0"))
+	sessionKey, err := state.AddSession(client.Id, "guest", email, false, crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}

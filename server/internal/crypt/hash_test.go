@@ -15,7 +15,7 @@ import (
 func TestHash(t *testing.T) {
     input := Key("password")
     length := 32
-    got := GenerateHash(input)
+    got, _ := GenerateHash(input)
     fragments := strings.Split(string(got), ",p=1$")
     if len(fragments[1]) < length {
         t.Errorf("Expected: %v < %v\n", length, len(fragments[1]))
@@ -25,8 +25,8 @@ func TestHash(t *testing.T) {
 func TestCompareHash(t *testing.T) {
     password := Key("password")
     expect := true
-    hash := GenerateHash(password)
-    got := CompareToHash(password, hash)
+    hash, _ := GenerateHash(password)
+    got, _ := CompareToHash(password, hash)
     if got == false {
         t.Errorf("Expected: %v, Got: %v\n", expect, got)
     }
@@ -36,11 +36,11 @@ func TestCompareBadHash(t *testing.T) {
     password := Key("password")
     wrongpass := Key("passw0rd")
     expect := false
-    hash := GenerateHash(password)
-    badhash := GenerateHash(wrongpass)
+    hash, _ := GenerateHash(password)
+    badhash, _ := GenerateHash(wrongpass)
     t.Logf("\nHash: %v\n", hash)
     t.Logf("\nHash: %v\n", badhash)
-    got := CompareToHash(password, badhash)
+    got, _ := CompareToHash(password, badhash)
     if got != false {
         t.Errorf("Expected: %v, Got: %v\n", expect, got)
     }
@@ -49,7 +49,8 @@ func TestCompareBadHash(t *testing.T) {
 func TestGenerateHashUsesLoadedHashSettings(t *testing.T) {
     useHashConfig(t, 64, 3, 1)
 
-    params, _, _, err := argon2id.DecodeHash(string(GenerateHash(Key("password"))))
+    hash, _ := GenerateHash(Key("password"))
+    params, _, _, err := argon2id.DecodeHash(string(hash))
     if err != nil {
         t.Fatalf("Could not decode generated hash: %v\n", err)
     }
@@ -73,7 +74,7 @@ func TestOldHashStillVerifiesWithLoadedHashSettings(t *testing.T) {
     }
     useHashConfig(t, 64, 3, 1)
 
-    if !CompareToHash(password, Hash(oldHash)) {
+    if match, _ := CompareToHash(password, Hash(oldHash)); !match {
         t.Errorf("Expected: true, Got: false\n")
     }
 }

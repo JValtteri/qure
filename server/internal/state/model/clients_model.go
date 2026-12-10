@@ -43,10 +43,12 @@ func (c *Clients) RemoveReservationLocked(id crypt.ID, reservation *Reservation)
 }
 
 
-func CreateClient(idBytes crypt.ID, expire utils.Epoch, email string, password crypt.Key, role string) *Client {
+// CreateClient builds a client around an already hashed password, so the slow
+// hash can be made before any state lock is taken.
+func CreateClient(idBytes crypt.ID, expire utils.Epoch, email string, passwordHash crypt.Hash, role string) *Client {
 	return &Client{
 		Id:			crypt.ID(idBytes),
-		Password:	crypt.GenerateHash(password),
+		Password:	passwordHash,
 		CreatedDt:	utils.EpochNow(),
 		ExpiresDt:	expire,
 		Email:		email,

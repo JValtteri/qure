@@ -67,7 +67,7 @@ func setupAuthValidationUser(t *testing.T, email string, password crypt.Key) cry
 	if !found {
 		t.Fatalf("test client not found")
 	}
-	sessinHash := crypt.GenerateHash("")
+	sessinHash := crypt.HashFingerprint("")
 	sessionKey, err := state.AddSession(client.Id, "guest", email, false, sessinHash)
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
@@ -86,7 +86,7 @@ func setupAuthValidationAdmin(t *testing.T, adminEmail string, adminPassword cry
 	if !found {
 		t.Fatalf("admin client not found")
 	}
-	sessinHash := crypt.GenerateHash("")
+	sessinHash := crypt.HashFingerprint("")
 	sessionKey, err := state.AddSession(client.Id, "admin", adminEmail, false, sessinHash)
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
@@ -320,7 +320,7 @@ func TestEnhancedUserValidationTrimsUserAndBlocksMutationOnInvalid(t *testing.T)
 		t.Fatalf("NewClient: %v", err)
 	}
 	client, _ := state.GetClientByEmail(email)
-	sessinHash := crypt.GenerateHash("")
+	sessinHash := crypt.HashFingerprint("")
 	sessionKey, err := state.AddSession(client.Id, "guest", email, false, sessinHash)
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)

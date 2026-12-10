@@ -39,7 +39,6 @@ func setPassword(t *testing.T, key crypt.Key, current crypt.Key, newPassword cry
 		User:        anonymousEmail,
 		SessionKey:  key,
 		Fingerprint: "0.0.0.0",
-		HashPrint:   crypt.GenerateHash("0.0.0.0"),
 		Password:    current,
 		NewPassword: newPassword,
 	}))

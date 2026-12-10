@@ -44,7 +44,7 @@ func newOwnershipEvent(t *testing.T, dtStart utils.Epoch, slots ...utils.Epoch) 
 
 func newOwnershipUser(t *testing.T, email string) (crypt.ID, crypt.Key) {
 	t.Helper()
-	client, key, err := NewClientWithSession("guest", email, crypt.Key("password"), crypt.GenerateHash(ownershipFingerprint))
+	client, key, err := NewClientWithSession("guest", email, crypt.Key("password"), crypt.HashFingerprint(ownershipFingerprint))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -53,7 +53,7 @@ func newOwnershipUser(t *testing.T, email string) (crypt.ID, crypt.Key) {
 
 func ownershipReserve(t *testing.T, key crypt.Key, email string, size int, eventID crypt.ID) crypt.ID {
 	t.Helper()
-	res := MakeReservation(key, email, ownershipFingerprint, crypt.GenerateHash(ownershipFingerprint), size, eventID, ownershipSlot, "")
+	res := MakeReservation(key, email, ownershipFingerprint, crypt.HashFingerprint(ownershipFingerprint), size, eventID, ownershipSlot, "")
 	if res.Error != "" {
 		t.Fatalf("MakeReservation: %v", res.Error)
 	}
@@ -134,11 +134,11 @@ func assertOwnershipUnchanged(t *testing.T, f ownershipFixture, before ownership
 }
 
 func amendAs(key crypt.Key, size int, eventID crypt.ID, slot utils.Epoch, id crypt.ID) model.ReservationView {
-	return MakeReservation(key, "", ownershipFingerprint, crypt.GenerateHash(ownershipFingerprint), size, eventID, slot, id)
+	return MakeReservation(key, "", ownershipFingerprint, crypt.HashFingerprint(ownershipFingerprint), size, eventID, slot, id)
 }
 
 func cancelAs(key crypt.Key, eventID crypt.ID, slot utils.Epoch, id crypt.ID) model.ReservationView {
-	return CancelReservation(key, "", ownershipFingerprint, crypt.GenerateHash(ownershipFingerprint), 0, eventID, slot, id)
+	return CancelReservation(key, "", ownershipFingerprint, crypt.HashFingerprint(ownershipFingerprint), 0, eventID, slot, id)
 }
 
 func TestOtherUserCannotAmendReservation(t *testing.T) {
@@ -257,7 +257,7 @@ func TestOwnerCanAmendAndCancelOwnReservation(t *testing.T) {
 func TestTemporaryOwnerCanAmendAndCancelOwnReservation(t *testing.T) {
 	f := setupOwnership(t)
 	email := "anonymous@example.com"
-	made := MakeReservation("", email, ownershipFingerprint, crypt.GenerateHash(ownershipFingerprint), 1, f.eventA, ownershipSlot, "")
+	made := MakeReservation("", email, ownershipFingerprint, crypt.HashFingerprint(ownershipFingerprint), 1, f.eventA, ownershipSlot, "")
 	if made.Error != "" || made.Session == "" {
 		t.Fatalf("anonymous reservation: session %q error %q", made.Session, made.Error)
 	}

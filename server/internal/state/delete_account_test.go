@@ -35,11 +35,11 @@ func setupDeleteAccount(t *testing.T, email string) deleteAccountFixture {
 	if !found {
 		t.Fatal("client not found after setup")
 	}
-	otherKey, err := AddSession(client.Id, client.Role, email, false, crypt.GenerateHash("0.0.0.0"))
+	otherKey, err := AddSession(client.Id, client.Role, email, false, crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}
-	res := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, slot, "")
+	res := MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, slot, "")
 	if res.Error != "" {
 		t.Fatalf("MakeReservation: %s", res.Error)
 	}
@@ -184,10 +184,10 @@ func TestRemoveClientWithCredentialsRejectsRotatedPassword(t *testing.T) {
 	if !found {
 		t.Fatal("client disappeared after password rotation")
 	}
-	if !crypt.CompareToHash("rotated-password", client.Password) {
+	if !passwordMatches(t, "rotated-password", client.Password) {
 		t.Fatal("rotated password was not stored")
 	}
-	if crypt.CompareToHash("password", client.Password) {
+	if passwordMatches(t, "password", client.Password) {
 		t.Fatal("old password still matches after rotation")
 	}
 }

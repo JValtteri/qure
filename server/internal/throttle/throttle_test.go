@@ -146,3 +146,147 @@ func TestIdleEntryForgetsFailures(t *testing.T) {
 		t.Fatalf("one failure after a long idle period throttled the key")
 	}
 }
+
+// attempt runs one complete failed attempt the way a caller does: Allow
+// reserves it, Failure settles it.
+func attempt(th *Throttle, key string) bool {
+	if !th.Allow(key) {
+		return false
+	}
+	th.Failure(key)
+	return true
+}
+
+// Spraying new keys must not evict a victim whose failures are still below
+// the threshold: otherwise each full sweep would hand the attacker fresh
+// guesses against the victim.
+func TestSprayingNewKeysDoesNotResetRecordedFailures(t *testing.T) {
+	clock := &fakeClock{now: time.Unix(1_000_000, 0)}
+	th := newTestThrottle(clock, 50)
+
+	attempt(th, "victim@example")
+	attempt(th, "victim@example")
+	for i := range 200 {
+		clock.Advance(time.Millisecond)
+		attempt(th, fmt.Sprintf("spray-%d@example", i))
+	}
+	attempt(th, "victim@example")
+	if th.Allow("victim@example") {
+		t.Fatalf("victim allowed after 3 failures: spraying reset its counter")
+	}
+}
+
+// A table full of keys with recorded failures refuses to track a new key,
+// and so refuses its attempt, rather than evicting a tracked key.
+func TestFullTableRefusesNewKeys(t *testing.T) {
+	clock := &fakeClock{now: time.Unix(1_000_000, 0)}
+	th := newTestThrottle(clock, 3)
+	for i := range 3 {
+		attempt(th, fmt.Sprintf("tracked-%d@example", i))
+	}
+
+	if th.Allow("new@example") {
+		t.Fatalf("full table allowed an untracked key")
+	}
+	if th.Len() != 3 {
+		t.Fatalf("Len() = %d, want the 3 tracked keys kept", th.Len())
+	}
+
+	clock.Advance(IdleFactor*60*time.Second + time.Second)
+	if !th.Allow("new@example") {
+		t.Fatalf("new key refused after the tracked keys went idle")
+	}
+}
+
+// Parallel attempts each reserve a guess at Allow time, so they cannot
+// together exceed the failures left before back-off.
+func TestPendingAttemptsCountAgainstTheBudget(t *testing.T) {
+	clock := &fakeClock{now: time.Unix(1_000_000, 0)}
+	th := newTestThrottle(clock, 100)
+	key := "a@example"
+
+	for i := range 3 {
+		if !th.Allow(key) {
+			t.Fatalf("attempt %d refused, want 3 parallel attempts allowed", i+1)
+		}
+	}
+	if th.Allow(key) {
+		t.Fatalf("4th parallel attempt allowed with 3 still pending")
+	}
+}
+
+func TestOnlyOnePendingAttemptAtTheThreshold(t *testing.T) {
+	clock := &fakeClock{now: time.Unix(1_000_000, 0)}
+	th := newTestThrottle(clock, 100)
+	key := "a@example"
+	attempt(th, key)
+	attempt(th, key)
+
+	if !th.Allow(key) {
+		t.Fatalf("last guess before back-off refused")
+	}
+	if th.Allow(key) {
+		t.Fatalf("second parallel attempt allowed on the last guess")
+	}
+	th.Failure(key)
+	if th.Allow(key) {
+		t.Fatalf("allowed during back-off")
+	}
+
+	// After the window, one guess at a time.
+	clock.Advance(10 * time.Second)
+	if !th.Allow(key) {
+		t.Fatalf("refused after the back-off window")
+	}
+	if th.Allow(key) {
+		t.Fatalf("second parallel attempt allowed after the back-off window")
+	}
+}
+
+func TestAbandonReleasesAPendingAttempt(t *testing.T) {
+	clock := &fakeClock{now: time.Unix(1_000_000, 0)}
+	th := newTestThrottle(clock, 100)
+	key := "a@example"
+	attempt(th, key)
+	attempt(th, key)
+
+	th.Allow(key)
+	th.Abandon(key)
+	if !th.Allow(key) {
+		t.Fatalf("abandoned attempt still holds the last guess")
+	}
+	th.Abandon(key)
+	attempt(th, key)
+	if th.Allow(key) {
+		t.Fatalf("abandon cleared the recorded failures")
+	}
+}
+
+func TestSettledFirstAttemptLeavesNoEntry(t *testing.T) {
+	clock := &fakeClock{now: time.Unix(1_000_000, 0)}
+	th := newTestThrottle(clock, 100)
+
+	th.Allow("abandoned@example")
+	th.Abandon("abandoned@example")
+	th.Allow("succeeded@example")
+	th.Success("succeeded@example")
+	if th.Len() != 0 {
+		t.Fatalf("Len() = %d after settled attempts with no failures, want 0", th.Len())
+	}
+}
+
+// A pending attempt that is never settled (a caller bug) must not lock the
+// key out for good: it is forgotten with the rest of an idle entry.
+func TestUnsettledPendingAttemptsExpire(t *testing.T) {
+	clock := &fakeClock{now: time.Unix(1_000_000, 0)}
+	th := newTestThrottle(clock, 100)
+	key := "a@example"
+	for range 3 {
+		th.Allow(key)
+	}
+
+	clock.Advance(IdleFactor*60*time.Second + time.Second)
+	if !th.Allow(key) {
+		t.Fatalf("unsettled pending attempts locked the key out")
+	}
+}

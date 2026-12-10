@@ -206,6 +206,31 @@ func TestLogoutClearsSessionCookieAndEndsSession(t *testing.T) {
 	assertBodyHasNoSessionKey(t, response, key)
 }
 
+// Deleting one's own account ends its sessions, so the browser is told to
+// drop the cookie, as on logout. (A failed deletion sets no cookie: see
+// TestDeleteAccountErrorsDoNotConfirmTheUser.)
+func TestSelfDeletionClearsSessionCookie(t *testing.T) {
+	resetCookieTestState(t)
+	key := cookieTestUser(t, "cookie-delete@example.com")
+	body := utils.UnloadJSON(ware.EnhancedUserRequest{
+		User: "cookie-delete@example.com", SessionKey: key, Fingerprint: "0.0.0.0",
+		Password: cookieTestPassword,
+	})
+
+	response := callHandler(deleteUser, "/api/user/delete", body)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("delete: status %d, body %s", response.Code, response.Body.String())
+	}
+	cookie := sessionCookieOf(t, response)
+	if cookie.Value != "" || cookie.MaxAge >= 0 {
+		t.Errorf("self-deletion does not clear the session cookie: %q", response.Header().Get("Set-Cookie"))
+	}
+	if _, found := state.GetClientByEmail("cookie-delete@example.com"); found {
+		t.Errorf("account was not deleted")
+	}
+}
+
 // Endpoints that reuse the caller's session neither echo it in the body nor
 // set it again.
 func TestExistingSessionIsNotEchoed(t *testing.T) {

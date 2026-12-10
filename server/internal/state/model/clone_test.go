@@ -18,7 +18,7 @@ func TestClientCloneCopiesMutableFields(t *testing.T) {
 		Phone:       "123",
 		Role:        "guest",
 		Sessions: map[crypt.Key]Session{
-			crypt.Key("s1"): {Key: crypt.Key("s1"), ExpiresDt: 10, Fingerprint: crypt.Hash("fp")},
+			crypt.Key("s1"): {Key: crypt.Key("s1"), ExpiresDt: 10, Fingerprint: crypt.FingerprintHash("fp")},
 		},
 		Reservations: []*Reservation{{Id: crypt.ID("r1")}},
 	}

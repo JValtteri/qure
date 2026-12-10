@@ -144,7 +144,7 @@ func ChangePasswordAndRotate(
 	user string,
 	sessionKey crypt.Key,
 	resumeFingerprint string,
-	newSessionFingerprint crypt.Hash,
+	newSessionFingerprint crypt.FingerprintHash,
 	currentPassword crypt.Key,
 	newPassword crypt.Key,
 ) (crypt.Key, error) {
@@ -195,7 +195,7 @@ func AddSession(
 	role string,
 	email string,
 	temp bool,
-	fingerprint crypt.Hash,
+	fingerprint crypt.FingerprintHash,
 ) (crypt.Key, error) {
 	defer lockClientsWrite()()
 	client, found := getClientByIDLocked(clientID)
@@ -212,7 +212,7 @@ func AddSession(
 func VerifyPasswordAndAddSession(
 	clientID crypt.ID,
 	password crypt.Key,
-	hashedFingerprint crypt.Hash,
+	hashedFingerprint crypt.FingerprintHash,
 ) (*model.Client, crypt.Key, error) {
 	snapshot, matches, err := CheckPasswordByClientID(clientID, password)
 	if err != nil {
@@ -356,8 +356,7 @@ func sessionFingerprintMatchesLocked(client *model.Client, sessionKey crypt.Key,
 		return false, err
 	}
 	if matches && legacy {
-		session.Fingerprint = crypt.HashFingerprint(fingerprint)
-		client.Sessions[sessionKey] = session
+		restoreSessionFingerprintLocked(client, sessionKey, fingerprint)
 	}
 	return matches, nil
 }
@@ -367,10 +366,16 @@ func sessionFingerprintMatchesLocked(client *model.Client, sessionKey crypt.Key,
 // so a session from before the upgrade keeps working and simply takes the
 // current fingerprint. It requires the client write lock.
 func upgradeSessionFingerprintLocked(client *model.Client, sessionKey crypt.Key, fingerprint string) {
-	session := client.Sessions[sessionKey]
-	if crypt.IsCurrentFingerprintHash(session.Fingerprint) {
+	if crypt.IsCurrentFingerprintHash(client.Sessions[sessionKey].Fingerprint) {
 		return
 	}
+	restoreSessionFingerprintLocked(client, sessionKey, fingerprint)
+}
+
+// restoreSessionFingerprintLocked stores the session's fingerprint as a
+// current (HMAC) hash. It requires the client write lock.
+func restoreSessionFingerprintLocked(client *model.Client, sessionKey crypt.Key, fingerprint string) {
+	session := client.Sessions[sessionKey]
 	session.Fingerprint = crypt.HashFingerprint(fingerprint)
 	client.Sessions[sessionKey] = session
 }

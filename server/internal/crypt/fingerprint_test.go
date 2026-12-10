@@ -23,7 +23,7 @@ func TestHashFingerprintIsHMACSHA256WithServerSecret(t *testing.T) {
 
 	mac := hmac.New(sha256.New, secret)
 	mac.Write([]byte("Mozilla 1.2.3.4"))
-	want := Hash("hmac-sha256$" + base64.RawStdEncoding.EncodeToString(mac.Sum(nil)))
+	want := FingerprintHash("hmac-sha256$" + base64.RawStdEncoding.EncodeToString(mac.Sum(nil)))
 
 	if got := HashFingerprint("Mozilla 1.2.3.4"); got != want {
 		t.Errorf("HashFingerprint = %q, want %q", got, want)
@@ -66,13 +66,13 @@ func TestCompareFingerprint(t *testing.T) {
 	cases := []struct {
 		name        string
 		fingerprint string
-		stored      Hash
+		stored      FingerprintHash
 		match       bool
 		legacy      bool
 	}{
 		{"current format, same fingerprint", "browser-a", stored, true, false},
 		{"current format, other fingerprint", "browser-b", stored, false, false},
-		{"unknown format", "browser-a", Hash("browser-a"), false, false},
+		{"unknown format", "browser-a", FingerprintHash("browser-a"), false, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -88,10 +88,11 @@ func TestCompareFingerprint(t *testing.T) {
 }
 
 func TestCompareFingerprintAcceptsLegacyArgon2Hash(t *testing.T) {
-	legacy, err := GenerateHash("browser-a")
+	hash, err := GenerateHash("browser-a")
 	if err != nil {
 		t.Fatal(err)
 	}
+	legacy := FingerprintHash(hash)
 	if !strings.HasPrefix(string(legacy), "$argon2id$") {
 		t.Fatalf("expected an Argon2id hash, got %q", legacy)
 	}
@@ -110,7 +111,7 @@ func TestIsCurrentFingerprintHash(t *testing.T) {
 		t.Error("HMAC hash not recognised as current")
 	}
 	legacy, _ := GenerateHash("x")
-	if IsCurrentFingerprintHash(legacy) {
+	if IsCurrentFingerprintHash(FingerprintHash(legacy)) {
 		t.Error("Argon2id hash recognised as current")
 	}
 }

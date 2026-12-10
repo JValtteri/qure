@@ -1,16 +1,15 @@
 package crypt
 
 import (
-    "errors"
-    "log"
-    "runtime"
-    "sync"
-    "sync/atomic"
-    "time"
+	"errors"
 	c "github.com/JValtteri/qure/server/internal/config"
-    "github.com/alexedwards/argon2id"
+	"github.com/alexedwards/argon2id"
+	"log"
+	"runtime"
+	"sync"
+	"sync/atomic"
+	"time"
 )
-
 
 type Hash string
 
@@ -28,9 +27,9 @@ var parms = hashParametersFrom(c.GetConfig())
 // be rewritten.
 func InitHashParameters() {
 	parms = hashParametersFrom(c.GetConfig())
-	slots.Store(hashSlotsFrom(c.GetConfig()))
-	dummy = &dummyHash{}
-	CompareToDummyHash(Key(""))	// Build the dummy hash now, not on the first login
+	argonSlots.Store(hashSlotsFrom(c.GetConfig()))
+	dummyPasswordHash = &dummyHash{}
+	CompareToDummyHash(Key("")) // Build the dummy hash now, not on the first login
 }
 
 // hashSlots caps how many Argon2id operations run at once. Each operation
@@ -39,12 +38,16 @@ func InitHashParameters() {
 type hashSlots struct {
 	tokens chan struct{}
 	wait   time.Duration
+	// observe, if set, runs inside the slot after each operation. Only
+	// ObserveHashOperationsForTest sets it; keeping it on the slots value
+	// costs the hot path a nil check, not an extra atomic load.
+	observe func()
 }
 
-var slots atomic.Pointer[hashSlots]
+var argonSlots atomic.Pointer[hashSlots]
 
 func init() {
-	slots.Store(hashSlotsFrom(c.GetConfig()))
+	argonSlots.Store(hashSlotsFrom(c.GetConfig()))
 }
 
 func newHashSlots(limit int, wait time.Duration) *hashSlots {
@@ -62,17 +65,10 @@ func hashSlotsFrom(cfg c.Config) *hashSlots {
 	return newHashSlots(limit, time.Duration(cfg.HASH_QUEUE_TIMEOUT_MS)*time.Millisecond)
 }
 
-// SetHashConcurrencyForTest is a test-only hook: it replaces the Argon2id
-// concurrency cap until the returned restore function runs.
-func SetHashConcurrencyForTest(limit int, wait time.Duration) func() {
-	previous := slots.Swap(newHashSlots(limit, wait))
-	return func() { slots.Store(previous) }
-}
-
 // withHashSlot runs one Argon2id operation in a free slot, or returns ErrBusy
 // if none frees up in time.
 func withHashSlot(operation func()) error {
-	s := slots.Load()
+	s := argonSlots.Load()
 	select {
 	case s.tokens <- struct{}{}:
 	default:
@@ -86,8 +82,8 @@ func withHashSlot(operation func()) error {
 	}
 	defer func() { <-s.tokens }()
 	operation()
-	if observe := operationObserver.Load(); observe != nil {
-		(*observe)()
+	if s.observe != nil {
+		s.observe()
 	}
 	return nil
 }
@@ -100,12 +96,12 @@ type dummyHash struct {
 	hash Hash
 }
 
-var dummy = &dummyHash{}
+var dummyPasswordHash = &dummyHash{}
 
 // CompareToDummyHash runs one full Argon2id comparison against a fixed dummy
 // hash. It never matches. It returns ErrBusy like any other comparison.
 func CompareToDummyHash(key Key) error {
-	d := dummy
+	d := dummyPasswordHash
 	d.once.Do(func() {
 		secret, err := randomChars(32)
 		if err != nil {
@@ -118,54 +114,42 @@ func CompareToDummyHash(key Key) error {
 	return err
 }
 
-// operationObserver is a test-only hook called inside the slot after every
-// Argon2id operation.
-var operationObserver atomic.Pointer[func()]
-
-// ObserveHashOperationsForTest is a test-only hook: observe is called after
-// every Argon2id operation (hash or comparison), while that operation still
-// holds its concurrency slot, until the returned restore function runs.
-func ObserveHashOperationsForTest(observe func()) func() {
-	previous := operationObserver.Swap(&observe)
-	return func() { operationObserver.Store(previous) }
-}
-
 func hashParametersFrom(cfg c.Config) *argon2id.Params {
 	return &argon2id.Params{
-		Memory: cfg.HASH_MEMORY,
-		Iterations: cfg.HASH_ITERATIONS,
+		Memory:      cfg.HASH_MEMORY,
+		Iterations:  cfg.HASH_ITERATIONS,
 		Parallelism: cfg.HASH_PARALLELISM,
-		SaltLength: 16,
-		KeyLength: 32,
+		SaltLength:  16,
+		KeyLength:   32,
 	}
 }
 
 // GenerateHash hashes a password with Argon2id. It returns ErrBusy if no
 // Argon2id slot frees up in time.
-func GenerateHash [ K Key | string ](password K) (Hash, error) {
-    var hash Hash
-    err := withHashSlot(func() { hash = createHash(string(password)) })
-    return hash, err
+func GenerateHash[K Key | string](password K) (Hash, error) {
+	var hash Hash
+	err := withHashSlot(func() { hash = createHash(string(password)) })
+	return hash, err
 }
 
 func createHash(password string) Hash {
-    hash, err := argon2id.CreateHash(password, parms)
-    if err != nil {
-        log.Printf("Error in hash generation: %v\n", err)
-    }
-    return Hash(hash)
+	hash, err := argon2id.CreateHash(password, parms)
+	if err != nil {
+		log.Printf("Error in hash generation: %v\n", err)
+	}
+	return Hash(hash)
 }
 
 // CompareToHash compares a password to an Argon2id hash. It returns ErrBusy
 // (and no match) if no Argon2id slot frees up in time.
-func CompareToHash [ K Key | string ](key K, hash Hash) (bool, error) {
-    var match bool
-    err := withHashSlot(func() {
-        var compareErr error
-        match, compareErr = argon2id.ComparePasswordAndHash(string(key), string(hash))
-        if compareErr != nil {
-            log.Printf("Error in hash comparison: %v\n", compareErr)
-        }
-    })
-    return match, err
+func CompareToHash[K Key | string](key K, hash Hash) (bool, error) {
+	var match bool
+	err := withHashSlot(func() {
+		var compareErr error
+		match, compareErr = argon2id.ComparePasswordAndHash(string(key), string(hash))
+		if compareErr != nil {
+			log.Printf("Error in hash comparison: %v\n", compareErr)
+		}
+	})
+	return match, err
 }

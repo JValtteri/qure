@@ -9,6 +9,6 @@ import (
 type Session struct {
 	Key			crypt.Key		// Session cookie
 	ExpiresDt	utils.Epoch
-	Fingerprint	crypt.Hash
+	Fingerprint	crypt.FingerprintHash
 	IssuedNano	int64			// When the session was created, in Unix nanoseconds. Zero for sessions saved before it was recorded
 }

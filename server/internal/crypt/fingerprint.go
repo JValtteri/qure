@@ -20,6 +20,12 @@ const legacyFingerprintHashPrefix = "$argon2id$"
 
 const fingerprintSecretLength = 32
 
+// FingerprintHash is a stored hash of a client fingerprint: an HMAC made by
+// HashFingerprint, or a legacy Argon2id hash. It is a separate type from the
+// password Hash so the two cannot be mixed up. Gob stores both as plain
+// strings, so state files written when sessions held a Hash still load.
+type FingerprintHash string
+
 // fingerprintSecret keys the fingerprint HMAC. It is persisted with the server
 // state, so hashes stay valid across restarts. It must never be logged.
 var fingerprintSecret struct {
@@ -55,15 +61,15 @@ func SetFingerprintSecret(secret []byte) {
 // HashFingerprint hashes a client fingerprint with HMAC-SHA-256 keyed by the
 // server secret. A fingerprint is a low-entropy, non-secret value, not a
 // password, so a slow KDF would add cost but no protection.
-func HashFingerprint(fingerprint string) Hash {
+func HashFingerprint(fingerprint string) FingerprintHash {
 	mac := hmac.New(sha256.New, FingerprintSecret())
 	mac.Write([]byte(fingerprint))
-	return Hash(fingerprintHashPrefix + base64.RawStdEncoding.EncodeToString(mac.Sum(nil)))
+	return FingerprintHash(fingerprintHashPrefix + base64.RawStdEncoding.EncodeToString(mac.Sum(nil)))
 }
 
 // IsCurrentFingerprintHash reports whether a stored fingerprint hash uses the
 // current HMAC scheme.
-func IsCurrentFingerprintHash(stored Hash) bool {
+func IsCurrentFingerprintHash(stored FingerprintHash) bool {
 	return strings.HasPrefix(string(stored), fingerprintHashPrefix)
 }
 
@@ -71,12 +77,12 @@ func IsCurrentFingerprintHash(stored Hash) bool {
 // legacy is true when the stored hash is an Argon2id hash from before the HMAC
 // scheme; only that case does Argon2id work, so it can return ErrBusy. A
 // stored value in any other format never matches.
-func CompareFingerprint(fingerprint string, stored Hash) (match bool, legacy bool, err error) {
+func CompareFingerprint(fingerprint string, stored FingerprintHash) (match bool, legacy bool, err error) {
 	if IsCurrentFingerprintHash(stored) {
 		return hmac.Equal([]byte(HashFingerprint(fingerprint)), []byte(stored)), false, nil
 	}
 	if strings.HasPrefix(string(stored), legacyFingerprintHashPrefix) {
-		match, err := CompareToHash(fingerprint, stored)
+		match, err := CompareToHash(fingerprint, Hash(stored))
 		return match, true, err
 	}
 	return false, false, nil

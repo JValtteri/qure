@@ -172,7 +172,7 @@ func TestOwnerCanAmendAndCancelOnEventTurnedDraft(t *testing.T) {
 	if amended.Error != "" || amended.Size != 3 {
 		t.Fatalf("amend on draft event: size %d, %q (%q)", amended.Size, amended.Error, amended.ErrorCode)
 	}
-	cancelled := CancelReservation(key, email, draftFingerprint, hash, 0, published, draftSlot, booked.Id)
+	cancelled := CancelReservation(key, draftFingerprint, published, draftSlot, booked.Id)
 	if cancelled.Error != "" {
 		t.Fatalf("cancel on draft event: %q (%q)", cancelled.Error, cancelled.ErrorCode)
 	}

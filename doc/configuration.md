@@ -109,7 +109,9 @@ Browsers only send a `Secure` cookie over HTTPS (and to `http://localhost`). If 
 
 Failed logins are counted per account (per email as typed, whether or not an account exists). After `LOGIN_THROTTLE_MAX_FAILURES` consecutive failures, further logins to that account are refused, even with the correct password, for `LOGIN_THROTTLE_BASE_SECONDS`. Each further failure after a window doubles the window, up to `LOGIN_THROTTLE_MAX_SECONDS`. A refused login looks the same as a wrong password. A successful login resets the counter.
 
-The throttle never locks an account out permanently. It is kept in memory only, so a restart clears it. An account's failures are forgotten after it has had no failed login for four times `LOGIN_THROTTLE_MAX_SECONDS`. At most `LOGIN_THROTTLE_MAX_ENTRIES` accounts are tracked; when full, forgotten entries are removed first, then the oldest account not currently in a back-off window.
+A login in progress counts against the account's remaining attempts until it finishes, so parallel logins can't together get more guesses than `LOGIN_THROTTLE_MAX_FAILURES` (or more than one after a back-off window).
+
+The throttle never locks an account out permanently. It is kept in memory only, so a restart clears it. An account's failures are forgotten after it has had no login attempt for four times `LOGIN_THROTTLE_MAX_SECONDS`. At most `LOGIN_THROTTLE_MAX_ENTRIES` accounts are tracked. When full, forgotten entries are removed first; an account with recorded failures is never evicted, so trying many other emails can't reset its counter. If every tracked account has recorded failures, logins to accounts not yet tracked are refused (like a throttled login) until entries are forgotten. This favours resistance to password guessing over availability: an attacker who keeps the table full of failing emails can delay other users' logins, but never gets untracked guesses. Raise `LOGIN_THROTTLE_MAX_ENTRIES` to make that harder.
 
 Logins to other accounts are not affected. A login with an unknown email does the same password hashing work as one with a known email, so response times don't reveal which emails have accounts.
 

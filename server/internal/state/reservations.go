@@ -40,7 +40,7 @@ func MakeReservation(
 	sessionKey crypt.Key,
 	email string,
 	fingerprint string,
-	hashedFingerprint crypt.Hash,
+	hashedFingerprint crypt.FingerprintHash,
 	size int,
 	eventID crypt.ID,
 	timeslot utils.Epoch,
@@ -61,7 +61,7 @@ func MakeReservation(
 	if errors.Is(err, crypt.ErrBusy) {
 		// Don't fall back to an anonymous booking for a session that could
 		// not be checked.
-		return createErrorResponse(errcode.ServerBusy, fmt.Errorf("error creating a reservation: %w", err))
+		return busyReservationResponse(err)
 	}
 	loggedIn := err == nil && client != nil
 	// Only staff and admins may book a draft event. Everyone else gets the
@@ -125,7 +125,7 @@ func MakeReservation(
 			// Without a password the booker could never sign in again, so
 			// undo the booking instead of keeping it.
 			discardTempClient()
-			return createErrorResponse(errcode.ServerBusy, fmt.Errorf("error creating a reservation: %w", err))
+			return busyReservationResponse(err)
 		}
 		client.Password = passwordHash
 	}
@@ -170,19 +170,11 @@ func amendOwnReservationLocked(
 // CancelReservation removes the session client's own reservation and
 // advances the queue, in one locked transaction.
 func CancelReservation(sessionKey crypt.Key,
-	email string,
 	fingerprint string,
-	hashedFingerprint crypt.Hash,
-	size int,
 	eventID crypt.ID,
 	timeslot utils.Epoch,
 	reservationID crypt.ID,
 ) model.ReservationView {
-	// Cancel keeps the same request shape as reserve; these inputs are unused.
-	_ = email
-	_ = hashedFingerprint
-	_ = size
-
 	unlock := lockReservationState()
 	defer unlock()
 
@@ -214,6 +206,12 @@ func createErrorResponse(code string, err error) model.ReservationView {
 	return model.ReservationView{Error: fmt.Sprintf("%v", err), ErrorCode: code}
 }
 
+// busyReservationResponse is the errcode.ServerBusy response for a new
+// reservation whose Argon2id work returned crypt.ErrBusy.
+func busyReservationResponse(err error) model.ReservationView {
+	return createErrorResponse(errcode.ServerBusy, fmt.Errorf("error creating a reservation: %w", err))
+}
+
 // createReservationErrorResponse picks the code from the wrapped cause.
 func createReservationErrorResponse(err error) model.ReservationView {
 	return createErrorResponse(reservationErrorCode(err), err)
@@ -239,7 +237,7 @@ func reservationErrorCode(err error) string {
 // newTempClientForReservationLocked inserts a temporary client and its first
 // session while the client lock is held. Uniqueness checks happen inside the
 // same critical section as the insert.
-func newTempClientForReservationLocked(email string, hashedFingerprint crypt.Hash) (*model.Client, crypt.Key, error) {
+func newTempClientForReservationLocked(email string, hashedFingerprint crypt.FingerprintHash) (*model.Client, crypt.Key, error) {
 	client, sessionKey, err := newClientWithSessionLocked("guest", email, crypt.Hash(""), true, hashedFingerprint)
 	if err != nil {
 		return nil, "", fmt.Errorf("error creating temporary client for reservation: %w", err)

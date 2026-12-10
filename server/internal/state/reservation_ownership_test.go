@@ -138,7 +138,7 @@ func amendAs(key crypt.Key, size int, eventID crypt.ID, slot utils.Epoch, id cry
 }
 
 func cancelAs(key crypt.Key, eventID crypt.ID, slot utils.Epoch, id crypt.ID) model.ReservationView {
-	return CancelReservation(key, "", ownershipFingerprint, crypt.HashFingerprint(ownershipFingerprint), 0, eventID, slot, id)
+	return CancelReservation(key, ownershipFingerprint, eventID, slot, id)
 }
 
 func TestOtherUserCannotAmendReservation(t *testing.T) {

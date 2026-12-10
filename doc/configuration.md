@@ -65,6 +65,10 @@ You should not need to modify these settings.
 | `RATE_LIMIT_RESET_MINUTES` | `60` |  Interval to clear reset limiters (to purge old clients and reset counters) |
 | `RATE_LIMIT_ALERT` | `300`  |  Exceeding this number of blocked requests triggers an alert in log with offending IP address and blocked request count at last limit reset |
 | `REQUEST_SIZE_LIMIT` | `30720` | Maximum allowed request size in bytes. This is to protect from excessively large requests |
+| `LOGIN_THROTTLE_MAX_FAILURES` | `5` | Consecutive failed logins to one account before further attempts are refused for a while. See [Login Throttle](#login-throttle) |
+| `LOGIN_THROTTLE_BASE_SECONDS` | `30` | First login back-off window. Doubles with each further failure |
+| `LOGIN_THROTTLE_MAX_SECONDS` | `900` (15 min) | Cap for the login back-off window |
+| `LOGIN_THROTTLE_MAX_ENTRIES` | `10000` | Most accounts (emails) the login throttle tracks at once |
 
 There are even more advanced settings that have not been documented here. You can find them in the source [config.go](./internal/config/config.go). The reason they are not documented is you really shouldn't modify them. Changeing them may be detrimental to security or break compatability with previously saved data.
 
@@ -97,6 +101,14 @@ The server sets the session cookie itself when a session is created or rotated (
 Browsers only send a `Secure` cookie over HTTPS (and to `http://localhost`). If you develop against the server over plain HTTP on another host name or address, set `INSECURE_SESSION_COOKIE` to `true` so logging in works there.
 
 **Never set `INSECURE_SESSION_COOKIE` on a deployed server.** Without `Secure`, the session cookie can be sent, and stolen, over an unencrypted connection. Use TLS, either directly or through a reverse proxy, and leave this setting at its default `false`.
+
+#### Login Throttle
+
+Failed logins are counted per account (per email as typed, whether or not an account exists). After `LOGIN_THROTTLE_MAX_FAILURES` consecutive failures, further logins to that account are refused, even with the correct password, for `LOGIN_THROTTLE_BASE_SECONDS`. Each further failure after a window doubles the window, up to `LOGIN_THROTTLE_MAX_SECONDS`. A refused login looks the same as a wrong password. A successful login resets the counter.
+
+The throttle never locks an account out permanently. It is kept in memory only, so a restart clears it. An account's failures are forgotten after it has had no failed login for four times `LOGIN_THROTTLE_MAX_SECONDS`. At most `LOGIN_THROTTLE_MAX_ENTRIES` accounts are tracked; when full, forgotten entries are removed first, then the oldest account not currently in a back-off window.
+
+Logins to other accounts are not affected. A login with an unknown email does the same password hashing work as one with a known email, so response times don't reveal which emails have accounts.
 
 #### Rate Limiter
 

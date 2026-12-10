@@ -11,6 +11,7 @@ import (
 
 	"github.com/JValtteri/qure/server/internal/state"
 	"github.com/JValtteri/qure/server/internal/crypt"
+	ware "github.com/JValtteri/qure/server/internal/middleware"
 	c "github.com/JValtteri/qure/server/internal/config"
 	R "github.com/JValtteri/qure/server/internal/server/ratelimiter"
 )
@@ -38,6 +39,7 @@ func Server() {
 func loadConfigAndInitHash(configName string) {
 	c.LoadConfig(configName)
 	crypt.InitHashParameters()
+	ware.InitLoginThrottle()
 }
 
 func setupHandlers(mux *http.ServeMux) {

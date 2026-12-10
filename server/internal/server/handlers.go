@@ -76,6 +76,14 @@ func deleteEvent(w http.ResponseWriter, request *http.Request) {
 	genericHandler(w, request, ware.EventManipulationRequest{}, ware.DeleteEvent, requiredBody)
 }
 
+func staffSignup(w http.ResponseWriter, request *http.Request) {
+	genericHandler(w, request, ware.EventRequest{}, ware.StaffSignup, requiredBody)
+}
+
+func staffCancel(w http.ResponseWriter, request *http.Request) {
+	genericHandler(w, request, ware.EventRequest{}, ware.StaffCancel, requiredBody)
+}
+
 func getEventReservations(w http.ResponseWriter, request *http.Request) {
 	genericHandler(w, request, ware.EventRequest{}, ware.GetEventReservations, requiredBody)
 }

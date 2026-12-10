@@ -30,6 +30,7 @@ export const SERVER_ERROR_CODES: ReadonlySet<string> = new Set([
     "invalid_size",
     "no_change",
     "reservation_failed",
+    "staff_full",
     "server_error",
 ]);
 

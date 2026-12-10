@@ -42,7 +42,7 @@ func testGetEvent(eventID crypt.ID) (string, error) {
 		handler: getEvent,
 		expected: TExpected{
             status: http.StatusOK,
-			body: `{"ID":"","Name":"","ShortDescription":"","LongDescription":"","Draft":false,"DtStart":0,"DtEnd":0,"StaffSlots":0,"Staff":0,"Timeslots":null}`,
+			body: `{"ID":"","Name":"","ShortDescription":"","LongDescription":"","Draft":false,"DtStart":0,"DtEnd":0,"StaffSlots":0,"Staff":0,"Timeslots":null,"StaffSignedUp":false}`,
         },
 		request: TRequest[ware.EventRequest] {
 			rtype: "POST",

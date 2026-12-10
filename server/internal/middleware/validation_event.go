@@ -41,7 +41,8 @@ func (r *EventManipulationRequest) Validate(path string) FieldErrors {
 func (r *EventRequest) Validate(path string) FieldErrors {
 	fields := FieldErrors{}
 	trimID(&r.EventID)
-	needsID := path == "/api/event" || path == "/api/admin/reservations"
+	needsID := path == "/api/event" || path == "/api/admin/reservations" ||
+		path == "/api/staff/signup" || path == "/api/staff/cancel"
 	checkText(fields, "EventID", string(r.EventID), maxIDLen, needsID)
 	return fields
 }

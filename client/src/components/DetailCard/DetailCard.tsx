@@ -4,7 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Signal } from "@preact/signals-react";
 import { useSignals } from "@preact/signals-react/runtime";
 
-import { deleteEvent, fetchEvent, type EventResponse, type Timeslot } from "../../api/api";
+import {
+    deleteEvent,
+    fetchEvent,
+    staffCancel,
+    staffSignup,
+    type EventResponse,
+    type Timeslot,
+} from "../../api/api";
+import { requestErrorText, serverErrorText } from '../../api/serverError';
 import { countSlots, freeCountClass, posixToDateAndTime } from '../../utils/utils';
 import { useTranslation } from '../../context/useTranslation';
 import {
@@ -33,6 +41,9 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
     const [eventDetails, setEventDetails]         = useState({} as EventResponse)
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [showReservationDialog, setShowReservationDialog] = useState(false);
+    const [staffPending, setStaffPending] = useState(false);
+    // The error is kept with its event so it is not shown on another event.
+    const [staffError, setStaffError] = useState({eventID: "", message: ""});
     const detailsGeneration = useRef(0);
 
     const eventID = show.value.eventID;
@@ -78,6 +89,29 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
             const message = error instanceof Error ? error.message : String(error);
             console.warn(message);
         }
+    };
+
+    const role = user.value.role;
+    const canStaff = role === "admin" || role === "staff";
+    const staffSignedUp = eventDetails.StaffSignedUp === true;
+
+    const toggleStaffSignup = async () => {
+        const requestEventID = eventID;
+        setStaffPending(true);
+        setStaffError({eventID: "", message: ""});
+        try {
+            const response = staffSignedUp
+                ? await staffCancel(requestEventID)
+                : await staffSignup(requestEventID);
+            if (!response.Success) {
+                setStaffError({eventID: requestEventID, message: serverErrorText(t, response)});
+            }
+        } catch (error: unknown) {
+            setStaffError({eventID: requestEventID, message: requestErrorText(t, error)});
+        } finally {
+            setStaffPending(false);
+        }
+        await loadDetails();
     };
 
     let totalSlots = 0;
@@ -128,8 +162,13 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
                     { totalSlots - totalReservedSlots } / { totalSlots }
                 </div>
             </div>
-            <div className={`detail-footer`} hidden={user.value.role != "admin"}>
-                <button>{t("event.signup")}</button>
+            <div className={`detail-footer`} hidden={!canStaff}>
+                <button
+                    onClick={ () => void toggleStaffSignup() }
+                    disabled={staffPending}
+                >
+                    {staffSignedUp ? t("event.cancel-signup") : t("event.signup")}
+                </button>
                 <div className="footer-text">
                     {t("event.staff")}:
                 </div>
@@ -137,6 +176,9 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
                     { eventDetails.Staff } / { eventDetails.StaffSlots }
                 </div>
             </div>
+            { canStaff && staffError.message !== "" && staffError.eventID === eventID &&
+                <div className="staff-error" role="alert">{staffError.message}</div>
+            }
             <hr hidden={user.value.role != "admin"} />
             <div className="buttons" hidden={user.value.role != "admin"}>
                 <button onClick={ () => setView("editor") }>{t("event.edit event")}</button>

@@ -31,6 +31,16 @@ export interface EventResponse {
     StaffSlots:         number;
     Staff:              number;
     Timeslots:          Record<number, Timeslot>;
+    StaffSignedUp?:     boolean;    // Only in single-event responses
+}
+
+export interface StaffResponse {
+    Success:        boolean;
+    Staff:          number;
+    StaffSignedUp:  boolean;
+    Error:          string;
+    ErrorCode?:     string;
+    ErrorParams?:   Record<string, string>;
 }
 
 export type EventListResponse = Array<EventResponse>;
@@ -250,6 +260,22 @@ export async function cancelReservation (
     };
     const response = await generalRequest("/api/user/cancel", "POST", body);
     const respBody = await response.json() as ReservationResponse;
+    return respBody;
+}
+
+//* Staff API Calls *//
+
+export async function staffSignup(eventID: string): Promise<StaffResponse> {
+    const body = {"EventID": eventID};
+    const response = await generalRequest("/api/staff/signup", "POST", body);
+    const respBody = await response.json() as StaffResponse;
+    return respBody;
+}
+
+export async function staffCancel(eventID: string): Promise<StaffResponse> {
+    const body = {"EventID": eventID};
+    const response = await generalRequest("/api/staff/cancel", "POST", body);
+    const respBody = await response.json() as StaffResponse;
     return respBody;
 }
 

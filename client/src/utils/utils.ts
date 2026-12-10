@@ -89,6 +89,17 @@ export function countSlots(timeslots: Map<number, { Size: number; Reserved: numb
     return { totalSlots, totalReservedSlots };
 }
 
+/**
+ * CSS class that colors a free-places count: green when more than half of
+ * the places are free, red when none are.
+ */
+export function freeCountClass(total: number, free: number): string | undefined {
+    if (total <= 0) return undefined;
+    if (free <= 0) return "free-count-none";
+    if (free * 2 > total) return "free-count-plenty";
+    return undefined;
+}
+
 export function validEmail(email: string): boolean {
     try {
         const [local, domain] = email.split('@');

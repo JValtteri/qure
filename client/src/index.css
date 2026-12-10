@@ -226,3 +226,11 @@ label {
 [hidden] {
   display:none !important;
 }
+
+.free-count-plenty {
+  color: var(--free-color);
+}
+
+.free-count-none {
+  color: var(--full-color);
+}

@@ -215,7 +215,7 @@ describe('reservation dialog flow', () => {
 
         render(<DetailCard show={show} user={user} requestedUpdate={requestedUpdate} />);
         expect((await screen.findAllByText(/Test event/)).length).toBeGreaterThan(0);
-        expect(screen.getByText('0 / 10')).toBeInTheDocument();
+        expect(screen.getByText('10 / 10')).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'event.reserve' }));
         selectFirstSlot();
@@ -227,7 +227,7 @@ describe('reservation dialog flow', () => {
         fireEvent.click(reserveButtons[reserveButtons.length - 1]);
 
         await waitFor(() => expect(fetchEventMock).toHaveBeenCalledTimes(2));
-        expect(await screen.findByText('2 / 10')).toBeInTheDocument();
+        expect(await screen.findByText('8 / 10')).toBeInTheDocument();
     });
 
     test('a refresh request refetches the event details', async () => {
@@ -241,13 +241,14 @@ describe('reservation dialog flow', () => {
         });
 
         render(<DetailCard show={show} user={user} requestedUpdate={requestedUpdate} />);
-        expect(await screen.findByText('0 / 10')).toBeInTheDocument();
+        expect(await screen.findByText('10 / 10')).toHaveClass('free-count-plenty');
+        expect(document.querySelector('.detail-footer')).toHaveTextContent(/event\.free:\s*10 \/ 10/);
 
         act(() => {
             requestRefresh();
         });
 
-        expect(await screen.findByText('2 / 10')).toBeInTheDocument();
+        expect(await screen.findByText('8 / 10')).toBeInTheDocument();
     });
 });
 

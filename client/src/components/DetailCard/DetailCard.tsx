@@ -5,7 +5,7 @@ import { Signal } from "@preact/signals-react";
 import { useSignals } from "@preact/signals-react/runtime";
 
 import { deleteEvent, fetchEvent, type EventResponse, type Timeslot } from "../../api/api";
-import { countSlots, posixToDateAndTime } from '../../utils/utils';
+import { countSlots, freeCountClass, posixToDateAndTime } from '../../utils/utils';
 import { useTranslation } from '../../context/useTranslation';
 import {
     closeEvent,
@@ -122,10 +122,10 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
             <div className="detail-footer">
                 <button className='selected' onClick={ openReservationDialog } >{t("event.reserve")}</button>
                 <div className="footer-text">
-                    {t("event.slots")}:
+                    {t("event.free")}:
                 </div>
-                <div className="footer-text">
-                    { totalReservedSlots } / { (totalSlots) }
+                <div className={`footer-text ${freeCountClass(totalSlots, totalSlots - totalReservedSlots) ?? ""}`}>
+                    { totalSlots - totalReservedSlots } / { totalSlots }
                 </div>
             </div>
             <div className={`detail-footer`} hidden={user.value.role != "admin"}>

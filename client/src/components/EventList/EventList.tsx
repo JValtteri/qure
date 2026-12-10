@@ -9,7 +9,7 @@ import ListCard from '../common/ListCard/ListCard';
 import AddCard from '../AddCard/AddCard';
 
 import type { EventResponse } from '../../api/api';
-import { countSlots, posixToDateAndTime } from '../../utils/utils';
+import { countSlots, freeCountClass, posixToDateAndTime } from '../../utils/utils';
 import { useTranslation } from '../../context/useTranslation';
 import { selectEvent, type AppView } from '../../state/appState';
 
@@ -85,10 +85,3 @@ const makeCard = (
         className={ event.Draft ? "event-list-card yellow" : "event-list-card" }
     />
 )
-
-function freeCountClass(slots: number, free: number): string | undefined {
-    if (slots <= 0) return undefined;
-    if (free <= 0) return "free-count-none";
-    if (free * 2 > slots) return "free-count-plenty";
-    return undefined;
-}

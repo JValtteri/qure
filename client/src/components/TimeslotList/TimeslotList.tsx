@@ -7,7 +7,7 @@ import { useSignals } from "@preact/signals-react/runtime";
 import ListCard from '../common/ListCard/ListCard';
 
 import type { Timeslot } from "../../api/api";
-import { posixToDateAndTime, posixToTime } from '../../utils/utils';
+import { freeCountClass, posixToDateAndTime, posixToTime } from '../../utils/utils';
 import { useTranslation } from '../../context/useTranslation';
 
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
 function TimeslotList({timeslots, selectedSlot}: Props) {
     useSignals();
     const { t } = useTranslation();
-    const children = makeChildren(timeslots, selectedSlot);
+    const children = makeChildren(timeslots, selectedSlot, t("event.free"));
     return (
         <div>
             {timeslots.size === 0 && <p>{t("tools.no-matches")}</p>}
@@ -30,10 +30,10 @@ function TimeslotList({timeslots, selectedSlot}: Props) {
 export default TimeslotList;
 
 
-function makeChildren(timeslots: Map<number, Timeslot>, selectedSlot: Signal<number>): ReactNode[] {
+function makeChildren(timeslots: Map<number, Timeslot>, selectedSlot: Signal<number>, freeLabel: string): ReactNode[] {
     const children: ReactNode[] = [];
     for (const [time, timeslot] of timeslots) {
-        children.push(makeListElement(timeslot, time.valueOf(), selectedSlot));
+        children.push(makeListElement(timeslot, time.valueOf(), selectedSlot, freeLabel));
     }
     return children;
 }
@@ -42,21 +42,24 @@ function makeListElement(
     timeslot:       Timeslot,
     index:          number,
     selectedSlot:   Signal<number>,
+    freeLabel:      string,
 ) {
     try {
-        return makeCard(index, timeslot.Size, timeslot.Reserved, selectedSlot);
+        return makeCard(index, timeslot.Size, timeslot.Size - timeslot.Reserved, selectedSlot, freeLabel);
     } catch {
-        return makeCard(index, -1, -1, selectedSlot);
+        return makeCard(index, -1, -1, selectedSlot, freeLabel);
     }
 };
 
-const makeCard = (time: number, slots: number, reserved: number, selectedSlot: Signal<number>) => (
+const makeCard = (time: number, slots: number, free: number, selectedSlot: Signal<number>, freeLabel: string) => (
     <ListCard
         title={posixToTime(time)}
         startTime={""}
         desc={posixToDateAndTime(time)}
         slots={slots}
-        occupied={reserved}
+        occupied={free}
+        countLabel={`${freeLabel}:`}
+        countClassName={freeCountClass(slots, free)}
         key={time}
         onClick={ () => {
             selectedSlot.value = time;

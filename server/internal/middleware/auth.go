@@ -12,10 +12,17 @@ import (
 	c "github.com/JValtteri/qure/server/internal/config"
 	"github.com/JValtteri/qure/server/internal/errcode"
 	"github.com/JValtteri/qure/server/internal/state/model"
+	"github.com/JValtteri/qure/server/internal/trusteddevice"
 )
 
 
-// Login with a regular account.
+// Login with a regular account, without a trusted-device token.
+func Login(rq LoginRequest) Authentication {
+    return LoginWithDevice(rq, "")
+}
+
+// LoginWithDevice logs in with a regular account. deviceToken is the
+// trusted-device token the browser sent, if any.
 //
 // An unknown email and a wrong password return the same empty
 // Authentication. An unknown email is compared against a dummy hash, so it
@@ -26,22 +33,38 @@ import (
 // reply as a known one. When every Argon2id slot is taken, known and unknown
 // emails alike get the same busy response, which does not count as a failed
 // attempt.
-func Login(rq LoginRequest) (Authentication) {
-    limiter := loginThrottle.Load()
-    if retryAfter, ok := limiter.Reserve(rq.User); !ok {
-        log.Printf("Login for '%v' refused: too many failed attempts\n", rq.User)
+//
+// A valid, unexpired device token for the account being logged into moves
+// the attempt from the account's throttle to the token's own: a lockout or a
+// full table caused by guesses from elsewhere doesn't refuse it, and its
+// failures don't count against the account. Any other token is ignored. A
+// successful login returns a fresh token in DeviceToken.
+func LoginWithDevice(rq LoginRequest, deviceToken string) Authentication {
+    client, found := state.GetClientByEmail(rq.User)
+    devices := trustedDevices.Load()
+    limiter, key, source := loginThrottle.Load(), rq.User, ""
+    if found {
+        device, ok := trusteddevice.Verify(
+            deviceToken, client.Id, string(client.Password), devices.now(), devices.maxAge,
+        )
+        if ok {
+            limiter, key, source = devices.throttle, device, " from a trusted device"
+        }
+    }
+    if retryAfter, ok := limiter.Reserve(key); !ok {
+        log.Printf("Login for '%v'%v refused: too many failed attempts\n", rq.User, source)
         return tooManyAttemptsAuthentication(retryAfter)
     }
-    auth := checkLogin(rq)
-    // Settle the attempt Allow reserved: only a wrong password (or unknown
+    auth := checkLogin(client, found, rq, devices)
+    // Settle the attempt Reserve made: only a wrong password (or unknown
     // email) counts as a failure; busy and server errors release it.
     switch {
     case auth.Authenticated:
-        limiter.Success(rq.User)
+        limiter.Success(key)
     case auth.ErrorCode == "":
-        limiter.Failure(rq.User)
+        limiter.Failure(key)
     default:
-        limiter.Abandon(rq.User)
+        limiter.Abandon(key)
     }
     return auth
 }
@@ -58,15 +81,30 @@ func tooManyAttemptsAuthentication(retryAfter time.Duration) Authentication {
 }
 
 // checkLogin checks the credentials of an attempt the throttle allowed.
-func checkLogin(rq LoginRequest) Authentication {
-    client, found := state.GetClientByEmail(rq.User)
+// client and found are the account looked up by the request's email.
+func checkLogin(client *model.Client, found bool, rq LoginRequest, devices *trustedDeviceSettings) Authentication {
     if !found {
         if err := crypt.CompareToDummyHash(rq.Password); err != nil {
             return busyAuthentication()
         }
         return Authentication{}
     }
-    return checkPasswordAuthentication(client, rq.Password, crypt.HashFingerprint(rq.Fingerprint))
+    auth, verified := checkPasswordAuthentication(client, rq.Password, crypt.HashFingerprint(rq.Fingerprint))
+    if auth.Authenticated {
+        auth.DeviceToken = issueDeviceToken(verified, devices)
+    }
+    return auth
+}
+
+// issueDeviceToken returns a new trusted-device token for client, bound to
+// its current password hash, or "" if one could not be made.
+func issueDeviceToken(client *model.Client, devices *trustedDeviceSettings) string {
+    token, err := trusteddevice.Issue(client.Id, string(client.Password), devices.now())
+    if err != nil {
+        log.Printf("Error issuing a trusted-device token: %v\n", err)
+        return ""
+    }
+    return token
 }
 
 // Login using a reservation made without an account
@@ -199,25 +237,28 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	}
 }
 
+// checkPasswordAuthentication checks the password and opens a session. On
+// success it also returns the client as verified, with the password hash the
+// session was opened under.
 func checkPasswordAuthentication(
 	client *model.Client,  password crypt.Key,  hashedFingerprint crypt.FingerprintHash,
-) Authentication {
+) (Authentication, *model.Client) {
     verified, key, err := state.VerifyPasswordAndAddSession(client.Id, password, hashedFingerprint)
     if errors.Is(err, state.ErrAuthentication) {
         log.Printf("Client '%v's' password didn't match\n", client.Email)
-        return Authentication{}
+        return Authentication{}, nil
     }
     if errors.Is(err, crypt.ErrBusy) {
-        return busyAuthentication()
+        return busyAuthentication(), nil
     }
     if err != nil {
-        return Authentication{Error: fmt.Sprintf("%v", err), ErrorCode: errcode.ServerError}
+        return Authentication{Error: fmt.Sprintf("%v", err), ErrorCode: errcode.ServerError}, nil
     }
     auth := Authentication{}
 	populateAuthObject(&auth, true, verified.Role)
     auth.User = verified.Email
     auth.SessionKey = key
-    return auth
+    return auth, verified
 }
 
 func populateAuthObject(auth *Authentication, authorized bool, role string) {

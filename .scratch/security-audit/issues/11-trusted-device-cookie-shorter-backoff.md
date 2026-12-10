@@ -15,14 +15,18 @@ Login responses keep their privacy properties: wrong password and unknown email 
 
 **Blocked by:** 10 (kept sequential for a linear history).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A successful login sets the device cookie with the attributes above. Failed and throttled logins don't set it.
-- [ ] With the account locked out by failed attempts from elsewhere, a login with a valid device cookie for that account and the correct password succeeds.
-- [ ] Failures with a valid device cookie are throttled per device cookie after the configured allowance, and they don't count against the account's own throttle.
-- [ ] A tampered, expired or other-account device cookie is ignored: the login behaves exactly as if no cookie were sent.
-- [ ] After a password change, admin password reset or account deletion, old device cookies no longer bypass the lockout.
-- [ ] A full account-throttle table doesn't refuse logins that carry a valid device cookie.
-- [ ] Default `LOGIN_THROTTLE_MAX_SECONDS` is 300. New settings are documented in doc/configuration.md, and the Login Throttle section explains the device cookie and the new full-table worst case.
-- [ ] Loading an older db.gob still works (new persisted fields default safely).
-- [ ] Server tests (injected clock, no sleeps) cover the above. If the client needs no change, say so in the resolution note.
+- [x] A successful login sets the device cookie with the attributes above. Failed and throttled logins don't set it.
+- [x] With the account locked out by failed attempts from elsewhere, a login with a valid device cookie for that account and the correct password succeeds.
+- [x] Failures with a valid device cookie are throttled per device cookie after the configured allowance, and they don't count against the account's own throttle.
+- [x] A tampered, expired or other-account device cookie is ignored: the login behaves exactly as if no cookie were sent.
+- [x] After a password change, admin password reset or account deletion, old device cookies no longer bypass the lockout.
+- [x] A full account-throttle table doesn't refuse logins that carry a valid device cookie.
+- [x] Default `LOGIN_THROTTLE_MAX_SECONDS` is 300. New settings are documented in doc/configuration.md, and the Login Throttle section explains the device cookie and the new full-table worst case.
+- [x] Loading an older db.gob still works (new persisted fields default safely).
+- [x] Server tests (injected clock, no sleeps) cover the above. If the client needs no change, say so in the resolution note.
+
+## Comments
+
+Resolved in sa-11: signed `trustedDevice` cookie (new package `trusteddevice`, per-cookie throttle in `middleware.LoginWithDevice`) bound to the account's password hash for revocation, so no new persisted fields (older db.gob loads unchanged); default back-off cap 300s; the client needed no change.

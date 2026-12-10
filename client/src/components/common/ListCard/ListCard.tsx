@@ -9,12 +9,14 @@ interface Props {
     title: string;
     slots: number;
     occupied: number;
+    countLabel?: string;
+    countClassName?: string;
     onClick: ()=>void;
     selected: boolean;
     className?: string;
 }
 
-function ListCard({startTime, desc, title, slots, occupied, onClick, selected, className}: Props) {
+function ListCard({startTime, desc, title, slots, occupied, countLabel, countClassName, onClick, selected, className}: Props) {
     const baseClasses = selected ? "list-card selected" : "list-card";
     const additionalClasses = className==undefined ? "" : className;
     return(
@@ -22,7 +24,10 @@ function ListCard({startTime, desc, title, slots, occupied, onClick, selected, c
             <div className="list-card-title">{title}</div>
             <div className="list-card-meta list-card-right">{startTime ?? ""}</div>
             <div className="list-card-meta">{desc}</div>
-            <div className="list-card-meta list-card-right">{`${occupied}/${slots}`}</div>
+            <div className="list-card-meta list-card-right">
+                {countLabel && `${countLabel} `}
+                <span className={countClassName}>{`${occupied}/${slots}`}</span>
+            </div>
         </Frame>
     )
 }

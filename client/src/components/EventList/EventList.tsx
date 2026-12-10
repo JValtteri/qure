@@ -28,7 +28,7 @@ function EventList({items, show, user, update}: Props) {
     const sortedItems = [...items].sort( (a, b) => a.DtStart - b.DtStart );
     const children: ReactNode[] = (
         sortedItems.map( (item: EventResponse) => {
-            return makeListElement(item, show, update);
+            return makeListElement(item, show, update, t("event.free"));
         })
     );
     return (
@@ -48,30 +48,34 @@ export default EventList;
 function makeListElement(
     item: EventResponse,
     show: Signal<AppView>,
-    update: ()=>Promise<void>
+    update: ()=>Promise<void>,
+    freeLabel: string
 ) {
     const timeslots = new Map(Object.entries(item.Timeslots).map(([k, v]) => [Number(k), v]));
     try {
         const { totalSlots, totalReservedSlots } = countSlots(timeslots);
-        return makeCard(item, totalSlots, totalReservedSlots, show, update);
+        return makeCard(item, totalSlots, totalSlots - totalReservedSlots, show, update, freeLabel);
     } catch {
-        return makeCard(item, -1, -1, show, update);
+        return makeCard(item, -1, -1, show, update, freeLabel);
     }
 };
 
 const makeCard = (
     event: EventResponse,
     slots: number,
-    reserved: number,
+    free: number,
     show: Signal<AppView>,
-    update: ()=>Promise<void>
+    update: ()=>Promise<void>,
+    freeLabel: string
 ) => (
     <ListCard
         title={event.Name}
         startTime={posixToDateAndTime(event.DtStart)}
         desc={event.ShortDescription}
         slots={slots}
-        occupied={reserved}
+        occupied={free}
+        countLabel={`${freeLabel}:`}
+        countClassName={freeCountClass(slots, free)}
         key={event.ID}
         onClick={ () => {
             selectEvent(String(event.ID), show.value.view == "inspect" ? "inspect" : "");
@@ -81,3 +85,10 @@ const makeCard = (
         className={ event.Draft ? "event-list-card yellow" : "event-list-card" }
     />
 )
+
+function freeCountClass(slots: number, free: number): string | undefined {
+    if (slots <= 0) return undefined;
+    if (free <= 0) return "free-count-none";
+    if (free * 2 > slots) return "free-count-plenty";
+    return undefined;
+}

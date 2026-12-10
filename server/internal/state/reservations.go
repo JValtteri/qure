@@ -3,6 +3,7 @@ package state
 import (
 	"errors"
 	"fmt"
+	"log"
 
 	c "github.com/JValtteri/qure/server/internal/config"
 	"github.com/JValtteri/qure/server/internal/crypt"
@@ -69,7 +70,10 @@ func MakeReservation(
 	if !loggedIn {
 		client, sessionKey, err = newTempClientForReservationLocked(email, hashedFingerprint)
 		if err != nil {
-			return createReservationErrorResponse(fmt.Errorf("error creating a reservation: %w", err))
+			// An email that already has an account fails like any other
+			// temporary client failure, so the reply doesn't confirm it.
+			log.Printf("error creating a reservation: %v\n", err)
+			return createErrorResponse(errcode.ReservationFailed, errors.New("error creating a reservation"))
 		}
 		createdTempClient = true
 	}
@@ -206,8 +210,6 @@ func createReservationErrorResponse(err error) model.ReservationView {
 // reservationErrorCode maps a failed reservation step to the code sent to clients.
 func reservationErrorCode(err error) string {
 	switch {
-	case errors.Is(err, ErrEmailNotUnique):
-		return errcode.EmailTaken
 	case errors.Is(err, ErrEventNotFound):
 		return errcode.EventNotFound
 	case errors.Is(err, ErrReservationNotFound):

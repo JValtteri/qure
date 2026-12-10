@@ -21,6 +21,9 @@ func (r *ReserveRequest) Validate(path string) FieldErrors {
 	checkText(fields, "EventID", string(r.EventID), maxIDLen, required)
 	checkText(fields, "Id", string(r.Id), maxIDLen, path == amendPath || path == cancelPath)
 	checkUser(fields, &r.User, path == reservePath)
+	if path == reservePath {
+		checkEmailFormat(fields, r.User)
+	}
 	if path == cancelPath {
 		checkRange(fields, "Size", r.Size, 0, 0)
 	} else {

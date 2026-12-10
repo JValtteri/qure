@@ -214,8 +214,9 @@ func AdminRemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	log.Print(logGdprFormat(username, action, true))
 	client, found := state.GetClientByEmail(rq.User)
 	if !found {
-		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
-		failure.ErrorCode = errcode.UserNotFound
+		// Deletion errors neither echo the user nor say whether it exists.
+		failure.Error = "Couldn't delete the account"
+		failure.ErrorCode = errcode.DeleteFailed
 		return failure
 	}
 	state.RemoveClient(client.Id)

@@ -96,6 +96,7 @@
         },
         "password-length": "Salasanan pituus {size} merkkiä",
         "reservation failed": "Varaus epäonnistui",
+        "reservation failed anonymous": "Varausta ei voitu tehdä. Jos sinulla on jo tili, kirjaudu sisään ja yritä uudelleen.",
         "invalid size": "Ryhmän koon on oltava {min}–{max}.",
         "too many timeslots": "Liikaa aikavälejä. Enimmäismäärä on {max}."
     },
@@ -117,7 +118,8 @@
         "user_not_found": "Käyttäjää ei löytynyt.",
         "username_too_short": "Käyttäjätunnuksen on oltava vähintään {min} merkkiä pitkä.",
         "password_too_short": "Salasanan on oltava vähintään {min} merkkiä pitkä.",
-        "email_taken": "Sähköpostiosoite on jo rekisteröity.",
+        "registration_failed": "Tiliä ei voitu luoda. Jos sinulla on jo tili, kirjaudu sisään.",
+        "delete_failed": "Tiliä ei voitu poistaa.",
         "event_not_found": "Tapahtumaa ei löytynyt.",
         "reservation_not_found": "Varausta ei löytynyt.",
         "invalid_size": "Virheellinen ryhmän koko.",

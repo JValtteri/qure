@@ -19,8 +19,12 @@ const (
 	UsernameTooShort = "username_too_short"
 	// PasswordTooShort: ErrorParams["min"] holds the minimum length.
 	PasswordTooShort = "password_too_short"
-	// EmailTaken: an account with this email already exists.
-	EmailTaken = "email_taken"
+	// RegistrationFailed: the account couldn't be created. A taken email and
+	// any other failure share this code, so it doesn't confirm an account.
+	RegistrationFailed = "registration_failed"
+	// DeleteFailed: an admin couldn't delete the account. It doesn't say
+	// whether the account exists.
+	DeleteFailed = "delete_failed"
 	// EventNotFound: the event doesn't exist.
 	EventNotFound = "event_not_found"
 	// ReservationNotFound: the reservation ID is missing or unknown.

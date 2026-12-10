@@ -62,3 +62,29 @@ describe("error code catalogue", () => {
         expect(messages["password_too_short"]).toContain("{min}");
     });
 });
+
+describe("account privacy texts", () => {
+    const locales = [["en", en], ["fi", fi], ["sv", sv]] as const;
+
+    test.each(locales)("%s has neutral account failure messages", (_, locale) => {
+        const messages = locale as unknown as Record<string, Record<string, string>>;
+        expect(messages["server-error"]["registration_failed"]).toEqual(expect.any(String));
+        expect(messages["server-error"]["delete_failed"]).toEqual(expect.any(String));
+        expect(messages["error"]["reservation failed anonymous"]).toEqual(expect.any(String));
+    });
+
+    test("the neutral messages suggest logging in", () => {
+        expect(en["server-error"]["registration_failed"]).toMatch(/log in/i);
+        expect(en.error["reservation failed anonymous"]).toMatch(/log in/i);
+        expect(fi["server-error"]["registration_failed"]).toMatch(/kirjaudu/i);
+        expect(fi.error["reservation failed anonymous"]).toMatch(/kirjaudu/i);
+        expect(sv["server-error"]["registration_failed"]).toMatch(/logga in/i);
+        expect(sv.error["reservation failed anonymous"]).toMatch(/logga in/i);
+    });
+
+    test.each(locales)("%s never says an email is taken", (_, locale) => {
+        const text = JSON.stringify(locale);
+        expect(text).not.toContain("email_taken");
+        expect(text).not.toMatch(/already registered|redan registrerad|jo rekisteröity|email is taken/i);
+    });
+});

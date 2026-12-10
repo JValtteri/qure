@@ -21,14 +21,14 @@ func TestGetEvent(t *testing.T) {
 }
 
 func TestRegisterUser(t *testing.T) {
-	if _, err := testRegisterUser("test"); err != nil {
+	if _, err := testRegisterUser("test@example.com"); err != nil {
 		t.Errorf("Error in response handler:\n %v\n", err)
 	}
 }
 
 func TestRegisterUserTwice(t *testing.T) {
-	testRegisterDuplicateUser("double")
-	if _, err := testRegisterDuplicateUser("double"); err != nil {
+	testRegisterDuplicateUser("double@example.com")
+	if _, err := testRegisterDuplicateUser("double@example.com"); err != nil {
 		t.Errorf("Error in response handler:\n %v\n", err)
 	}
 }
@@ -40,11 +40,11 @@ func TestResumeSession(t *testing.T) {
 }
 
 func TestLoginLogout(t *testing.T) {
-	_, err := testRegisterUser("login-out")
+	_, err := testRegisterUser("login-out@example.com")
 	if err != nil {
 		t.Fatalf("Response handler:\n%v\n", err)
 	}
-	key, err := testLoginUser("login-out", "password")
+	key, err := testLoginUser("login-out@example.com", "password")
 	if err != nil {
 		t.Fatalf("Response handler:\n%v\n", err)
 	}
@@ -59,7 +59,7 @@ func TestChangePassword(t *testing.T) {
 	state.ResetClients()
 	state.ResetEvents()
 	// Register the user
-	user := "change@example"
+	user := "change@example.com"
 	_, err := testRegisterUser(user)
 	if err != nil {
 		t.Errorf("Error in response handler:\n %v\n", err)
@@ -89,11 +89,11 @@ func TestChangePassword(t *testing.T) {
 func TestEventLifesycle(t *testing.T) {
 	setupFirstAdminUser("admin", deterministicKeyGenerator)
 	setupFirstAdminUser("admin", deterministicKeyGenerator)	// Nothing should happen on second call
-	_, err := state.NewClient("admin", "test-admin", "adminpasswordexample", false)
+	_, err := state.NewClient("admin", "test-admin@example.com", "adminpasswordexample", false)
 	if err != nil {
 		t.Fatalf("Error generating test-admin account:\n%v", err)
 	}
-	sessionKey, err := testLoginAdmin("test-admin")
+	sessionKey, err := testLoginAdmin("test-admin@example.com")
 	if err != nil {
 		t.Fatalf("Response handler:\n%v\n", err)
 	}
@@ -106,7 +106,7 @@ func TestEventLifesycle(t *testing.T) {
 	}
 	var id string
 	var userResSize = 2
-	id, err = testReserve(sessionKey, "test-admin", userResSize, crypt.ID(eventID))
+	id, err = testReserve(sessionKey, "test-admin@example.com", userResSize, crypt.ID(eventID))
 	if err != nil {
 		t.Fatalf("Response handler:\n%v\n", err)
 	}
@@ -120,7 +120,7 @@ func TestEventLifesycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Response handler:\n%v\n", err)
 	}
-	newUserSession, err := testRegisterUser("thirduser")
+	newUserSession, err := testRegisterUser("thirduser@example.com")
 	if err != nil {
 		t.Fatalf("Response handler:\n%v\n", err)
 	}
@@ -139,17 +139,17 @@ func TestEventLifesycle(t *testing.T) {
 		t.Errorf("This user shouldn't have reservations!\n")
 	}
 	// Test Increase Reservation
-	_, err = testAmendReserve(crypt.ID(id), sessionKey, "test-admin", 3, crypt.ID(eventID))
+	_, err = testAmendReserve(crypt.ID(id), sessionKey, "test-admin@example.com", 3, crypt.ID(eventID))
 	if err != nil {
 		t.Fatalf("Response handler:\n%v\n", err)
 	}
 	// Test Reduce Reservation
-	_, err = testAmendReserve(crypt.ID(id), sessionKey, "test-admin", 1, crypt.ID(eventID))
+	_, err = testAmendReserve(crypt.ID(id), sessionKey, "test-admin@example.com", 1, crypt.ID(eventID))
 	if err != nil {
 		t.Fatalf("Response handler:\n%v\n", err)
 	}
 	// Cancel Reservation
-	_, err = testCancelReserve(crypt.ID(id), sessionKey, "test-admin", crypt.ID(eventID))
+	_, err = testCancelReserve(crypt.ID(id), sessionKey, "test-admin@example.com", crypt.ID(eventID))
 	if err != nil {
 		t.Fatalf("Response handler:\n%v\n", err)
 	}

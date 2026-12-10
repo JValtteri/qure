@@ -120,7 +120,12 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                 setAnonymousBooking({ email, reservationID: reservation.Id });
             }
             if (reservation.Error !== "" ) {
-                showConfirmation(<ReserveFailed message={serverErrorText(t, reservation)} />);
+                // The server doesn't say whether the email has an account, so
+                // a visitor gets a neutral hint to log in if they have one.
+                const message = anonymous && reservation.ErrorCode === "reservation_failed"
+                    ? t("error.reservation failed anonymous")
+                    : serverErrorText(t, reservation);
+                showConfirmation(<ReserveFailed message={message} />);
             } else if ( reservation.Confirmed < reservation.Size ) {
                 showConfirmation(<ReservePartial
                     confirmed={reservation.Confirmed}

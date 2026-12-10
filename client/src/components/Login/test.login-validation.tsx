@@ -145,6 +145,41 @@ test("registration falls back to the inline error when no field maps", async () 
     expect(container.querySelector("#register-error")).toHaveTextContent("server-error.unknown");
 });
 
+test("a failed registration shows the neutral message", async () => {
+    registerMock.mockResolvedValue({
+        Error: "Couldn't create the account",
+        ErrorCode: "registration_failed",
+    });
+
+    const { container } = renderLoginDialog();
+    fireEvent.click(screen.getByLabelText(/login\.new account/));
+    fillRegistration("user@example.com", "hunter2", "hunter2");
+    submitForm(container);
+
+    expect(await screen.findByText("server-error.registration_failed")).toBeInTheDocument();
+});
+
+test.each([
+    ["login", false],
+    ["registration", true],
+])("%s marks the email field for a malformed email", async (_, register) => {
+    const rejection = new ApiValidationError(400, "invalid request", { User: "invalid email" });
+    loginMock.mockRejectedValue(rejection);
+    registerMock.mockRejectedValue(rejection);
+
+    const { container } = renderLoginDialog();
+    if (register) {
+        fireEvent.click(screen.getByLabelText(/login\.new account/));
+        fillRegistration("user@example", "hunter2", "hunter2");
+    } else {
+        fillLogin("user@example", "hunter2");
+    }
+    submitForm(container);
+
+    await waitFor(() => expect(screen.getByLabelText(/common\.email/)).toHaveClass("wrong"));
+    expect(screen.getByLabelText(/^common\.password/)).not.toHaveClass("wrong");
+});
+
 test("registration shows the translated server error code", async () => {
     registerMock.mockResolvedValue({
         Error: "Password length must be at least 8 characters",

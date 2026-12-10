@@ -84,7 +84,7 @@ func testRegisterDuplicateUser(name string) (string, error) {
 		handler: registerUser,
 		expected: TExpected{
             status: http.StatusOK,
-			body: `{"Role":"","Error":"error creating client: error: client email not unique","ErrorCode":"email_taken"}`,
+			body: `{"Role":"","Error":"Couldn't create the account","ErrorCode":"registration_failed"}`,
         },
 		request: TRequest[ware.RegisterRequest] {
 			rtype: "POST",
@@ -191,7 +191,7 @@ func testLoginAdmin(name string) (string, error) {
 		handler: loginUser,
 		expected: TExpected{
             status: http.StatusOK,
-			body: `{"User":"test-admin","Authenticated":true,"Role":"admin","Error":""}`,
+			body: `{"User":"test-admin@example.com","Authenticated":true,"Role":"admin","Error":""}`,
         },
 		request: TRequest[ware.LoginRequest] {
 			rtype: "POST",

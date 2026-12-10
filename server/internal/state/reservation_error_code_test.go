@@ -54,7 +54,7 @@ func TestMakeReservationErrorCodes(t *testing.T) {
 	expectReservationCode(t, "unknown reservation", reserveForCodes(first.Session, "codes@example", 2, eventID, "no-such-id"), errcode.ReservationNotFound)
 	expectReservationCode(t, "same size amend", reserveForCodes(first.Session, "codes@example", 1, eventID, first.Id), errcode.NoChange)
 	expectReservationCode(t, "amend without session", reserveForCodes("no-such-session", "codes@example", 2, eventID, first.Id), errcode.SessionInvalid)
-	expectReservationCode(t, "registered email without session", reserveForCodes("0", "codes@example", 1, eventID, ""), errcode.EmailTaken)
+	expectReservationCode(t, "registered email without session", reserveForCodes("0", "codes@example", 1, eventID, ""), errcode.ReservationFailed)
 }
 
 func TestCancelReservationErrorCodes(t *testing.T) {

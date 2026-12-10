@@ -96,6 +96,7 @@
         },
         "password-length": "Error: Password length must be at least {size} characters",
         "reservation failed": "Reservation Failed",
+        "reservation failed anonymous": "Couldn't make the reservation. If you already have an account, log in and try again.",
         "invalid size": "Group size must be between {min} and {max}.",
         "too many timeslots": "Too many timeslots. The maximum is {max}."
     },
@@ -117,7 +118,8 @@
         "user_not_found": "User not found.",
         "username_too_short": "Username must be at least {min} characters.",
         "password_too_short": "Password must be at least {min} characters.",
-        "email_taken": "This email is already registered.",
+        "registration_failed": "Couldn't create the account. If you already have an account, log in instead.",
+        "delete_failed": "Couldn't delete the account.",
         "event_not_found": "Event not found.",
         "reservation_not_found": "Reservation not found.",
         "invalid_size": "Invalid group size.",

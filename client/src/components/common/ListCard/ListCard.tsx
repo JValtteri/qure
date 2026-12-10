@@ -15,14 +15,14 @@ interface Props {
 }
 
 function ListCard({startTime, desc, title, slots, occupied, onClick, selected, className}: Props) {
-    const baseClasses = selected ? "card selected" : "card";
+    const baseClasses = selected ? "list-card selected" : "list-card";
     const additionalClasses = className==undefined ? "" : className;
     return(
         <Frame reactive={true} className={`${ baseClasses } ${ additionalClasses }`} onClick={onClick}>
-            <div className="primary">{title}</div>
-            <div className="secondary right">{`${startTime}`}</div>
-            <div className="secondary desc">{desc}</div>
-            <div className="secondary right">{`${occupied}/${slots}`}</div>
+            <div className="list-card-title">{title}</div>
+            <div className="list-card-meta list-card-right">{startTime ?? ""}</div>
+            <div className="list-card-meta">{desc}</div>
+            <div className="list-card-meta list-card-right">{`${occupied}/${slots}`}</div>
         </Frame>
     )
 }

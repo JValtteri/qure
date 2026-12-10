@@ -11,6 +11,9 @@ import (
 	"github.com/JValtteri/qure/server/internal/utils"
 )
 
+// ErrReservationNotFound marks a reservation ID that matches no reservation.
+var ErrReservationNotFound = errors.New("reservation doesn't exist")
+
 // lockReservationState takes every lock a reservation transaction needs, in
 // the one fixed order: event, reservation, client. The returned function
 // releases them in reverse order. Callers must not call locking state helpers
@@ -187,6 +190,8 @@ func reservationErrorCode(err error) string {
 		return errcode.EmailTaken
 	case errors.Is(err, ErrEventNotFound):
 		return errcode.EventNotFound
+	case errors.Is(err, ErrReservationNotFound):
+		return errcode.ReservationNotFound
 	case errors.Is(err, model.ErrNoChange):
 		return errcode.NoChange
 	case errors.Is(err, model.ErrInvalidSize):
@@ -374,4 +379,87 @@ func GetReservationView(reservationID crypt.ID) (model.ReservationView, bool) {
 		return model.ReservationView{}, false
 	}
 	return model.NewReservationView(res), true
+}
+
+// AdminAmendReservation is an ADMIN operation. Middleware must authenticate
+// before calling it. It changes the size of a reservation on behalf of the
+// client that owns it, in one locked transaction.
+func AdminAmendReservation(reservationID crypt.ID, size int) model.ReservationView {
+	if !isValidSize(size) {
+		return createErrorResponse(errcode.InvalidSize, fmt.Errorf("invalid size: '%v'", size))
+	}
+	unlock := lockReservationState()
+	defer unlock()
+
+	reservation, err := ownersReservationObjectLocked(reservationID, size)
+	if err != nil {
+		return createReservationErrorResponse(err)
+	}
+	var errorCode string
+	if err := reservation.AmendLocked(&reservations, &clients); err != nil {
+		reservation.Error = fmt.Sprint(err)
+		errorCode = reservationErrorCode(err)
+	}
+	view := model.NewReservationView(reservation)
+	view.ErrorCode = errorCode
+	return view
+}
+
+// AdminCancelReservation is an ADMIN operation. Middleware must authenticate
+// before calling it. It removes a reservation on behalf of the client that
+// owns it and advances the queue, in one locked transaction.
+func AdminCancelReservation(reservationID crypt.ID) model.ReservationView {
+	unlock := lockReservationState()
+	defer unlock()
+
+	reservation, err := ownersReservationObjectLocked(reservationID, 0)
+	if err != nil {
+		return createReservationErrorResponse(err)
+	}
+	var errorCode string
+	if err := reservation.CancelLocked(&reservations, &clients); err != nil {
+		reservation.Error = fmt.Sprint(err)
+		errorCode = reservationErrorCode(err)
+	}
+	view := model.NewReservationView(reservation)
+	view.ErrorCode = errorCode
+	return view
+}
+
+// GetReservationOwnerEmail is an ADMIN operation. Middleware must authenticate
+// and log the access before returning the address to anyone.
+func GetReservationOwnerEmail(reservationID crypt.ID) (string, bool) {
+	defer lockReservationRead()()
+	stored, found := getReservationByIDLocked(reservationID)
+	if !found {
+		return "", false
+	}
+	client, found := getClientByIDLocked(stored.Client)
+	if !found || client == nil {
+		return "", false
+	}
+	return client.Email, true
+}
+
+// ownersReservationObjectLocked builds the change object for a stored
+// reservation, acting as its owning client. It requires the reservation
+// state write locks.
+func ownersReservationObjectLocked(reservationID crypt.ID, size int) (model.Reservation, error) {
+	stored, found := reservations.ByID[reservationID]
+	if !found {
+		return model.Reservation{}, fmt.Errorf("%w: invalid reservation ID: '%v'", ErrReservationNotFound, reservationID)
+	}
+	if stored.Event == nil {
+		return model.Reservation{}, fmt.Errorf("%w: reservation has no event", model.ErrInvalidReservation)
+	}
+	owner, found := getClientByIDLocked(stored.Client)
+	if !found {
+		return model.Reservation{}, fmt.Errorf("%w: reservation has no owner", model.ErrInvalidReservation)
+	}
+	reservation, err := newReservationObjectLocked(owner, stored.Event.ID, stored.Timeslot, size)
+	if err != nil {
+		return model.Reservation{}, err
+	}
+	reservation.Id = reservationID
+	return reservation, nil
 }

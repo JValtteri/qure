@@ -81,6 +81,9 @@ func setupHandlers(mux *http.ServeMux) {
 	handlerFunc(mux, "POST /api/admin/user/delete",		adminDeleteUser,		baseRule)
 	handlerFunc(mux, "POST /api/admin/user/role",		adminChangeUserRole,	baseRule)
 	handlerFunc(mux, "POST /api/admin/user/list",		adminUserReservations,	baseRule)
+	handlerFunc(mux, "POST /api/admin/reservation/amend",	adminAmendReservation,	baseRule)
+	handlerFunc(mux, "POST /api/admin/reservation/cancel",	adminCancelReservation,	baseRule)
+	handlerFunc(mux, "POST /api/admin/reservation/email",	adminRevealReservationEmail,	baseRule)
 }
 
 func handlerFunc(

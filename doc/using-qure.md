@@ -57,6 +57,8 @@ You can search for a specific ID by typeing it in the search field.
 
 **This action is GDPR safe. No PII is shown.**
 
+**Admin users** can click a reservation to open it. As with your own reservations, you can **edit** the group size or **delete** the reservation. The owner's email is hidden; clicking the **eye icon** fetches and shows it. **Showing the email counts as PII access and is logged**, as are changes to the reservation.
+
 ### All Users
 The second tab is **All Users**. It is only available to full **admin users**. **Opening the tab counts as PII access**. To comply with GDPR, there must be a good reason to access the list. **This action is logged**.
 

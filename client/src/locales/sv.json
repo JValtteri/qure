@@ -40,7 +40,9 @@
         "save-draft": "Spara som utkast",
         "group-size": "Gruppstorlek",
         "created": "Evenemanget har skapats.",
-        "saved": "Ändringarna har sparats."
+        "saved": "Ändringarna har sparats.",
+        "show email": "Visa e-post",
+        "hide email": "Dölj e-post"
     },
     "login": {
         "login": "Logga In",

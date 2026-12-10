@@ -40,7 +40,9 @@
         "save-draft": "Save as Draft",
         "group-size": "Group Size",
         "created": "Event created.",
-        "saved": "Changes saved."
+        "saved": "Changes saved.",
+        "show email": "Show email",
+        "hide email": "Hide email"
     },
     "login": {
         "login": "Sign In",

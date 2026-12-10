@@ -104,6 +104,18 @@ func adminChangeUserRole(w http.ResponseWriter, request *http.Request) {
 	genericHandler(w, request, ware.RoleChangeRequest{}, ware.AdminChangeUserRole, requiredBody)
 }
 
+func adminAmendReservation(w http.ResponseWriter, request *http.Request) {
+	genericHandler(w, request, ware.AdminReservationRequest{}, ware.AdminAmendReservation, requiredBody)
+}
+
+func adminCancelReservation(w http.ResponseWriter, request *http.Request) {
+	genericHandler(w, request, ware.AdminReservationRequest{}, ware.AdminCancelReservation, requiredBody)
+}
+
+func adminRevealReservationEmail(w http.ResponseWriter, request *http.Request) {
+	genericHandler(w, request, ware.AdminReservationRequest{}, ware.AdminRevealReservationEmail, requiredBody)
+}
+
 // bodyPolicy says whether an endpoint accepts an empty request body.
 type bodyPolicy bool
 

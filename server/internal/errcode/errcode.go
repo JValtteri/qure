@@ -37,6 +37,10 @@ const (
 	ReservationFailed = "reservation_failed"
 	// ServerError: an internal failure the user can only retry.
 	ServerError = "server_error"
+	// TooManyAttempts: the login throttle refused the attempt, even if the
+	// password is right. ErrorParams["seconds"] holds the whole seconds to
+	// wait before the next attempt is allowed.
+	TooManyAttempts = "too_many_attempts"
 	// ServerBusy: too many password checks are running; retry shortly.
 	ServerBusy = "server_busy"
 )

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
+	"github.com/JValtteri/qure/server/internal/errcode"
 	"github.com/JValtteri/qure/server/internal/throttle"
 )
 
@@ -90,9 +91,8 @@ func TestLoginThrottledAfterRepeatedFailures(t *testing.T) {
 	if n := comparisons.Load(); n != 0 {
 		t.Errorf("throttled login ran %d hash comparisons, want 0", n)
 	}
-	wrong := login("throttled@example", "wrong-password")
-	if !reflect.DeepEqual(got, wrong) {
-		t.Errorf("throttled response %+v differs from a failed login %+v", got, wrong)
+	if got.ErrorCode != errcode.TooManyAttempts {
+		t.Errorf("throttled login ErrorCode = %q, want %q", got.ErrorCode, errcode.TooManyAttempts)
 	}
 }
 

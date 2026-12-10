@@ -45,11 +45,16 @@ function LoginDialog({showLogin}: Props) {
         });
         return;
     }
-    if ( auth != null ) {
+    if (auth.Authenticated) {
+      setRegisterErr("");
       loginSucceeded(username, auth.Role);
       clearValidationFields(["email", "password", "password-confirm"]);
       setPassword("");
+    } else if (auth.ErrorCode) {
+      // Not a verdict on the credentials, e.g. too many attempts or busy.
+      setRegisterErr(serverErrorText(t, auth));
     } else {
+      setRegisterErr("");
       labelWrongCredentials(emailInput, passInput);
     }
   };

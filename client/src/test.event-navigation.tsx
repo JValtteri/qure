@@ -92,7 +92,6 @@ describe('event navigation and detail loading', () => {
             User: 'admin@example.com',
             Authenticated: true,
             Role: 'admin',
-            SessionKey: 'session-key',
             Error: '',
         });
         mockedFetchEvents.mockResolvedValue([event]);

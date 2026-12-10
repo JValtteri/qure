@@ -9,3 +9,11 @@ func SetExtraStrictSessionsForTest(enabled bool) func() {
 	loadedConfig.EXTRA_STRICT_SESSIONS = enabled
 	return func() { loadedConfig.EXTRA_STRICT_SESSIONS = original }
 }
+
+// SetInsecureSessionCookieForTest is a test-only setup hook with the same
+// contract as SetExtraStrictSessionsForTest.
+func SetInsecureSessionCookieForTest(enabled bool) func() {
+	original := loadedConfig.INSECURE_SESSION_COOKIE
+	loadedConfig.INSECURE_SESSION_COOKIE = enabled
+	return func() { loadedConfig.INSECURE_SESSION_COOKIE = original }
+}

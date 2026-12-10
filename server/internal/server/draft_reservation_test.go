@@ -60,7 +60,11 @@ func TestReserveEndpointDraftEventByRole(t *testing.T) {
 				key = sessionKey
 			}
 
-			onDraft := readReservationResponse(t, callHandler(makeReservation, "/api/user/reserve", reserveRequest(key, email, 1, draft, "")))
+			draftResponse := callHandler(makeReservation, "/api/user/reserve", reserveRequest(key, email, 1, draft, ""))
+			onDraft := readReservationResponse(t, draftResponse)
+			if !tc.draftAllow {
+				assertNoSessionCookie(t, draftResponse)
+			}
 			if tc.draftAllow {
 				if onDraft.Error != "" || onDraft.Id == "" {
 					t.Fatalf("draft reservation failed: %q (%q)", onDraft.Error, onDraft.ErrorCode)

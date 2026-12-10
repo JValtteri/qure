@@ -12,11 +12,15 @@ A config setting allows `Secure` to be switched off, and it is documented as for
 
 **Blocked by:** 02 (kept sequential for a linear history).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Login, register, anonymous reserve and password change responses carry a `Set-Cookie` for `sessionKey` with `HttpOnly`, `Secure` (unless disabled by config), `SameSite=Lax`, `Path=/` and a `Max-Age` equal to the session lifetime.
-- [ ] Logout responds with a `Set-Cookie` that clears `sessionKey`, and the server ends the session.
-- [ ] No API response body contains a session key. The `SessionKey`/`Session` fields are removed from the response types on both server and client.
-- [ ] The client no longer sets or clears the `sessionKey` cookie. Login, logout, register, anonymous reservation, password change, and staying logged in across a page reload all still work in the browser.
-- [ ] The config setting that disables `Secure` defaults to off, and the configuration docs say it is for local development only.
-- [ ] Server tests check the cookie attributes on each session-creating endpoint and the clearing cookie on logout. Client tests no longer depend on reading the session cookie.
+- [x] Login, register, anonymous reserve and password change responses carry a `Set-Cookie` for `sessionKey` with `HttpOnly`, `Secure` (unless disabled by config), `SameSite=Lax`, `Path=/` and a `Max-Age` equal to the session lifetime.
+- [x] Logout responds with a `Set-Cookie` that clears `sessionKey`, and the server ends the session.
+- [x] No API response body contains a session key. The `SessionKey`/`Session` fields are removed from the response types on both server and client.
+- [x] The client no longer sets or clears the `sessionKey` cookie. Login, logout, register, anonymous reservation, password change, and staying logged in across a page reload all still work in the browser.
+- [x] The config setting that disables `Secure` defaults to off, and the configuration docs say it is for local development only.
+- [x] Server tests check the cookie attributes on each session-creating endpoint and the clearing cookie on logout. Client tests no longer depend on reading the session cookie.
+
+## Comments
+
+- Resolved: the HTTP layer sets `sessionKey` (`HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=MAX_SESSION_AGE`) whenever a response carries a new or rotated session and clears it on every logout; session fields are `json:"-"` on the server and gone from client types; `INSECURE_SESSION_COOKIE` (default `false`, local dev only) drops `Secure`.

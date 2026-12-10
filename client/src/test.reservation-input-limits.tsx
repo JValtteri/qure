@@ -122,7 +122,7 @@ describe('reservation input limits', () => {
 
     test('a failed reservation shows the translated server error code', async () => {
         makeReservationMock.mockResolvedValue({
-            Id: '', EventID: '', ClientID: '', Size: 0, Confirmed: 0, Timeslot: 0, Expiration: 0, Session: '',
+            Id: '', EventID: '', ClientID: '', Size: 0, Confirmed: 0, Timeslot: 0, Expiration: 0,
             Event: { ID: 0, Name: '', DtStart: 0, DtEnd: 0 },
             Error: "error creating a reservation: event doesn't exist: 17",
             ErrorCode: 'event_not_found',
@@ -151,7 +151,6 @@ describe('reservation input limits', () => {
                     Timeslot: slotTime,
                     Expiration: slotTime,
                     Error: '',
-                    Session: '',
                     Event: { ID: 1, Name: 'Test', DtStart: slotTime, DtEnd: slotTime + 3600 },
                 }}
                 email="user@example.com"

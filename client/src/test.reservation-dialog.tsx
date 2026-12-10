@@ -74,7 +74,6 @@ function reservation(overrides: Partial<ReservationResponse> = {}): ReservationR
         Timeslot: slotTime,
         Expiration: slotTime,
         Error: '',
-        Session: '',
         Event: {
             ID: 1,
             Name: 'Test event',

@@ -64,7 +64,7 @@ func testRegisterUser(name string) (string, error) {
 		handler: registerUser,
 		expected: TExpected{
             status: http.StatusOK,
-			body: `{"SessionKey":"<key>","Role":"guest","Error":""}`,
+			body: `{"Role":"guest","Error":""}`,
         },
 		request: TRequest[ware.RegisterRequest] {
 			rtype: "POST",
@@ -84,7 +84,7 @@ func testRegisterDuplicateUser(name string) (string, error) {
 		handler: registerUser,
 		expected: TExpected{
             status: http.StatusOK,
-			body: `{"SessionKey":"<key>","Role":"","Error":"error creating client: error: client email not unique","ErrorCode":"email_taken"}`,
+			body: `{"Role":"","Error":"error creating client: error: client email not unique","ErrorCode":"email_taken"}`,
         },
 		request: TRequest[ware.RegisterRequest] {
 			rtype: "POST",
@@ -104,7 +104,7 @@ func testResumeSession(sessionKey crypt.Key) (string, error) {
 		handler: authenticateSession,
 		expected: TExpected{
             status: http.StatusOK,
-			body: `{"User":"","Authenticated":false,"Role":"","SessionKey":"<key>","Error":""}`,
+			body: `{"User":"","Authenticated":false,"Role":"","Error":""}`,
         },
 		request: TRequest[ware.AuthenticateRequest] {
 			rtype: "POST",
@@ -124,7 +124,7 @@ func testLoginUser(name string, password crypt.Key) (string, error) {
 		handler: loginUser,
 		expected: TExpected{
 			status: http.StatusOK,
-			body: fmt.Sprintf(`{"User":"%s","Authenticated":true,"Role":"guest","SessionKey":"<key>","Error":""}`, name),
+			body: fmt.Sprintf(`{"User":"%s","Authenticated":true,"Role":"guest","Error":""}`, name),
 		},
 		request: TRequest[ware.LoginRequest] {
 			rtype: "POST",
@@ -144,7 +144,7 @@ func testChangePassword(user string, newPassword crypt.Key, sessionKey crypt.Key
 		handler: changePassword,
 		expected: TExpected{
 			status: http.StatusOK,
-			body:   `{"Success":true,"SessionKey":"<key>","Error":""}`,
+			body:   `{"Success":true,"Error":""}`,
 		},
 		request: TRequest[ware.PasswordChangeRequest] {
 			rtype: "POST",
@@ -171,7 +171,7 @@ func testLogoutUser(sessionKey crypt.Key) (string, error) {
 		handler: logoutUser,
 		expected: TExpected{
 			status: http.StatusOK,
-			body: `{"User":"","Authenticated":false,"Role":"","SessionKey":"<key>","Error":""}`,
+			body: `{"User":"","Authenticated":false,"Role":"","Error":""}`,
 		},
 		request: TRequest[ware.AuthenticateRequest] {
 			rtype: "POST",
@@ -191,7 +191,7 @@ func testLoginAdmin(name string) (string, error) {
 		handler: loginUser,
 		expected: TExpected{
             status: http.StatusOK,
-			body: `{"User":"test-admin","Authenticated":true,"Role":"admin","SessionKey":"<key>","Error":""}`,
+			body: `{"User":"test-admin","Authenticated":true,"Role":"admin","Error":""}`,
         },
 		request: TRequest[ware.LoginRequest] {
 			rtype: "POST",
@@ -237,7 +237,7 @@ func testReserve(sessionKey string, name string, size int, eventID crypt.ID) (st
 		handler: makeReservation,
 		expected: TExpected{
 			status: http.StatusOK,
-			body: fmt.Sprintf(`{"Id":"<key>","EventID":"%v","ClientID":"<key>","Size":%v,"Confirmed":%v,"Timeslot":1100,"Expiration":4700,"Error":"","Event":{"ID":"<key>","Name":"Test event","DtStart":1735675270,"DtEnd":1735687830},"Session":"<key>"}`, eventID, size, size),
+			body: fmt.Sprintf(`{"Id":"<key>","EventID":"%v","ClientID":"<key>","Size":%v,"Confirmed":%v,"Timeslot":1100,"Expiration":4700,"Error":"","Event":{"ID":"<key>","Name":"Test event","DtStart":1735675270,"DtEnd":1735687830}}`, eventID, size, size),
 		},
 		request: TRequest[ware.ReserveRequest] {
 			rtype: "POST",
@@ -253,7 +253,7 @@ func testReserve(sessionKey string, name string, size int, eventID crypt.ID) (st
 			},
 		},
 	}
-	id, err := eventTester(data, "Id", "ClientID", "ID", "Session")
+	id, err := eventTester(data, "Id", "ClientID", "ID")
 	if err != nil {
 		return id, fmt.Errorf("makeReservation(): %v", err)
 	}
@@ -265,7 +265,7 @@ func testAmendReserve(reservationID crypt.ID, sessionKey string, name string, si
 		handler: editReservation,
 		expected: TExpected{
 			status: http.StatusOK,
-			body: fmt.Sprintf(`{"Id":"%v","EventID":"%v","ClientID":"<key>","Size":%v,"Confirmed":%v,"Timeslot":1100,"Expiration":4700,"Error":"","Event":{"ID":"<key>","Name":"Test event","DtStart":1735675270,"DtEnd":1735687830},"Session":"<key>"}`, reservationID, eventID, size, size),
+			body: fmt.Sprintf(`{"Id":"%v","EventID":"%v","ClientID":"<key>","Size":%v,"Confirmed":%v,"Timeslot":1100,"Expiration":4700,"Error":"","Event":{"ID":"<key>","Name":"Test event","DtStart":1735675270,"DtEnd":1735687830}}`, reservationID, eventID, size, size),
 		},
 		request: TRequest[ware.ReserveRequest] {
 			rtype: "POST",
@@ -282,7 +282,7 @@ func testAmendReserve(reservationID crypt.ID, sessionKey string, name string, si
 			},
 		},
 	}
-	client, err := eventTester(data, "ClientID", "ID", "Session")
+	client, err := eventTester(data, "ClientID", "ID")
 	if err != nil {
 		return client, fmt.Errorf("editReservation(): %v", err)
 	}
@@ -294,7 +294,7 @@ func testCancelReserve(reservationID crypt.ID, sessionKey string, name string, e
 		handler: cancelReservation,
 		expected: TExpected{
 			status: http.StatusOK,
-			body: fmt.Sprintf(`{"Id":"%v","EventID":"%v","ClientID":"<key>","Size":0,"Confirmed":0,"Timeslot":1100,"Expiration":4700,"Error":"","Event":{"ID":"<key>","Name":"Test event","DtStart":1735675270,"DtEnd":1735687830},"Session":"<key>"}`, reservationID, eventID),
+			body: fmt.Sprintf(`{"Id":"%v","EventID":"%v","ClientID":"<key>","Size":0,"Confirmed":0,"Timeslot":1100,"Expiration":4700,"Error":"","Event":{"ID":"<key>","Name":"Test event","DtStart":1735675270,"DtEnd":1735687830}}`, reservationID, eventID),
 		},
 		request: TRequest[ware.ReserveRequest] {
 			rtype: "POST",
@@ -311,7 +311,7 @@ func testCancelReserve(reservationID crypt.ID, sessionKey string, name string, e
 			},
 		},
 	}
-	client, err := eventTester(data, "ClientID", "ID", "Session")
+	client, err := eventTester(data, "ClientID", "ID")
 	if err != nil {
 		return client, fmt.Errorf("cancelReservation(): %v", err)
 	}
@@ -323,7 +323,7 @@ func testUserReservations(sessionKey crypt.Key, eventID crypt.ID, size int) (str
 		handler: userReservations,
 		expected: TExpected{
             status: http.StatusOK,
-			body: fmt.Sprintf(`[{"Id":"<key>","EventID":"%v","ClientID":"<key>","Size":%v,"Confirmed":%v,"Timeslot":1100,"Expiration":4700,"Error":"","Event":{"ID":"<key>","Name":"Test event","DtStart":1735675270,"DtEnd":1735687830},"Session":"<key>"}]`, eventID, size, size),
+			body: fmt.Sprintf(`[{"Id":"<key>","EventID":"%v","ClientID":"<key>","Size":%v,"Confirmed":%v,"Timeslot":1100,"Expiration":4700,"Error":"","Event":{"ID":"<key>","Name":"Test event","DtStart":1735675270,"DtEnd":1735687830}}]`, eventID, size, size),
         },
 		request: TRequest[ware.UserReservationsRequest] {
 			rtype: "POST",
@@ -331,7 +331,7 @@ func testUserReservations(sessionKey crypt.Key, eventID crypt.ID, size int) (str
 			body: ware.UserReservationsRequest{SessionKey: sessionKey},
 		},
 	}
-	key, err := eventTester(data, "ClientID", "Id", "ID", "Session")
+	key, err := eventTester(data, "ClientID", "Id", "ID")
 	if err != nil {
 		return key, fmt.Errorf("userReservations(): %v", err)
 	}
@@ -352,6 +352,15 @@ func eventTester[R ware.Request](d TestData[R], keyName ...string) (string, erro
 			status, d.expected.status)
 	}
 	sessionKey := extractRandom(rr.Body.String(), keyName[0])
+	if keyName[0] == "SessionKey" {
+		// Session keys travel only in the sessionKey cookie
+		sessionKey = ""
+		for _, cookie := range rr.Result().Cookies() {
+			if cookie.Name == "sessionKey" {
+				sessionKey = cookie.Value
+			}
+		}
+	}
 	strippedBody := stripRandom(rr.Body.String(), keyName)
 	if strippedBody != d.expected.body {
 		return "", fmt.Errorf("handler returned unexpected body:\n got:  %v\n want: %v",

@@ -3,7 +3,6 @@
  */
 
 import EventListResponse from "../components/EventList/EventList";
-import { setCookie, ttl } from "../utils/cookie";
 import { generalRequest } from "./request";
 
 export { ApiValidationError, isApiValidationError } from "./apiError";
@@ -60,7 +59,6 @@ interface AuthResponse {
     User:           string;
     Authenticated:  boolean;
     Role:           string;
-    SessionKey:     string;
     Error:          string;
     ErrorCode?:     string;
     ErrorParams?:   Record<string, string>;
@@ -79,7 +77,6 @@ export interface ReservationResponse {
     Error:      string;
     ErrorCode?: string;
     ErrorParams?: Record<string, string>;
-    Session:    string;
     Event: {
         ID:         number;
         Name:       string;
@@ -89,7 +86,6 @@ export interface ReservationResponse {
 }
 
 interface RegistrationResponse {
-    SessionKey: string;
     Error:      string;
     ErrorCode?: string;
     ErrorParams?: Record<string, string>;
@@ -97,7 +93,6 @@ interface RegistrationResponse {
 
 interface SuccessResponse {
     Success:    boolean;
-    SessionKey: string;
     Error:      string;
     ErrorCode?: string;
     ErrorParams?: Record<string, string>;
@@ -137,7 +132,6 @@ export async function login(username: string, password: string): Promise<AuthRes
     const response = await generalRequest("api/user/login", "POST", body)
     const authJson = await response.json() as AuthResponse;
     if (authJson.Authenticated) {
-        setCookie("sessionKey", authJson.SessionKey, ttl);
         return authJson;
     }
     return null;
@@ -166,7 +160,6 @@ export async function registerUser(email: string, password: string): Promise<Reg
     };
     const response = await generalRequest("/api/user/register", "POST", body);
     const respBody = await response.json() as RegistrationResponse;
-    setCookie("sessionKey", respBody.SessionKey, ttl);
     return respBody;
 }
 
@@ -181,13 +174,9 @@ export async function editPassword(
         NewPassword: newPassword
     };
     const response = await generalRequest("/api/user/change", "POST", body);
+    // On success the server invalidates all existing sessions and sets a new
+    // session cookie itself (HttpOnly, so the client never sees the key).
     const respBody = await response.json() as SuccessResponse;
-    // Session key is renewed when password is changed.
-    // This is because all existing sessions are invalidated
-    // after password change. This is a security feature.
-    if (respBody.Success) {
-        setCookie("sessionKey", respBody.SessionKey, ttl);
-    }
     return respBody;
 }
 
@@ -218,11 +207,10 @@ export async function makeReservation (
         "EventId": eventID,
         "Timeslot": timeslot
     };
+    // If the user isn't signed in, a successful reservation creates a session:
+    // the server sets its cookie on this response.
     const response = await generalRequest("/api/user/reserve", "POST", body);
     const respBody = await response.json() as ReservationResponse;
-    if (respBody.Error == "") {                             // If the user isn't signed in, a session is created on successful
-        setCookie("sessionKey", respBody.Session, ttl);     // reservation. The session key is updated here.
-    }
     return respBody;
 }
 

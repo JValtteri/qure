@@ -26,6 +26,7 @@ type Config struct {
 	TEMP_CLIENT_AGE				utils.Epoch		// undocumented
 	FIRST_PASSWORD_LENGTH		int				// undocumented
 	SESSION_KEY_LENGTH			int
+	INSECURE_SESSION_COOKIE		bool			// Drops the Secure flag from the session cookie. Local development over plain HTTP only.
 	HASH_MEMORY					uint32			// HASH settings should not be changed from defaults
 	HASH_ITERATIONS				uint32			// Defaults are OWASP recommendations
 	HASH_PARALLELISM			uint8
@@ -56,6 +57,7 @@ var loadedConfig = Config{
 	RESERVATION_OVERTIME:			60*60,			// seconds a reservation is kept past reservation start time
 	TEMP_CLIENT_AGE: 				60*60*24*30,	// max age in seconds
 	SESSION_KEY_LENGTH:				20,				// Length of the session key stored in the session cookie
+	INSECURE_SESSION_COOKIE:		false,			// Session cookie is Secure unless this is set (local development only)
 	FIRST_PASSWORD_LENGTH:			25,				// Automatically generated pasword length for the first admin user
 	HASH_MEMORY:					19*1024,		// HASH settings should not be changed from defaults
 	HASH_ITERATIONS:				2,				// Defaults are OWASP recommendations

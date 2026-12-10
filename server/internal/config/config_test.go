@@ -5,6 +5,7 @@ import (
     "log"
     "io"
     "os"
+    "path/filepath"
 )
 
 func TestNull1(t *testing.T) {
@@ -75,5 +76,27 @@ func TestConfigCannotBeChangedAfterLoad(t *testing.T) {
     }
     if current.HASH_MEMORY != expectHashMemory {
         t.Errorf("Expected: %v, Got: %v\n", expectHashMemory, current.HASH_MEMORY)
+    }
+}
+
+func TestSessionCookieIsSecureByDefault(t *testing.T) {
+    original := loadedConfig
+    t.Cleanup(func() { loadedConfig = original })
+    dir := t.TempDir()
+    write := func(name, body string) string {
+        path := filepath.Join(dir, name)
+        if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+            t.Fatalf("write config: %v", err)
+        }
+        return path
+    }
+
+    LoadConfig(write("empty.json", `{}`))
+    if GetConfig().INSECURE_SESSION_COOKIE {
+        t.Errorf("INSECURE_SESSION_COOKIE defaults to true, want false")
+    }
+    LoadConfig(write("insecure.json", `{"INSECURE_SESSION_COOKIE": true}`))
+    if !GetConfig().INSECURE_SESSION_COOKIE {
+        t.Errorf("INSECURE_SESSION_COOKIE: true was not loaded")
     }
 }

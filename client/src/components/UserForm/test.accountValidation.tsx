@@ -85,7 +85,7 @@ describe('UserForm account validation', () => {
     });
 
     test('password change success popup is translated', async () => {
-        api.editPassword.mockResolvedValue({ Success: true, Error: '', SessionKey: '' });
+        api.editPassword.mockResolvedValue({ Success: true, Error: '' });
         renderAccount();
 
         fillPasswordChange('old-password', 'new-password', 'new-password');
@@ -149,7 +149,7 @@ describe('UserForm account validation', () => {
         expect(await screen.findByText('server-error.unknown')).toBeInTheDocument();
     });
     test('password change backend error popup is translated', async () => {
-        api.editPassword.mockResolvedValue({ Success: false, Error: 'Authentication failed', ErrorCode: 'auth_failed', SessionKey: '' });
+        api.editPassword.mockResolvedValue({ Success: false, Error: 'Authentication failed', ErrorCode: 'auth_failed' });
         renderAccount();
 
         fillPasswordChange('wrong-password', 'new-password', 'new-password');
@@ -169,7 +169,7 @@ describe('UserForm account validation', () => {
     });
 
     test('self delete backend error popup is translated', async () => {
-        api.deleteUser.mockResolvedValue({ Success: false, Error: 'Authentication failed', ErrorCode: 'auth_failed', SessionKey: '' });
+        api.deleteUser.mockResolvedValue({ Success: false, Error: 'Authentication failed', ErrorCode: 'auth_failed' });
         renderAccount();
 
         fireEvent.click(document.getElementById('delete-account')!);

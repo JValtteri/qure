@@ -147,7 +147,6 @@ test("registration falls back to the inline error when no field maps", async () 
 
 test("registration shows the translated server error code", async () => {
     registerMock.mockResolvedValue({
-        SessionKey: "",
         Error: "Password length must be at least 8 characters",
         ErrorCode: "password_too_short",
         ErrorParams: { min: "8" },

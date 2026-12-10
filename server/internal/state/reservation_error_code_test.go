@@ -42,8 +42,6 @@ func reserveForCodes(sessionKey crypt.Key, email string, size int, eventID crypt
 func TestMakeReservationErrorCodes(t *testing.T) {
 	eventID := newCodeTestEvent(t)
 
-	// Each failing step uses its own email: a reservation that fails after the
-	// temporary client is created leaves that client behind.
 	expectReservationCode(t, "zero size", reserveForCodes("0", "size@example", 0, eventID, ""), errcode.InvalidSize)
 	expectReservationCode(t, "unknown event", reserveForCodes("0", "event@example", 1, "no-such-event", ""), errcode.EventNotFound)
 	expectReservationCode(t, "unknown reservation", reserveForCodes("0", "id@example", 1, eventID, "no-such-id"), errcode.ReservationNotFound)

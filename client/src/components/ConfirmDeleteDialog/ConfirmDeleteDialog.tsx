@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useTranslation } from '../../context/useTranslation';
+import { MAX_PASSWORD_LENGTH } from '../../api/inputLimits';
 
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 
@@ -51,7 +52,7 @@ function ConfirmDeleteDialog({hidden, onConfirmDelete, onCancel, userName}: Prop
                     value={password}
                     placeholder={t("common.password")}
                     onChange={e => setPassword(e.target.value)}
-                    maxLength={128}
+                    maxLength={MAX_PASSWORD_LENGTH}
                 />
             </div>
         </ConfirmDialog>

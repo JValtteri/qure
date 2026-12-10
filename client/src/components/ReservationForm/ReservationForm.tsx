@@ -19,6 +19,7 @@ import PolicyAccept from '../PolicyAccept/PolicyAccept';
 import PrivacyPolicy from '../PrivacyPolicy/PrivacyPolicy';
 import { resumeSession } from '../common/utils';
 import { useTranslation } from '../../context/useTranslation';
+import { MAX_EMAIL_LENGTH, MAX_PARTY_SIZE, MIN_PARTY_SIZE } from '../../api/inputLimits';
 import MarkdownRenderer from '../MarkdownRenderer/MarkdownRenderer';
 
 
@@ -65,7 +66,7 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                 <MarkdownRenderer content={t("error.missing group")} />
             </>);
             return;
-        } else if ( groupSize < 1 || groupSize > 100 ) {
+        } else if ( groupSize < MIN_PARTY_SIZE || groupSize > MAX_PARTY_SIZE ) {
             document.getElementById("group-size")?.classList.add("wrong");
             showConfirmation(<>
                 <MarkdownRenderer content={t("error.missing size")} />
@@ -138,7 +139,7 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                     type="email"
                     defaultValue={user.value.loggedIn ? user.value.username : ""}
                     placeholder='example@email.com'
-                    maxLength={254}
+                    maxLength={MAX_EMAIL_LENGTH}
                     required
                     disabled={user.value.loggedIn}
                     onChange={() => clearValidationFields(["reserve-email"])}
@@ -148,8 +149,8 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                     id="group-size"
                     type="number"
                     value={groupSize}
-                    min={1}
-                    max={100}
+                    min={MIN_PARTY_SIZE}
+                    max={MAX_PARTY_SIZE}
                     onChange={e => {
                         clearValidationFields(["group-size"]);
                         setGroupSize(Number(e.target.value));

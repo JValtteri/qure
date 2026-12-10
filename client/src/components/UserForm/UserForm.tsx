@@ -8,6 +8,7 @@ import { deleteUser, editPassword, listReservations, amendReservation, cancelRes
 import type { ReservationResponse } from '../../api/api';
 import { closeView, loggedOut, requestRefresh, selectEvent } from '../../state/appState';
 import { useTranslation } from '../../context/useTranslation';
+import { MAX_PARTY_SIZE, MIN_PARTY_SIZE, MAX_PASSWORD_LENGTH } from '../../api/inputLimits';
 import { clearValidationFields, markValidationFields, requestErrorMessage } from '../../api/fieldErrors';
 
 import Frame from '../common/Frame/Frame';
@@ -141,7 +142,7 @@ function UserForm({user, show}: Props) {
         eventID: string,
         timeslot: number) => {
         clearValidationFields(["reservation-size", "reserve-email"]);
-        if (size < 1 || size > 100) {
+        if (size < MIN_PARTY_SIZE || size > MAX_PARTY_SIZE) {
             document.getElementById("reservation-size")?.classList.add("wrong");
             setPopupMessage("invalid request");
             setShowPopup(true);
@@ -290,7 +291,7 @@ function UserForm({user, show}: Props) {
                         className='password'
                         value={password}
                         onChange={e => setPassword(e.target.value)}
-                        maxLength={128}
+                        maxLength={MAX_PASSWORD_LENGTH}
                         required
                     />
                     <label id='new-pass-label' htmlFor="password">{t("user.new-password")}:</label>
@@ -300,7 +301,7 @@ function UserForm({user, show}: Props) {
                         className='password'
                         value={newPassword}
                         onChange={e => setNewPassword(e.target.value)}
-                        maxLength={128}
+                        maxLength={MAX_PASSWORD_LENGTH}
                     />
                     <label id='password-confirm-label' htmlFor="password-confirm">{t("user.confirm-password")}:</label>
                     <input
@@ -308,7 +309,7 @@ function UserForm({user, show}: Props) {
                         id="new-password2"
                         value={newPassword2}
                         onChange={e => setNewPassword2(e.target.value)}
-                        maxLength={128}
+                        maxLength={MAX_PASSWORD_LENGTH}
                     />
                     <button
                         id={"delete-account"}

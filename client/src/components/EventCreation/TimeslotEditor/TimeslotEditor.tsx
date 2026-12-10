@@ -1,11 +1,9 @@
 import "./TimeslotEditor.css";
 
 import { useTranslation } from "../../../context/useTranslation";
+import { MAX_SLOT_SIZE, MAX_TIMESLOTS, MIN_SLOT_SIZE } from "../../../api/inputLimits";
 import TimeInput from "../../TimeInput/TimeInput";
 
-export const MAX_TIMESLOTS = 100;
-export const MIN_SLOT_SIZE = 1;
-export const MAX_SLOT_SIZE = 1000;
 
 export interface TimeslotRow {
     time: string;

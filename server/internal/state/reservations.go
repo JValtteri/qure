@@ -57,8 +57,16 @@ func MakeReservation(
 	}
 
 	client, err := authenticateSessionLocked(sessionKey, fingerprint)
+	loggedIn := err == nil && client != nil
+	// Only staff and admins may book a draft event. Everyone else gets the
+	// missing-event error, before any temporary client is created, so a
+	// draft's ID is not revealed.
+	if _, found := getEventLocked(eventID, loggedIn && client.IsStaff()); !found {
+		return createReservationErrorResponse(
+			fmt.Errorf("error creating a reservation: %w: %v", ErrEventNotFound, eventID))
+	}
 	createdTempClient := false
-	if err != nil || client == nil {
+	if !loggedIn {
 		client, sessionKey, err = newTempClientForReservationLocked(email, hashedFingerprint)
 		if err != nil {
 			return createReservationErrorResponse(fmt.Errorf("error creating a reservation: %w", err))
@@ -250,7 +258,9 @@ func newReservationObjectLocked(
 	timeslot utils.Epoch,
 	size int,
 ) (model.Reservation, error) {
-	event, ok := events[eventID] // Reservations are allowed to target draft events
+	// Drafts are not filtered here: MakeReservation checks who may book a
+	// draft, and existing reservations on a draft can still be amended.
+	event, ok := events[eventID]
 	if !ok {
 		return model.Reservation{}, fmt.Errorf("%w: %v", ErrEventNotFound, eventID)
 	}

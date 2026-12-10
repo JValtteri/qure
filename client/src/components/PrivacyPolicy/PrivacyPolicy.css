@@ -1,46 +1,107 @@
-.tooltip {
-  position: relative;
-  display: inline-block;
-  border-bottom: 1px dotted white; /* If you want dots under the hoverable text */
+/* Inline trigger: reads as a link, but is a real button so it is tappable and focusable. */
+.policy-link {
+  display: inline;
+  width: auto;
+  margin: 0;
+  padding: 0.25em 0.1em;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 
-.tooltip .tooltiptext {
-  visibility: hidden;
-  width: 340px;
-  background-color: #555;
-  color: #fff;
-
-  padding: 5px 0;
-  border-radius: 6px;
-
-  position: absolute;
-  z-index: 1;
-  top: 130%;
-  left: 50%;
-  margin-left: 0px;
-
-  opacity: 0;
-  transition: opacity 0.3s;
+.policy-link:enabled:hover {
+  color: var(--focus-color);
 }
 
-/* Tooltip arrow */
-.tooltip .tooltiptext::before {
-  content: "";
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  margin-left: -5px;
-  border-width: 5px;
-  border-style: solid;
-  border-color: transparent transparent #555 transparent;
+.policy-link:enabled:active {
+  box-shadow: none;
 }
 
-.tooltiptext {
-    transform: translate(-50%, 0);
-
+.policy-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: #000000b0;
 }
 
-.tooltip:hover .tooltiptext {
-  visibility: visible;
-  opacity: 1;
+.policy-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(40rem, 100%);
+  max-height: 85vh;
+  max-height: 85dvh;
+  border: 1px solid var(--boarder-color);
+  border-radius: 8px;
+  background-color: var(--element-color);
+  color: var(--font-color);
+  box-shadow: 0px 5px 18px #000000a1, 0px 10px 100px #00000080;
+  text-align: left;
+}
+
+.policy-title {
+  margin: 0;
+  padding: 1rem 1.5rem 0.5rem;
+  font-size: 1.25em;
+}
+
+.policy-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 1.5rem;
+  color: var(--small-font-color);
+}
+
+.policy-body p,
+.policy-body ul,
+.policy-body ol {
+  margin: 0.75em 0;
+}
+
+.policy-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.75rem 1.5rem 1rem;
+  border-top: 1px solid var(--boarder-color);
+}
+
+/* Phones: show the policy as a full-width bottom sheet. */
+@media (max-width: 600px) {
+  .policy-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .policy-sheet {
+    width: 100%;
+    max-height: 90vh;
+    max-height: 90dvh;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .policy-title {
+    padding: 1rem 1rem 0.5rem;
+  }
+
+  .policy-body {
+    padding: 0 1rem;
+  }
+
+  .policy-footer {
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  }
+
+  .policy-footer button {
+    width: 100%;
+  }
 }

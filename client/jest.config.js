@@ -15,6 +15,8 @@ export default {
   testMatch: ['<rootDir>/src/**/test.*.ts', '<rootDir>/src/**/test.*.tsx'],
   moduleNameMapper: {
     "\\.(css|scss)$": "<rootDir>/src/test-style-mock.ts",
+    // marked only exports an ESM build; its UMD bundle loads under CommonJS Jest.
+    "^marked$": "<rootDir>/node_modules/marked/lib/marked.umd.js",
   },
   transform: {
     ...tsJestTransformCfg,

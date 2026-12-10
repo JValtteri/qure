@@ -119,7 +119,9 @@
         "unknown": "Jokin meni vikaan. Yritä uudelleen."
     },
     "policy": {
-        "name": "käyttöehdot"
+        "name": "käyttöehdot",
+        "title": "Käyttöehdot",
+        "text": "Hyväksymällä annat meille luvan:\n\n1. Luoda sinulle käyttäjätilin varaustesi tallentamista varten.\n2. Tallentaa laitteellesi evästeen istuntosi tunnistamiseksi.\n3. Tallentaa selaimesi sormenjäljen istuntosi aitouden varmistamiseksi.\n\n**Oikeutesi GDPR:n mukaan.** Voit perua suostumuksesi milloin tahansa:\n\n- Kirjaudu ulos poistaaksesi istuntoevästeen ja siihen liittyvät sormenjälkitiedot.\n- Poista käyttäjätilisi poistaaksesi rekisteröintitietosi, varauksesi ja jäljellä olevan istunnon.\n- Näet sinusta tallennetut tiedot käyttäjäasetuksistasi.\n\nVirhetilanteissa IP-osoitteesi voidaan tallentaa osana palvelun toiminnan valvontaa. Tietoa säilytetään ja käytetään ainoastaan palvelun vikojen tai väärinkäytösten selvittämiseen.\n\nTietojasi ei luovuteta kolmansille osapuolille, ellei laki sitä edellytä."
     },
     "Id": "Id" ,
     "Email": "Sähköposti",

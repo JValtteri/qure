@@ -119,7 +119,9 @@
         "unknown": "Något gick fel. Försök igen."
     },
     "policy": {
-        "name": "användarvillkor"
+        "name": "användarvillkor",
+        "title": "Användarvillkor",
+        "text": "Genom att godkänna ger du oss tillåtelse att:\n\n1. Skapa ett konto åt dig för att spara dina bokningar.\n2. Placera en cookie på din enhet för att autentisera din session.\n3. Lagra ditt webbläsarfingeravtryck för att verifiera att din session är äkta.\n\n**Dina rättigheter enligt GDPR.** Du kan när som helst återkalla ditt samtycke:\n\n- Logga ut för att ta bort sessionscookien och tillhörande fingeravtrycksinformation.\n- Radera ditt konto för att ta bort dina registreringsuppgifter, bokningar och kvarvarande session.\n- Se informationen som lagrats om dig på sidan för användarinställningar.\n\nVid fel kan din IP-adress samlas in som en del av övervakningen av tjänstens hälsa. Informationen lagras och används endast för att utreda fel i tjänsten eller missbruk.\n\nDina uppgifter lämnas inte ut till tredje part om inte lagen kräver det."
     },
     "Id": "Id",
     "Email": "E-post",

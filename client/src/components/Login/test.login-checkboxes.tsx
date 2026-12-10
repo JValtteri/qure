@@ -62,7 +62,7 @@ test("policy details stay outside the consent label", () => {
 
     const policyLabel = screen.getByText("login.policy").closest("label")!;
 
-    expect(policyLabel.querySelector(".tooltip")).toBeNull();
+    expect(policyLabel.querySelector(".policy-link")).toBeNull();
     expect(policyLabel.parentElement?.id).toBe("policy-accept");
 });
 

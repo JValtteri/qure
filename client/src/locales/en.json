@@ -82,7 +82,8 @@
             "full": "Please accept the privacy policy"
         },
         "password-length": "Error: Password length must be at least {size} characters",
-        "reservation failed": "Reservation Failed"
+        "reservation failed": "Reservation Failed",
+        "invalid size": "Group size must be between {min} and {max}."
     },
     "warning": {
         "deleting event": "Deleting Event",

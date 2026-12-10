@@ -22,8 +22,12 @@ jest.mock('../../api/api', () => ({
 }));
 
 // Mock the translation hook so components can render with plain translation keys.
+// Keys in this dictionary come back translated; any other key is returned as-is.
+const mockTranslations: Record<string, string> = {
+    'reservation not found': 'Varausta ei löytynyt',
+};
 jest.mock('../../context/useTranslation', () => ({
-    useTranslation: () => ({ t: (key: string) => key }),
+    useTranslation: () => ({ t: (key: string) => mockTranslations[key] ?? key }),
 }));
 
 const api = {
@@ -64,6 +68,18 @@ function renderForm() {
     return { user, show };
 }
 
+function cardApplyButton() {
+    return screen.getAllByText('common.apply').find(button => button.className == 'centered-button') as HTMLButtonElement;
+}
+
+async function openReservationEditor(item: ReservationResponse) {
+    api.listReservations.mockResolvedValue([item]);
+    renderForm();
+    // selectedReservation is module state, so a card left open by an earlier test may also show the name.
+    fireEvent.click(await screen.findByText(item.Event!.Name, { selector: '.primary' }));
+    fireEvent.click(screen.getByText('common.edit'));
+}
+
 describe('UserForm reservation refresh', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -95,5 +111,52 @@ describe('UserForm reservation refresh', () => {
         await act(async () => refreshLoad.resolve([alpha]));
         expect(screen.getByText('Alpha Event')).toBeInTheDocument();
         expect(screen.queryByText('Beta Event')).not.toBeInTheDocument();
+    });
+    test('an out-of-range group size shows a translated popup', async () => {
+        await openReservationEditor(reservation('alpha', 'Alpha Event'));
+
+        fireEvent.change(document.getElementById('reservation-size')!, { target: { value: '0' } });
+        fireEvent.click(cardApplyButton());
+
+        expect(await screen.findByText('error.invalid size')).toBeInTheDocument();
+        expect(api.amendReservation).not.toHaveBeenCalled();
+    });
+
+    test('an amend error popup is translated', async () => {
+        const alpha = reservation('alpha', 'Alpha Event');
+        api.amendReservation.mockResolvedValue({ ...alpha, Error: 'reservation not found' });
+        await openReservationEditor(alpha);
+
+        fireEvent.click(cardApplyButton());
+
+        expect(await screen.findByText('Varausta ei löytynyt')).toBeInTheDocument();
+    });
+
+    test('an amend request failure popup is translated', async () => {
+        api.amendReservation.mockRejectedValue(new Error('reservation not found'));
+        await openReservationEditor(reservation('alpha', 'Alpha Event'));
+
+        fireEvent.click(cardApplyButton());
+
+        expect(await screen.findByText('Varausta ei löytynyt')).toBeInTheDocument();
+    });
+
+    test('a cancel error popup is translated', async () => {
+        const alpha = reservation('alpha', 'Alpha Event');
+        api.cancelReservation.mockResolvedValue({ ...alpha, Error: 'reservation not found' });
+        await openReservationEditor(alpha);
+
+        fireEvent.click(screen.getByText('common.delete'));
+
+        expect(await screen.findByText('Varausta ei löytynyt')).toBeInTheDocument();
+    });
+
+    test('a cancel request failure popup is translated', async () => {
+        api.cancelReservation.mockRejectedValue(new Error('reservation not found'));
+        await openReservationEditor(reservation('alpha', 'Alpha Event'));
+
+        fireEvent.click(screen.getByText('common.delete'));
+
+        expect(await screen.findByText('Varausta ei löytynyt')).toBeInTheDocument();
     });
 });

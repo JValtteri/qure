@@ -27,8 +27,12 @@ jest.mock('../../api/api', () => ({
     editPassword: jest.fn(),
 }));
 
+// Keys in this dictionary come back translated; any other key is returned as-is.
+const mockTranslations: Record<string, string> = {
+    'Error: Authentication failed': 'Tunnistautuminen epäonnistui',
+};
 jest.mock('../../context/useTranslation', () => ({
-    useTranslation: () => ({ t: (key: string) => key }),
+    useTranslation: () => ({ t: (key: string) => mockTranslations[key] ?? key }),
 }));
 
 const api = {
@@ -142,5 +146,36 @@ describe('UserForm account validation', () => {
         fireEvent.click(screen.getByRole('button', { name: 'user.confirm delete account' }));
 
         expect(await screen.findByText('Error: boom')).toBeInTheDocument();
+    });
+    test('password change backend error popup is translated', async () => {
+        api.editPassword.mockResolvedValue({ Success: false, Error: 'Authentication failed', SessionKey: '' });
+        renderAccount();
+
+        fillPasswordChange('wrong-password', 'new-password', 'new-password');
+        fireEvent.click(document.getElementById('apply-button') as HTMLButtonElement);
+
+        expect(await screen.findByText('Tunnistautuminen epäonnistui')).toBeInTheDocument();
+    });
+
+    test('password change request failure popup is translated', async () => {
+        api.editPassword.mockRejectedValue(new Error('Authentication failed'));
+        renderAccount();
+
+        fillPasswordChange('wrong-password', 'new-password', 'new-password');
+        fireEvent.click(document.getElementById('apply-button') as HTMLButtonElement);
+
+        expect(await screen.findByText('Tunnistautuminen epäonnistui')).toBeInTheDocument();
+    });
+
+    test('self delete backend error popup is translated', async () => {
+        api.deleteUser.mockResolvedValue({ Success: false, Error: 'Authentication failed', SessionKey: '' });
+        renderAccount();
+
+        fireEvent.click(document.getElementById('delete-account')!);
+        const dialogInput = document.getElementById('confirm-delete-password') as HTMLInputElement;
+        fireEvent.change(dialogInput, { target: { value: 'wrong-password' } });
+        fireEvent.click(screen.getByRole('button', { name: 'user.confirm delete account' }));
+
+        expect(await screen.findByText('Tunnistautuminen epäonnistui')).toBeInTheDocument();
     });
 });

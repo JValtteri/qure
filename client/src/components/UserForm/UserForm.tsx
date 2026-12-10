@@ -81,7 +81,7 @@ function UserForm({user, show}: Props) {
     const removeHighlights = () => clearValidationFields(passwordFields);
 
     const showError = (message: string) => {
-        setPopupMessage(`Error: ${message}`);
+        setPopupMessage(t(`Error: ${message}`));
         setShowPopup(true);
     };
 
@@ -104,7 +104,7 @@ function UserForm({user, show}: Props) {
                 setNewPassword2("");
                 removeHighlights();
             } else {
-                setPopupMessage(`Error: ${resp.Error}`);
+                setPopupMessage(t(`Error: ${resp.Error}`));
             }
             setPassword("");
             setShowDeleteDialog(false);
@@ -138,14 +138,17 @@ function UserForm({user, show}: Props) {
         clearValidationFields(["reservation-size", "reserve-email"]);
         if (size < MIN_PARTY_SIZE || size > MAX_PARTY_SIZE) {
             markFields(["reservation-size"]);
-            setPopupMessage("invalid request");
+            setPopupMessage(t("error.invalid size", {
+                min: String(MIN_PARTY_SIZE),
+                max: String(MAX_PARTY_SIZE),
+            }));
             setShowPopup(true);
             return;
         }
         try {
             const reservation = await amendReservation(reservationID, email, size, eventID, timeslot);
             if (reservation.Error != "" ) {
-                setPopupMessage(reservation.Error);
+                setPopupMessage(t(reservation.Error));
             } else {
                 setPopupMessage(t("notification.success"));
                 requestRefresh();
@@ -154,7 +157,7 @@ function UserForm({user, show}: Props) {
             selectedReservation.value = "none";
         } catch (error: unknown) {
             handleRequestError(error, { Size: "reservation-size", User: "reserve-email" }, (message) => {
-                setPopupMessage(message);
+                setPopupMessage(t(message));
                 setShowPopup(true);
             });
             return;
@@ -166,7 +169,7 @@ function UserForm({user, show}: Props) {
         try {
             const reservation = await cancelReservation(reservationID, email, eventID, timeslot);
             if (reservation.Error != "" ) {
-                setPopupMessage(reservation.Error);
+                setPopupMessage(t(reservation.Error));
             } else {
                 setReservations(current => current.filter(item => item.Id != reservationID));
                 setPopupMessage(t("notification.success"));
@@ -176,7 +179,7 @@ function UserForm({user, show}: Props) {
             selectedReservation.value = "none";
         } catch (error: unknown) {
             const message = requestErrorMessage(error);
-            setPopupMessage(message);
+            setPopupMessage(t(message));
             console.warn(message);
         }
         setShowPopup(true);
@@ -201,7 +204,7 @@ function UserForm({user, show}: Props) {
                 setPopupMessage(t("notification.success"));
             } else {
                 markFields(passwordFields);
-                setPopupMessage(`Error: ${resp.Error}`);
+                setPopupMessage(t(`Error: ${resp.Error}`));
             }
         } catch (error: unknown) {
             handleRequestError(error, {

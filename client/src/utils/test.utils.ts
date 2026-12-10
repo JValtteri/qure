@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { dateAndTimeToPosix, posixToDateAndTime, posixToTime, validEmail } from '../utils/utils';
+import { dateAndTimeToPosix, posixToDate, posixToDateAndTime, posixToTime, validEmail } from '../utils/utils';
 
 describe("dateAndTimeToPosix", () => {
     test("make date", () => {
@@ -23,6 +23,17 @@ describe("posixToTime", () => {
         const posix = 1762809540 + timezoneOffset();
         const expected = "21:19";
         expect(posixToTime(posix)).toEqual(expected);
+    });
+});
+
+describe("posixToDate", () => {
+    test("returns the local date, matching dateAndTimeToPosix", () => {
+        // Near midnight the local date differs from the UTC date in most timezones.
+        for (const time of ["00:30", "23:30"]) {
+            const posix = dateAndTimeToPosix("2025-11-10", time);
+            expect(posixToDate(posix)).toEqual("2025-11-10");
+            expect(dateAndTimeToPosix(posixToDate(posix), posixToTime(posix))).toEqual(posix);
+        }
     });
 });
 

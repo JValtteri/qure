@@ -53,8 +53,10 @@ export function posixToDate(posix: number): string {
         return "";
     }
     try {
+        // Local date, to match posixToTime and dateAndTimeToPosix (toISOString would give the UTC date)
         const d = new Date(posix * 1000);         // POSIX to JS Date (ms)
-        return d.toISOString().split('T')[0];     // e.g. "2026-01-09"
+        const pad = (n: number) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;  // e.g. "2026-01-09"
     } catch {
         return "";
     }

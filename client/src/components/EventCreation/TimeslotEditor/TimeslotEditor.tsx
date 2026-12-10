@@ -3,27 +3,18 @@ import "./TimeslotEditor.css";
 import { useTranslation } from "../../../context/useTranslation";
 import { MAX_SLOT_SIZE, MAX_TIMESLOTS, MIN_SLOT_SIZE } from "../../../api/inputLimits";
 import TimeInput from "../../TimeInput/TimeInput";
-import { normalizeTimeInput } from "../../TimeInput/timeInput";
+import { normalizeTimeInput, stepTimeInput } from "../../TimeInput/timeInput";
 
 const NEW_SLOT_OFFSET_MINUTES = 20;
 
 /*
- * The default time for a slot added after `previousTime`: 20 minutes later.
- * Empty when the previous time is not a valid time or the result would roll
- * past midnight, since all slots share the event's date.
+ * The default time for a slot added after `previousTime`: 20 minutes later,
+ * wrapping past midnight. Empty when the previous time is not a valid time.
  */
 function nextSlotTime(previousTime: string): string {
-    const normalized = normalizeTimeInput(previousTime);
-    if (normalized === null) return "";
-
-    const [hours, minutes] = normalized.split(":").map(Number);
-    const total = hours * 60 + minutes + NEW_SLOT_OFFSET_MINUTES;
-    if (total >= 24 * 60) return "";
-
-    const pad = (value: number) => String(value).padStart(2, "0");
-    return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+    if (normalizeTimeInput(previousTime) === null) return "";
+    return stepTimeInput(previousTime, NEW_SLOT_OFFSET_MINUTES);
 }
-
 
 export interface TimeslotRow {
     time: string;

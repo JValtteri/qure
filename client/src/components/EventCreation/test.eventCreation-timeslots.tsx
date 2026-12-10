@@ -91,17 +91,22 @@ describe('EventCreation required time rows', () => {
         expect(timeslotInputs()[2]).toHaveValue('10:10');
     });
 
-    test('a new timeslot stays empty when the previous time is empty or near midnight', async () => {
+    test('a new timeslot stays empty when the previous time is empty', async () => {
         renderEditor();
 
         fireEvent.click(screen.getByRole('button', { name: '+' }));
         await waitFor(() => expect(timeslotInputs()).toHaveLength(2));
         expect(timeslotInputs()[1]).toHaveValue('');
+    });
 
-        fireEvent.change(timeslotInputs()[1], { target: { value: '23:45' } });
+    test('a new timeslot wraps around midnight', async () => {
+        renderEditor();
+
+        fireEvent.change(screen.getByLabelText('event.start'), { target: { value: '23:45' } });
+
         fireEvent.click(screen.getByRole('button', { name: '+' }));
-        await waitFor(() => expect(timeslotInputs()).toHaveLength(3));
-        expect(timeslotInputs()[2]).toHaveValue('');
+        await waitFor(() => expect(timeslotInputs()).toHaveLength(2));
+        expect(timeslotInputs()[1]).toHaveValue('00:05');
     });
 
     test('edit mode preserves a first slot that differs from event start', async () => {

@@ -7,6 +7,7 @@ import { useSignals } from "@preact/signals-react/runtime";
 import { login, registerUser } from '../../api/api';
 import { clearValidationFields, markValidationFields, requestErrorMessage } from '../../api/fieldErrors';
 import { useTranslation } from '../../context/useTranslation';
+import { MAX_EMAIL_LENGTH, MAX_PASSWORD_LENGTH } from '../../api/inputLimits';
 import { closeLoginDialog, loginSucceeded } from '../../state/appState';
 
 import Dialog from '../common/Dialog/Dialog';
@@ -109,7 +110,7 @@ function LoginDialog({showLogin}: Props) {
           autoComplete="username"
           value={username}
           onChange={e => setUsername(e.target.value)}
-          maxLength={254}
+          maxLength={MAX_EMAIL_LENGTH}
           required
         />
         <label id='password-label' htmlFor="password">{t("common.password")}:</label>
@@ -121,7 +122,7 @@ function LoginDialog({showLogin}: Props) {
           className='password'
           value={password}
           onChange={e => setPassword(e.target.value)}
-          maxLength={128}
+          maxLength={MAX_PASSWORD_LENGTH}
           required
         />
         <label id='password-confirm-label' htmlFor="password-confirm" hidden={!newAccount}>{t("user.confirm-password")}:</label>
@@ -132,7 +133,7 @@ function LoginDialog({showLogin}: Props) {
           autoComplete="new-password"
           value={password2}
           onChange={e => setPassword2(e.target.value)}
-          maxLength={128}
+          maxLength={MAX_PASSWORD_LENGTH}
           hidden={!newAccount}
         />
         <div className='new-account'>

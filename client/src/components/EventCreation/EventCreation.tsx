@@ -8,6 +8,9 @@ import { dateAndTimeToPosix, cycleDay, posixToTime, posixToDate } from "../../ut
 import type { EventResponse } from "../../api/api";
 import { fetchEvent, makeEvent, editEvent } from "../../api/api";
 import { clearValidationFields, markFields, markValidationFields, requestErrorMessage } from "../../api/fieldErrors";
+import {
+    MAX_EVENT_NAME_LENGTH, MAX_LONG_DESC_LENGTH, MAX_SHORT_DESC_LENGTH, MAX_SLOT_SIZE, MAX_TIMESLOTS, MIN_SLOT_SIZE,
+} from "../../api/inputLimits";
 import { useTranslation } from "../../context/useTranslation";
 import { closeView, type AppView } from "../../state/appState";
 
@@ -15,7 +18,7 @@ import Frame from "../common/Frame/Frame";
 import Popup from "../Popup/Popup";
 import TimeInput from "../TimeInput/TimeInput";
 import { clearInvalidTimeInputs, markInvalidTimeInputs } from "../TimeInput/timeInput";
-import TimeslotEditor, { MAX_SLOT_SIZE, MAX_TIMESLOTS, MIN_SLOT_SIZE, type TimeslotRow } from "./TimeslotEditor/TimeslotEditor";
+import TimeslotEditor, { type TimeslotRow } from "./TimeslotEditor/TimeslotEditor";
 
 interface Props {
     show: Signal<AppView>;
@@ -225,7 +228,7 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
                         value={eventName}
                         onChange={(e) => setEventName(e.target.value)}
                         placeholder={t("event.name")}
-                        maxLength={120}
+                        maxLength={MAX_EVENT_NAME_LENGTH}
                         required
                     ></input>
                     <div id="close-box">
@@ -243,10 +246,10 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
                 <TimeInput key={`end-time-${timeInputResetKey}`} id="end-time" value={endTime} onChange={setEndTime} required />
 
                 <label className="form-label" htmlFor="short-description">{t("event.short name")}</label>
-                <input id="short-desctiption" value={shortDesc} onChange={(e) => setShortDesc(e.target.value)} maxLength={280} required></input>
+                <input id="short-desctiption" value={shortDesc} onChange={(e) => setShortDesc(e.target.value)} maxLength={MAX_SHORT_DESC_LENGTH} required></input>
 
                 <label className="form-label" htmlFor="event-description">{t("event.desc")}</label>
-                <textarea id="event-desctiption" value={longDesc} onChange={(e) => setLongDesc(e.target.value)} maxLength={5000} required></textarea>
+                <textarea id="event-desctiption" value={longDesc} onChange={(e) => setLongDesc(e.target.value)} maxLength={MAX_LONG_DESC_LENGTH} required></textarea>
 
                 <label className="form-label" htmlFor="timerslots">{t("event.timeslots")}:</label>
                 <div className="timeslots">

@@ -6,6 +6,7 @@ import { useSignals } from "@preact/signals-react/runtime";
 import type { ReservationResponse } from '../../api/api';
 import { posixToDateAndTime, isPast } from '../../utils/utils';
 import { useTranslation } from '../../context/useTranslation';
+import { MAX_PARTY_SIZE, MIN_PARTY_SIZE } from '../../api/inputLimits';
 
 import Dialog from "../common/Dialog/Dialog";
 
@@ -56,8 +57,8 @@ function ReservationCardContent({reservation, className, email, show, onHide, on
                             className='small-input'
                             type="number"
                             value={size}
-                            min={1}
-                            max={100}
+                            min={MIN_PARTY_SIZE}
+                            max={MAX_PARTY_SIZE}
                             step={1}
                             onChange={e => {
                                 document.getElementById("reservation-size")?.classList.remove("wrong");

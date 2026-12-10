@@ -106,7 +106,9 @@ describe('admin reservation inspection reloads', () => {
 
         render(<Inspector show={show} hidden={false} />);
         expect(await screen.findByText('First Event')).toBeInTheDocument();
-        expect(screen.getByText('02:00')).toBeInTheDocument();
+        // Assert on the reservation Id, not the formatted timeslot: times render
+        // in the runner's local timezone (UTC on GitHub), so they differ by machine.
+        expect(screen.getByText('first')).toBeInTheDocument();
 
         act(() => {
             show.value = { eventID: '2', view: 'inspect' };
@@ -116,6 +118,6 @@ describe('admin reservation inspection reloads', () => {
         await waitFor(() => {
             expect(screen.queryByText('First Event')).not.toBeInTheDocument();
         });
-        expect(screen.queryByText('02:00')).not.toBeInTheDocument();
+        expect(screen.queryByText('first')).not.toBeInTheDocument();
     });
 });

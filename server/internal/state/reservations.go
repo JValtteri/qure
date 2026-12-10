@@ -60,21 +60,33 @@ func MakeReservation(
 	if err != nil && !isNewReservation {
 		return createErrorResponse(errcode.SessionInvalid, fmt.Errorf("couldn't validate session: %v", err))
 	}
+	createdTempClient := false
 	if err != nil || client == nil {
 		client, sessionKey, err = newTempClientForReservationLocked(email, hashedFingerprint)
 		if err != nil {
 			return createReservationErrorResponse(fmt.Errorf("error creating a reservation: %w", err))
 		}
+		createdTempClient = true
+	}
+	// A temporary client exists only to hold this reservation: if the
+	// reservation fails, remove it (and its session) in the same transaction,
+	// so the email stays free for the next attempt.
+	discardTempClient := func() {
+		if createdTempClient {
+			removeClientLocked(client)
+		}
 	}
 
 	reservation, err := newReservationObjectLocked(client, eventID, timeslot, size)
 	if err != nil {
+		discardTempClient()
 		return createReservationErrorResponse(fmt.Errorf("error creating a reservation: %w", err))
 	}
 
 	if isNewReservation {
 		reservation.Id, err = uniqueReservationIDLocked(10)
 		if err != nil {
+			discardTempClient()
 			return createErrorResponse(errcode.ServerError, fmt.Errorf("error creating a reservation: %v", err))
 		}
 	} else {
@@ -90,6 +102,12 @@ func MakeReservation(
 	if err != nil {
 		reservation.Error = fmt.Sprint(err)
 		errorCode = reservationErrorCode(err)
+		if createdTempClient {
+			discardTempClient()
+			view := model.NewReservationView(reservation)
+			view.ErrorCode = errorCode
+			return view // no Session: it belonged to the removed client
+		}
 	}
 
 	// An anonymous reservation can log in using its reservation ID as password.

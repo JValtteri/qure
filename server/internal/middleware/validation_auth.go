@@ -81,7 +81,7 @@ func validateAuthPassword(field string, value string, fields map[string]string) 
 		fields[field] = "required"
 		return
 	}
-	if utf8.RuneCountInString(value) > authValidationPasswordMaxLength {
+	if len(value) > authValidationPasswordMaxLength { // bytes, not runes
 		fields[field] = "too long"
 	}
 }

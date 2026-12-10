@@ -38,7 +38,26 @@ func assertInvalidRequest(t *testing.T, response *httptest.ResponseRecorder, wan
 func TestStrictDecodeRejectsUnknownField(t *testing.T) {
 	body := `{"user":"alice","password":"hunter2","extra":1}`
 	response := postBody(loginUser, "/api/user/login", body, "203.0.113.9:4567")
-	assertInvalidRequest(t, response, `{"Error":"invalid request","Fields":{}}`)
+	assertInvalidRequest(t, response, `{"Error":"invalid request","Fields":{"extra":"unknown field"}}`)
+}
+
+func TestStrictDecodeRejectsFieldsForeignToEndpoint(t *testing.T) {
+	cases := []struct {
+		name	string
+		extra	string
+		want	string
+	}{
+		{"role", `"Role":"admin"`, `{"Error":"invalid request","Fields":{"Role":"unknown field"}}`},
+		{"new password", `"newPassword":"x"`, `{"Error":"invalid request","Fields":{"NewPassword":"unknown field"}}`},
+		{"event", `"Event":{"Name":"x"}`, `{"Error":"invalid request","Fields":{"Event":"unknown field"}}`},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			body := `{"user":"alice","password":"hunter2",` + testCase.extra + `}`
+			response := postBody(loginUser, "/api/user/login", body, "203.0.113.9:4567")
+			assertInvalidRequest(t, response, testCase.want)
+		})
+	}
 }
 
 func TestStrictDecodeRejectsTrailingToken(t *testing.T) {
@@ -92,7 +111,7 @@ func TestEmptyBodyRejectedOnBodyRequiredEndpoint(t *testing.T) {
 
 func TestJSONBodyOnNoInputEndpointIsStrict(t *testing.T) {
 	response := postBody(getEvents, "/api/events", `{"unexpected":true}`, "203.0.113.9:4567")
-	assertInvalidRequest(t, response, `{"Error":"invalid request","Fields":{}}`)
+	assertInvalidRequest(t, response, `{"Error":"invalid request","Fields":{"unexpected":"unknown field"}}`)
 }
 
 func TestValidLowercaseBodyStillAccepted(t *testing.T) {
@@ -115,7 +134,7 @@ func TestRejectedRequestLogsOneSafeLine(t *testing.T) {
 
 	body := `{"user":"alice","password":"hunter2","extra":1}`
 	response := postBody(loginUser, "/api/user/login", body, "203.0.113.9:4567")
-	assertInvalidRequest(t, response, `{"Error":"invalid request","Fields":{}}`)
+	assertInvalidRequest(t, response, `{"Error":"invalid request","Fields":{"extra":"unknown field"}}`)
 
 	lines := strings.Split(strings.TrimSuffix(logs.String(), "\n"), "\n")
 	if len(lines) != 1 {
@@ -128,5 +147,28 @@ func TestRejectedRequestLogsOneSafeLine(t *testing.T) {
 	}
 	if strings.Contains(lines[0], "hunter2") {
 		t.Errorf("Log line must not contain the password value: %q", lines[0])
+	}
+}
+
+func TestRejectedRequestLogCapsUser(t *testing.T) {
+	var logs bytes.Buffer
+	previousWriter := log.Writer()
+	previousFlags := log.Flags()
+	log.SetOutput(&logs)
+	log.SetFlags(0)
+	t.Cleanup(func() {
+		log.SetOutput(previousWriter)
+		log.SetFlags(previousFlags)
+	})
+
+	body := `{"user":"` + strings.Repeat("a", 2000) + `","password":"hunter2","extra":1}`
+	postBody(loginUser, "/api/user/login", body, "203.0.113.9:4567")
+
+	line := strings.TrimSuffix(logs.String(), "\n")
+	if !strings.Contains(line, "user="+strings.Repeat("a", 64)+"...") {
+		t.Errorf("Expected user capped at 64 runes with truncation mark, got %q", line)
+	}
+	if strings.Contains(line, strings.Repeat("a", 65)) {
+		t.Errorf("Expected user to be capped, got %d bytes", len(line))
 	}
 }

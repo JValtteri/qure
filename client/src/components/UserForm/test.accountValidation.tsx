@@ -79,6 +79,17 @@ describe('UserForm account validation', () => {
         expect(fields.confirm).toHaveAttribute('maxlength', '128');
     });
 
+    test('password change success popup is translated', async () => {
+        api.editPassword.mockResolvedValue({ Success: true, Error: '', SessionKey: '' });
+        renderAccount();
+
+        fillPasswordChange('old-password', 'new-password', 'new-password');
+        fireEvent.click(document.getElementById('apply-button') as HTMLButtonElement);
+
+        expect(await screen.findByText('notification.success')).toBeInTheDocument();
+        expect(screen.queryByText('Success')).not.toBeInTheDocument();
+    });
+
     test('password change maps backend field errors to the password inputs', async () => {
         api.editPassword.mockRejectedValue(new ApiValidationError(400, 'invalid request', {
             Password: 'required',

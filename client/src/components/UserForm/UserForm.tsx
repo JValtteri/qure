@@ -234,31 +234,34 @@ function UserForm({user, show}: Props) {
 
             {/* Buttons */}
 
-            <div id='top-tabs' className='tabs'>
+            <div id='top-tabs' className='tabs' role='tablist'>
                 <button
+                    role='tab'
+                    aria-selected={mode==0}
                     onClick={()=> setMode(0) }
                     className={mode==0 ? 'selected' : ''}>
-                    <input type='checkbox' checked={mode==0} readOnly></input>
                     {t("tools.reservations")}
                 </button>
                 <button
+                    role='tab'
+                    aria-selected={mode==1}
                     onClick={()=> setMode(1) }
                     className={mode==1 ? 'selected' : ''}>
-                    <input type='checkbox' checked={mode==1} readOnly></input>
                     {t("tools.edit account")}
                 </button>
                 <button
+                    role='tab'
+                    aria-selected={mode==2}
                     onClick={()=> setMode(2) }
                     className={mode==2 ? 'selected' : ''}
                     hidden={user.value.role != "admin" && user.value.role != "staff"}>
-                    <input type='checkbox' checked={mode==2} readOnly></input>
                     {t("tools.admin tools")}
                 </button>
             </div>
 
             {/* Views */}
 
-            <Frame hidden={mode == 2}>
+            <Frame className='tab-panel' hidden={mode == 2}>
 
                 <div hidden={mode != 0}>
                     <h3>{t("tools.reservations")}</h3>
@@ -311,15 +314,19 @@ function UserForm({user, show}: Props) {
 
             <Suspense fallback={<Spinner />}>
                 {["admin", "staff"].includes(user.value.role) &&
-                <Frame className='collapsed-frame' hidden={mode != 2}>
-                    <div hidden={mode != 2} className='tabs'>
+                <Frame className='collapsed-frame tab-panel' hidden={mode != 2}>
+                    <div hidden={mode != 2} className='tabs' role='tablist'>
                         <button
                             id={"search-reservations"}
+                            role='tab'
+                            aria-selected={adminMode==1}
                             onClick={ handleEnableInspector }
                             className={adminMode==1 ? 'selected' : ''}
                             >{t("tools.reservations")}</button>
                         <button
                             id={"users-reservations"}
+                            role='tab'
+                            aria-selected={adminMode==2}
                             hidden={ user.value.role != "admin" }
                             onClick={ handleUserList }
                             className={adminMode==2 ? 'selected' : ''}

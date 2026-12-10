@@ -13,13 +13,17 @@ The client shows a translated message on the login form, such as "Too many login
 
 **Blocked by:** 08 and the code review fixes (2adf085).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A login refused by the throttle returns a distinct error code and a retry-after value in seconds; a wrong password still returns the existing generic failure.
-- [ ] The throttled reply for an unknown email is byte-identical to the one for a known email in the same throttle state.
-- [ ] The wrong-password and unknown-email replies remain byte-identical (ticket 05 tests still pass).
-- [ ] A refusal because the table is full uses the same error code with a sensible retry-after.
-- [ ] No session cookie is set on a throttled reply.
-- [ ] The login form shows the translated "too many attempts, try again in …" message in en, fi and sv; the retry time is computed from the reply, not hardcoded (timezone rule in AGENTS.md).
-- [ ] doc/configuration.md (Login Throttle) no longer says a refused login looks like a wrong password.
-- [ ] Server and client tests cover the above.
+- [x] A login refused by the throttle returns a distinct error code and a retry-after value in seconds; a wrong password still returns the existing generic failure.
+- [x] The throttled reply for an unknown email is byte-identical to the one for a known email in the same throttle state.
+- [x] The wrong-password and unknown-email replies remain byte-identical (ticket 05 tests still pass).
+- [x] A refusal because the table is full uses the same error code with a sensible retry-after.
+- [x] No session cookie is set on a throttled reply.
+- [x] The login form shows the translated "too many attempts, try again in …" message in en, fi and sv; the retry time is computed from the reply, not hardcoded (timezone rule in AGENTS.md).
+- [x] doc/configuration.md (Login Throttle) no longer says a refused login looks like a wrong password.
+- [x] Server and client tests cover the above.
+
+## Comments
+
+- Resolved on sa-09: throttle.Reserve returns the retry time; Login replies `too_many_attempts` with ErrorParams.seconds (rounded up; full table uses time until the oldest entry is forgotten); login form shows the translated wait in en/fi/sv.

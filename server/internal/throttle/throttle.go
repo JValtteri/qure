@@ -73,19 +73,32 @@ func New(settings Settings, now func() time.Time) *Throttle {
 // guesses against any account not yet in the table. Raising MaxEntries makes
 // filling the table more expensive.
 func (t *Throttle) Allow(key string) bool {
+	_, ok := t.Reserve(key)
+	return ok
+}
+
+// Reserve is Allow that also says, when the attempt is refused, how long to
+// wait before trying again: what is left of the key's back-off window; the
+// back-off its attempts in flight would start if they all failed; or, when
+// the table is full, the time until the oldest tracked entry is forgotten
+// and makes room. retryAfter is zero when the attempt is allowed.
+func (t *Throttle) Reserve(key string) (retryAfter time.Duration, ok bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	now := t.now()
 	e := t.entryForLocked(key, now)
 	if e == nil {
-		return false
+		return t.untilRoomLocked(now), false
 	}
-	if now.Before(e.blockedTill) || e.pending >= t.guessesLeftLocked(e) {
-		return false
+	if now.Before(e.blockedTill) {
+		return e.blockedTill.Sub(now), false
+	}
+	if e.pending >= t.guessesLeftLocked(e) {
+		return t.backoffLocked(e.failures + e.pending), false
 	}
 	e.pending++
 	e.lastSeen = now
-	return true
+	return 0, true
 }
 
 // Failure settles a reserved attempt for key as failed, and starts or extends
@@ -180,6 +193,19 @@ func (t *Throttle) backoffLocked(failures int) time.Duration {
 		window *= 2
 	}
 	return min(window, t.settings.MaxBackoff)
+}
+
+// untilRoomLocked is how long until the oldest tracked entry goes idle and
+// can be forgotten to make room for a new key. Call it only after
+// makeRoomLocked has failed, so no entry is idle yet.
+func (t *Throttle) untilRoomLocked(now time.Time) time.Duration {
+	var oldest time.Time
+	for _, e := range t.entries {
+		if oldest.IsZero() || e.lastSeen.Before(oldest) {
+			oldest = e.lastSeen
+		}
+	}
+	return max(oldest.Add(IdleFactor*t.settings.MaxBackoff).Sub(now), time.Second)
 }
 
 func (t *Throttle) idleLocked(e *entry, now time.Time) bool {

@@ -27,6 +27,46 @@ describe("serverErrorText", () => {
     });
 });
 
+/** A translate function over a real locale, like TranslationProvider's. */
+function localeT(locale: unknown) {
+    return (key: string, params: Record<string, string> = {}) => {
+        let node: unknown = locale;
+        for (const part of key.split(".")) {
+            node = (node as Record<string, unknown>)[part];
+        }
+        let text = node as string;
+        for (const [name, value] of Object.entries(params)) {
+            text = text.replace(`{${name}}`, value);
+        }
+        return text;
+    };
+}
+
+describe("too many login attempts", () => {
+    const tooMany = (seconds: string) => ({ ErrorCode: "too_many_attempts", ErrorParams: { seconds } });
+
+    test.each([
+        ["180", "Too many login attempts. Try again in 3 minutes."],
+        ["121", "Too many login attempts. Try again in 3 minutes."],
+        ["60", "Too many login attempts. Try again in 1 minute."],
+        ["59", "Too many login attempts. Try again in 59 seconds."],
+        ["1", "Too many login attempts. Try again in 1 second."],
+    ])("%s seconds reads as whole minutes, or seconds under a minute", (seconds, expected) => {
+        expect(serverErrorText(localeT(en), tooMany(seconds))).toBe(expected);
+    });
+
+    test("fi and sv show the wait too", () => {
+        expect(serverErrorText(localeT(fi), tooMany("180"))).toBe("Liian monta kirjautumisyritystä. Yritä uudelleen 3 minuutin kuluttua.");
+        expect(serverErrorText(localeT(sv), tooMany("180"))).toBe("För många inloggningsförsök. Försök igen om 3 minuter.");
+        expect(serverErrorText(localeT(fi), tooMany("1"))).toBe("Liian monta kirjautumisyritystä. Yritä uudelleen 1 sekunnin kuluttua.");
+        expect(serverErrorText(localeT(sv), tooMany("1"))).toBe("För många inloggningsförsök. Försök igen om 1 sekund.");
+    });
+
+    test("a missing retry time still says to wait", () => {
+        expect(serverErrorText(localeT(en), { ErrorCode: "too_many_attempts" })).toBe(en["server-error"]["rate_limited"]);
+    });
+});
+
 describe("requestErrorText", () => {
     test("translates the code of a failed request", () => {
         const t = recordingT();
@@ -60,6 +100,7 @@ describe("error code catalogue", () => {
         }
         expect(messages["username_too_short"]).toContain("{min}");
         expect(messages["password_too_short"]).toContain("{min}");
+        expect(messages["too_many_attempts"]).toContain("{wait}");
     });
 });
 

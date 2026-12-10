@@ -124,17 +124,15 @@ export async function authenticate(): Promise<AuthResponse | null> {
     return null;
 }
 
-export async function login(username: string, password: string): Promise<AuthResponse | null> {
+/** Logs in. The reply says whether it succeeded; a refusal other than wrong
+ * credentials, such as too many attempts, carries an ErrorCode. */
+export async function login(username: string, password: string): Promise<AuthResponse> {
     const body = {
         user: username,
         password: password
     };
     const response = await generalRequest("api/user/login", "POST", body)
-    const authJson = await response.json() as AuthResponse;
-    if (authJson.Authenticated) {
-        return authJson;
-    }
-    return null;
+    return await response.json() as AuthResponse;
 }
 
 export async function logout(): Promise<AuthResponse> {

@@ -127,6 +127,13 @@
         "reservation_failed": "Bokningen kunde inte göras.",
         "server_error": "Ett serverfel uppstod. Försök igen senare.",
         "server_busy": "Servern är upptagen. Försök igen om en stund.",
+        "too_many_attempts": "För många inloggningsförsök. Försök igen om {wait}.",
+        "wait": {
+            "second": "1 sekund",
+            "seconds": "{count} sekunder",
+            "minute": "1 minut",
+            "minutes": "{count} minuter"
+        },
         "rate_limited": "För många förfrågningar. Vänta en stund och försök igen.",
         "network_error": "Kunde inte nå servern. Kontrollera anslutningen och försök igen.",
         "unknown": "Något gick fel. Försök igen."

@@ -42,6 +42,17 @@ describe("client leaves the session cookie to the server", () => {
         expect(document.cookie).not.toContain("sessionKey");
     });
 
+    test("login hands a refused reply's error code to the caller", async () => {
+        mockFetchBody({ Authenticated: false, Error: "Too many login attempts, try again later",
+            ErrorCode: "too_many_attempts", ErrorParams: { seconds: "180" } });
+
+        const auth = await login("user@example.com", "password");
+
+        expect(auth.Authenticated).toBe(false);
+        expect(auth.ErrorCode).toBe("too_many_attempts");
+        expect(auth.ErrorParams).toEqual({ seconds: "180" });
+    });
+
     test("register does not write a session cookie", async () => {
         mockFetchBody({ Role: "guest", SessionKey: "leaked", Error: "" });
 

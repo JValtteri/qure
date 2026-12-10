@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"strconv"
+	"time"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/state"
@@ -16,17 +17,20 @@ import (
 
 // Login with a regular account.
 //
-// An unknown email, a wrong password and a throttled account all return the
-// same empty Authentication. An unknown email is compared against a dummy
-// hash, so it costs the same Argon2id work as a known one; a throttled
-// attempt is refused before any comparison, even with the right password.
-// When every Argon2id slot is taken, known and unknown emails alike get the
-// same busy response, which does not count as a failed attempt.
+// An unknown email and a wrong password return the same empty
+// Authentication. An unknown email is compared against a dummy hash, so it
+// costs the same Argon2id work as a known one. A throttled attempt is refused
+// before any comparison, even with the right password, with
+// errcode.TooManyAttempts and the seconds until the next attempt; the
+// throttle counts emails as typed, so a throttled unknown email gets the same
+// reply as a known one. When every Argon2id slot is taken, known and unknown
+// emails alike get the same busy response, which does not count as a failed
+// attempt.
 func Login(rq LoginRequest) (Authentication) {
     limiter := loginThrottle.Load()
-    if !limiter.Allow(rq.User) {
+    if retryAfter, ok := limiter.Reserve(rq.User); !ok {
         log.Printf("Login for '%v' refused: too many failed attempts\n", rq.User)
-        return Authentication{}
+        return tooManyAttemptsAuthentication(retryAfter)
     }
     auth := checkLogin(rq)
     // Settle the attempt Allow reserved: only a wrong password (or unknown
@@ -40,6 +44,17 @@ func Login(rq LoginRequest) (Authentication) {
         limiter.Abandon(rq.User)
     }
     return auth
+}
+
+// tooManyAttemptsAuthentication is the reply to a login the throttle
+// refused, with the wait rounded up to whole seconds.
+func tooManyAttemptsAuthentication(retryAfter time.Duration) Authentication {
+    seconds := int64((retryAfter + time.Second - 1) / time.Second)
+    return Authentication{
+        Error:       "Too many login attempts, try again later",
+        ErrorCode:   errcode.TooManyAttempts,
+        ErrorParams: map[string]string{"seconds": strconv.FormatInt(seconds, 10)},
+    }
 }
 
 // checkLogin checks the credentials of an attempt the throttle allowed.

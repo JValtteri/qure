@@ -21,6 +21,10 @@ export interface ServerErrorFields {
  * account could not be created for an anonymous booking. */
 export const RESERVATION_FAILED = "reservation_failed";
 
+/** Server code for a login refused by the login throttle; ErrorParams
+ * "seconds" holds the wait before the next attempt. */
+export const TOO_MANY_ATTEMPTS = "too_many_attempts";
+
 export const SERVER_ERROR_CODES: ReadonlySet<string> = new Set([
     "invalid_request",
     "auth_failed",
@@ -36,6 +40,7 @@ export const SERVER_ERROR_CODES: ReadonlySet<string> = new Set([
     "no_change",
     RESERVATION_FAILED,
     "server_error",
+    TOO_MANY_ATTEMPTS,
     "server_busy",
 ]);
 
@@ -45,8 +50,29 @@ export const CLIENT_ERROR_CODES: ReadonlySet<string> = new Set([
     "network_error",
 ]);
 
+/** The wait in whole minutes, rounded up, or in seconds under a minute. */
+function waitText(t: Translate, seconds: number): string {
+    if (seconds < 60) {
+        const count = Math.max(Math.ceil(seconds), 1);
+        return count === 1 ? t("server-error.wait.second") : t("server-error.wait.seconds", { count: String(count) });
+    }
+    const minutes = Math.ceil(seconds / 60);
+    return minutes === 1 ? t("server-error.wait.minute") : t("server-error.wait.minutes", { count: String(minutes) });
+}
+
+function tooManyAttemptsText(t: Translate, params: Record<string, string>): string {
+    const seconds = Number(params.seconds);
+    if (params.seconds === undefined || !Number.isFinite(seconds)) {
+        return t("server-error.rate_limited");
+    }
+    return t(`server-error.${TOO_MANY_ATTEMPTS}`, { wait: waitText(t, seconds) });
+}
+
 function codeText(t: Translate, code: string | undefined, params: Record<string, string> = {}): string {
-    if (code && (SERVER_ERROR_CODES.has(code) || CLIENT_ERROR_CODES.has(code))) {
+    if (code === TOO_MANY_ATTEMPTS) {
+        return tooManyAttemptsText(t, params);
+    }
+    if (code &&(SERVER_ERROR_CODES.has(code) || CLIENT_ERROR_CODES.has(code))) {
         return t(`server-error.${code}`, params);
     }
     return t("server-error.unknown");

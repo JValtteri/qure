@@ -6,11 +6,15 @@ Event ID generation is **not** changed in this ticket.
 
 **Blocked by:** 01 (both change the reservation creation code; kept sequential for a linear history).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] An anonymous reservation on a draft event fails, and no temporary account is left behind.
-- [ ] A logged-in user's reservation on a draft event fails, with the same error as for a missing event.
-- [ ] Staff and admin can reserve on a draft event.
-- [ ] Reservations on published events work as before for every role.
-- [ ] Amending or cancelling an existing reservation on an event that is now a draft still works for its owner. (Only *new* reservations are blocked.)
-- [ ] Regression tests cover each role against draft and published events.
+- [x] An anonymous reservation on a draft event fails, and no temporary account is left behind.
+- [x] A logged-in user's reservation on a draft event fails, with the same error as for a missing event.
+- [x] Staff and admin can reserve on a draft event.
+- [x] Reservations on published events work as before for every role.
+- [x] Amending or cancelling an existing reservation on an event that is now a draft still works for its owner. (Only *new* reservations are blocked.)
+- [x] Regression tests cover each role against draft and published events.
+
+## Comments
+
+- Resolved: `state.MakeReservation` checks the event through `getEventLocked(eventID, caller is staff/admin)` before creating any temporary client, so non-staff get the same `event_not_found` error as for a missing event; amend/cancel are untouched. Role-by-role tests in the state package and through `/api/user/reserve`.

@@ -94,9 +94,12 @@ describe('event editor timeslot flow', () => {
 
         const date = posixToDate(editEventDetails.DtStart);
         const originalFirst = posixToTime(editEventDetails.DtStart);
-        const newStart = '01:30';
-        const newSecond = '02:30';
-        const newThird = '03:00';
+        // Derive edits from the event start so the test is timezone-independent:
+        // the new start must stay before the (unchanged) end, or the editor
+        // treats the event as overnight and moves the end to the next day.
+        const newStart = posixToTime(editEventDetails.DtStart + 30 * 60);
+        const newSecond = posixToTime(editEventDetails.DtStart + 90 * 60);
+        const newThird = posixToTime(editEventDetails.DtStart + 120 * 60);
 
         // Change event start time; existing slot times remain their own values.
         setInput('start-time', newStart);

@@ -13,7 +13,7 @@ import (
 func TestFailedReservationLeavesNoTemporaryClient(t *testing.T) {
 	eventID := newCodeTestEvent(t)
 	email := "temp@example"
-	hash := crypt.GenerateHash(codeFingerprint)
+	hash := crypt.HashFingerprint(codeFingerprint)
 	sessionsBefore := len(clients.BySession)
 
 	failed := MakeReservation("0", email, codeFingerprint, hash, 1, "no-such-event", 1100, "")
@@ -47,12 +47,12 @@ func TestFailedReservationKeepsExistingClient(t *testing.T) {
 		t.Fatalf("creating client: %v", err)
 	}
 	client, _ := GetClientByEmail(email)
-	sessionKey, err := AddSession(client.Id, "guest", email, false, crypt.GenerateHash(codeFingerprint))
+	sessionKey, err := AddSession(client.Id, "guest", email, false, crypt.HashFingerprint(codeFingerprint))
 	if err != nil {
 		t.Fatalf("adding session: %v", err)
 	}
 
-	failed := MakeReservation(sessionKey, email, codeFingerprint, crypt.GenerateHash(codeFingerprint), 1, "no-such-event", 1100, "")
+	failed := MakeReservation(sessionKey, email, codeFingerprint, crypt.HashFingerprint(codeFingerprint), 1, "no-such-event", 1100, "")
 	if failed.ErrorCode != errcode.EventNotFound {
 		t.Fatalf("expected %q, got %q", errcode.EventNotFound, failed.ErrorCode)
 	}

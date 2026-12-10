@@ -34,7 +34,7 @@ func TestEventLifesycle(t *testing.T) {
 	var adminAuth = Login(LoginRequest{
 		User: adminName,
 		Password: crypt.Key(adminPassword),
-		HashPrint: crypt.GenerateHash(adminprint),
+		Fingerprint: adminprint,
 	})
 	// Make events
 	newEvent := state.EventFromJson(testjson.EventJson)
@@ -63,7 +63,7 @@ func TestEventLifesycle(t *testing.T) {
 	pass		:= crypt.Key("asdfghjk")
 	fingerprint	:= "0.0.0.0"
 	size	 	:= 1
-	got := Register(RegisterRequest{email, pass, crypt.GenerateHash(fingerprint)})
+	got := Register(RegisterRequest{email, pass, fingerprint})
 	if got.Error != "" {
 		t.Fatalf("Expected: %v, Got: %v\n", nil, got.Error)
 	}
@@ -95,7 +95,7 @@ func TestEventLifesycle(t *testing.T) {
 	}
 	// Make reservation
 	res := MakeReservation(ReserveRequest{
-		crypt.ID(""), got.SessionKey, email, fingerprint, crypt.Hash(""), size, resp.EventID, utils.Epoch(1100),
+		crypt.ID(""), got.SessionKey, email, fingerprint, size, resp.EventID, utils.Epoch(1100),
 	})
 	if res.Error != "" {
 		t.Fatalf("Expected: %v, Got: %v\n", nil, res.Error)
@@ -116,7 +116,6 @@ func TestEventLifesycle(t *testing.T) {
 		User: email,
 		SessionKey: adminAuth.SessionKey,
 		Fingerprint: adminprint,
-		HashPrint: crypt.Hash(adminprint),
 		Password: adminPassword,
 	})
 	if len(ress) != 1 {
@@ -144,7 +143,6 @@ func TestEventLifesycle(t *testing.T) {
 		User: email,
 		SessionKey: adminAuth.SessionKey,
 		Fingerprint: adminprint,
-		HashPrint: crypt.Hash(adminprint),
 		Password: adminPassword,
 	})
 	// TODO: Delete reservations for deleted event

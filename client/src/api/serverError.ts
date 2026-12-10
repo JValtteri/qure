@@ -32,6 +32,7 @@ export const SERVER_ERROR_CODES: ReadonlySet<string> = new Set([
     "no_change",
     "reservation_failed",
     "server_error",
+    "server_busy",
 ]);
 
 /** Codes the client assigns itself, for failures without a server code. */

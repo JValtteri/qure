@@ -60,7 +60,7 @@ func (e *badRequestError) Error() string {
 // gate. Decoder type errors are mapped back to these PascalCase names.
 var knownRequestFields = []string{
 	"User", "Password", "NewPassword", "IsAdmin", "EventID", "Size",
-	"Timeslot", "Event", "Id", "Role", "Fingerprint", "HashPrint",
+	"Timeslot", "Event", "Id", "Role", "Fingerprint",
 	"SessionKey", "ID", "Name", "ShortDescription", "LongDescription",
 	"Draft", "DtStart", "DtEnd", "StaffSlots", "Staff", "Timeslots",
 }
@@ -275,7 +275,6 @@ func appendFields(obj *ware.UniversalRequest, fingerprint string, sessionKey str
 		return
 	}
 	obj.Fingerprint = fingerprint
-	obj.HashPrint = crypt.GenerateHash(fingerprint)
 	obj.SessionKey = crypt.Key(sessionKey)
 }
 

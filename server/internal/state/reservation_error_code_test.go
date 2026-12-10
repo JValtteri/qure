@@ -34,7 +34,7 @@ func newCodeTestEvent(t *testing.T) crypt.ID {
 
 func reserveForCodes(sessionKey crypt.Key, email string, size int, eventID crypt.ID, reservationID crypt.ID) string {
 	return MakeReservation(
-		sessionKey, email, codeFingerprint, crypt.GenerateHash(codeFingerprint),
+		sessionKey, email, codeFingerprint, crypt.HashFingerprint(codeFingerprint),
 		size, eventID, 1100, reservationID,
 	).ErrorCode
 }
@@ -47,7 +47,7 @@ func TestMakeReservationErrorCodes(t *testing.T) {
 	// The session is checked before the reservation ID is looked up.
 	expectReservationCode(t, "unknown reservation without session", reserveForCodes("0", "id@example", 1, eventID, "no-such-id"), errcode.SessionInvalid)
 
-	first := MakeReservation("0", "codes@example", codeFingerprint, crypt.GenerateHash(codeFingerprint), 1, eventID, 1100, "")
+	first := MakeReservation("0", "codes@example", codeFingerprint, crypt.HashFingerprint(codeFingerprint), 1, eventID, 1100, "")
 	if first.Error != "" || first.ErrorCode != "" {
 		t.Fatalf("first reservation failed: %q (%q)", first.Error, first.ErrorCode)
 	}
@@ -59,13 +59,13 @@ func TestMakeReservationErrorCodes(t *testing.T) {
 
 func TestCancelReservationErrorCodes(t *testing.T) {
 	eventID := newCodeTestEvent(t)
-	first := MakeReservation("0", "cancel@example", codeFingerprint, crypt.GenerateHash(codeFingerprint), 1, eventID, 1100, "")
+	first := MakeReservation("0", "cancel@example", codeFingerprint, crypt.HashFingerprint(codeFingerprint), 1, eventID, 1100, "")
 	if first.Error != "" {
 		t.Fatalf("first reservation failed: %q", first.Error)
 	}
 	cancel := func(sessionKey crypt.Key, size int, reservationID crypt.ID) string {
 		return CancelReservation(
-			sessionKey, "cancel@example", codeFingerprint, crypt.GenerateHash(codeFingerprint),
+			sessionKey, "cancel@example", codeFingerprint, crypt.HashFingerprint(codeFingerprint),
 			size, eventID, 1100, reservationID,
 		).ErrorCode
 	}

@@ -123,7 +123,7 @@ func AdminChangeUserRole(rq RoleChangeRequest) SuccessResponse {
 	}
 	var action = fmt.Sprintf("change user: '%s's' role to '%s'", rq.User, rq.Role)
 
-	authorized, username, _ := enhancedAdminAuthority(state.Credentials{
+	authorized, username, err := enhancedAdminAuthority(state.Credentials{
 		User:        rq.User,
 		SessionKey:  rq.SessionKey,
 		Fingerprint: rq.Fingerprint,
@@ -131,6 +131,9 @@ func AdminChangeUserRole(rq RoleChangeRequest) SuccessResponse {
 	})
 	if !authorized {
 		log.Print(logGdprFormat(username, action, false))
+		if errors.Is(err, crypt.ErrBusy) {
+			return busySuccessResponse()
+		}
 		return failure
 	}
 	log.Print(logGdprFormat(username, action, true))
@@ -167,7 +170,7 @@ func AdminChangeUserPassword(rq PasswordChangeRequest) SuccessResponse {
 	}
 	var action = fmt.Sprintf("change user: '%s's' password", rq.User)
 
-	authorized, username, _ := enhancedAdminAuthority(state.Credentials{
+	authorized, username, err := enhancedAdminAuthority(state.Credentials{
 		User:        rq.User,
 		SessionKey:  rq.SessionKey,
 		Fingerprint: rq.Fingerprint,
@@ -175,6 +178,9 @@ func AdminChangeUserPassword(rq PasswordChangeRequest) SuccessResponse {
 	})
 	if !authorized {
 		log.Print(logGdprFormat(username, action, false))
+		if errors.Is(err, crypt.ErrBusy) {
+			return busySuccessResponse()
+		}
 		return failure
 	}
 	log.Print(logGdprFormat(username, action, true))
@@ -185,7 +191,9 @@ func AdminChangeUserPassword(rq PasswordChangeRequest) SuccessResponse {
 		failure.ErrorCode = errcode.UserNotFound
 		return failure
 	}
-	if err := state.ResetClientPassword(client.Id, rq.NewPassword); err != nil {
+	if err := state.ResetClientPassword(client.Id, rq.NewPassword); errors.Is(err, crypt.ErrBusy) {
+		return busySuccessResponse()
+	} else if err != nil {
 		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
 		failure.ErrorCode = errcode.UserNotFound
 		return failure
@@ -201,7 +209,7 @@ func AdminRemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	}
 	var action = fmt.Sprintf("delete user: '%s's' role", rq.User)
 
-	authorized, username, _ := enhancedAdminAuthority(state.Credentials{
+	authorized, username, err := enhancedAdminAuthority(state.Credentials{
 		User:        rq.User,
 		SessionKey:  rq.SessionKey,
 		Fingerprint: rq.Fingerprint,
@@ -209,6 +217,9 @@ func AdminRemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	})
 	if !authorized {
 		log.Print(logGdprFormat(username, action, false))
+		if errors.Is(err, crypt.ErrBusy) {
+			return busySuccessResponse()
+		}
 		return failure
 	}
 	log.Print(logGdprFormat(username, action, true))
@@ -304,11 +315,18 @@ func adminAuthority(sessionKey crypt.Key, fingerprint string) (bool, error) {
 // failure, so callers can use it for both GDPR access records.
 func enhancedAdminAuthority(credentials state.Credentials) (bool, string, error) {
 	username, err := state.VerifyEnhancedAdminAuthority(credentials)
+	if errors.Is(err, crypt.ErrBusy) {
+		return false, username, err
+	}
 	if err != nil {
 		log.Printf("Admin authentication failed: Key: %v, authError: %v\n", credentials.SessionKey, err)
 		return false, username, fmt.Errorf("Authentication failed")
 	}
 	return true, username, nil
+}
+
+func busySuccessResponse() SuccessResponse {
+	return SuccessResponse{Success: false, Error: busyMessage, ErrorCode: errcode.ServerBusy}
 }
 
 func logGdprFormat(username string, requestedAction string, success bool) string {

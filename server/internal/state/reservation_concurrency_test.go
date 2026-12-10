@@ -27,7 +27,7 @@ func setupReservationClient(t *testing.T, email string) crypt.Key {
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	key, err := AddSession(client.Id, "guest", email, false, crypt.GenerateHash("0.0.0.0"))
+	key, err := AddSession(client.Id, "guest", email, false, crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}
@@ -52,15 +52,15 @@ func TestClientReservationViewsUseStoredState(t *testing.T) {
 	firstKey := setupReservationClient(t, "list-first@example.com")
 	secondKey := setupReservationClient(t, "list-second@example.com")
 
-	first := MakeReservation(firstKey, "list-first@example.com", "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 2, eventID, timeslot, "")
+	first := MakeReservation(firstKey, "list-first@example.com", "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 2, eventID, timeslot, "")
 	if first.Error != "" {
 		t.Fatalf("first reservation: %s", first.Error)
 	}
-	second := MakeReservation(secondKey, "list-second@example.com", "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, timeslot, "")
+	second := MakeReservation(secondKey, "list-second@example.com", "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, timeslot, "")
 	if second.Error != "" || second.Confirmed != 0 {
 		t.Fatalf("second reservation should be queued: %+v", second)
 	}
-	if err := CancelReservation(firstKey, "list-first@example.com", "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 0, eventID, timeslot, first.Id); err.Error != "" {
+	if err := CancelReservation(firstKey, "list-first@example.com", "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 0, eventID, timeslot, first.Id); err.Error != "" {
 		t.Fatalf("cancel: %s", err.Error)
 	}
 
@@ -97,7 +97,7 @@ func TestReservationReplyIsSmallView(t *testing.T) {
 	email := "reply-view@example.com"
 	key := setupReservationClient(t, email)
 
-	reply := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, timeslot, "")
+	reply := MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, timeslot, "")
 
 	var view model.ReservationView = reply
 	if view.Error != "" {
@@ -130,7 +130,7 @@ func TestConcurrentReservationsKeepCapacityQueueAndUniqueIDs(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			<-start
-			replies[i] = MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, timeslot, "")
+			replies[i] = MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, timeslot, "")
 		}(i)
 	}
 	close(start)
@@ -188,7 +188,7 @@ func TestConcurrentAmendAndCancelHaveOneFinalState(t *testing.T) {
 	eventID := setupReservationEvent(t, 4, timeslot)
 	email := "concurrent-amend@example.com"
 	key := setupReservationClient(t, email)
-	initial := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, timeslot, "")
+	initial := MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, timeslot, "")
 	if initial.Error != "" {
 		t.Fatalf("initial reservation: %s", initial.Error)
 	}
@@ -203,11 +203,11 @@ func TestConcurrentAmendAndCancelHaveOneFinalState(t *testing.T) {
 			for i := 0; i < 6; i++ {
 				switch worker % 3 {
 				case 0:
-					MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 2, eventID, timeslot, initial.Id)
+					MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 2, eventID, timeslot, initial.Id)
 				case 1:
-					MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, timeslot, initial.Id)
+					MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, timeslot, initial.Id)
 				default:
-					CancelReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 0, eventID, timeslot, initial.Id)
+					CancelReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 0, eventID, timeslot, initial.Id)
 				}
 			}
 		}(worker)
@@ -250,13 +250,13 @@ func TestQueuePromotionUpdatesConfirmedCountsOnce(t *testing.T) {
 	}
 	emails := []string{"promote-a@example.com", "promote-b@example.com", "promote-c@example.com", "promote-d@example.com"}
 
-	first := MakeReservation(clients[0], emails[0], "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 2, eventID, timeslot, "")
+	first := MakeReservation(clients[0], emails[0], "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 2, eventID, timeslot, "")
 	if first.Error != "" {
 		t.Fatalf("first reservation: %s", first.Error)
 	}
 	var waiting []model.ReservationView
 	for i := 1; i < len(clients); i++ {
-		res := MakeReservation(clients[i], emails[i], "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, timeslot, "")
+		res := MakeReservation(clients[i], emails[i], "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, timeslot, "")
 		if res.Error != "" {
 			t.Fatalf("queued reservation %d: %s", i, res.Error)
 		}
@@ -266,7 +266,7 @@ func TestQueuePromotionUpdatesConfirmedCountsOnce(t *testing.T) {
 		waiting = append(waiting, res)
 	}
 
-	canceled := CancelReservation(clients[0], emails[0], "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 0, eventID, timeslot, first.Id)
+	canceled := CancelReservation(clients[0], emails[0], "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 0, eventID, timeslot, first.Id)
 	if canceled.Error != "" {
 		t.Fatalf("cancel: %s", canceled.Error)
 	}

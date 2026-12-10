@@ -26,7 +26,7 @@ func TestConcurrentRegistrationCreatesOneClientAndSession(t *testing.T) {
 	body := utils.UnloadJSON(ware.RegisterRequest{
 		User:     email,
 		Password: crypt.Key("password"),
-		HashPrint: crypt.GenerateHash("0.0.0.0"),
+		Fingerprint: "0.0.0.0",
 	})
 
 	responses := make([]ware.RegistrationResponse, 2)
@@ -82,10 +82,9 @@ func TestConcurrentPasswordChangesRotateToSingleSession(t *testing.T) {
 	oldPassword := crypt.Key("password")
 	newPassword := crypt.Key("new-password")
 	fingerprint := "0.0.0.0"
-	hashPrint := crypt.GenerateHash(fingerprint)
 
 	registration, registrationKey := postAPISession[ware.RegistrationResponse](t, registerUser,
-		utils.UnloadJSON(ware.RegisterRequest{User: user, Password: oldPassword, HashPrint: hashPrint}))
+		utils.UnloadJSON(ware.RegisterRequest{User: user, Password: oldPassword, Fingerprint: fingerprint}))
 	if registration.Error != "" {
 		t.Fatalf("Could not register user: %s", registration.Error)
 	}
@@ -94,7 +93,7 @@ func TestConcurrentPasswordChangesRotateToSingleSession(t *testing.T) {
 	oldKeys := []crypt.Key{registration.SessionKey}
 	for i := 0; i < 2; i++ {
 		auth, authKey := postAPISession[ware.Authentication](t, loginUser,
-			utils.UnloadJSON(ware.LoginRequest{User: user, Password: oldPassword, HashPrint: hashPrint}))
+			utils.UnloadJSON(ware.LoginRequest{User: user, Password: oldPassword, Fingerprint: fingerprint}))
 		auth.SessionKey = authKey
 		if !auth.Authenticated {
 			t.Fatalf("Could not create old session: %+v", auth)
@@ -106,7 +105,6 @@ func TestConcurrentPasswordChangesRotateToSingleSession(t *testing.T) {
 		User:        user,
 		SessionKey:  registration.SessionKey,
 		Fingerprint: fingerprint,
-		HashPrint:   hashPrint,
 		Password:    oldPassword,
 		NewPassword: newPassword,
 	})
@@ -162,12 +160,12 @@ func TestConcurrentPasswordChangesRotateToSingleSession(t *testing.T) {
 		t.Fatalf("Expected new session to authenticate, got %+v", auth)
 	}
 	newLogin := postAPI[ware.Authentication](t, loginUser,
-		utils.UnloadJSON(ware.LoginRequest{User: user, Password: newPassword, HashPrint: hashPrint}))
+		utils.UnloadJSON(ware.LoginRequest{User: user, Password: newPassword, Fingerprint: fingerprint}))
 	if !newLogin.Authenticated {
 		t.Fatalf("Expected login with new password, got %+v", newLogin)
 	}
 	oldLogin := postAPI[ware.Authentication](t, loginUser,
-		utils.UnloadJSON(ware.LoginRequest{User: user, Password: oldPassword, HashPrint: hashPrint}))
+		utils.UnloadJSON(ware.LoginRequest{User: user, Password: oldPassword, Fingerprint: fingerprint}))
 	if oldLogin.Authenticated {
 		t.Fatalf("Old password should no longer authenticate: %+v", oldLogin)
 	}
@@ -185,16 +183,15 @@ func TestConcurrentSessionResumeSurvivesExpiryCulling(t *testing.T) {
 
 	user := "cull-resume@example.com"
 	fingerprint := "0.0.0.0"
-	hashPrint := crypt.GenerateHash(fingerprint)
 	registration, expiredKey := postAPISession[ware.RegistrationResponse](t, registerUser,
-		utils.UnloadJSON(ware.RegisterRequest{User: user, Password: crypt.Key("password"), HashPrint: hashPrint}))
+		utils.UnloadJSON(ware.RegisterRequest{User: user, Password: crypt.Key("password"), Fingerprint: fingerprint}))
 	if registration.Error != "" {
 		t.Fatalf("Could not register user: %s", registration.Error)
 	}
 
 	time.Sleep(3 * time.Second)
 	login, liveKey := postAPISession[ware.Authentication](t, loginUser,
-		utils.UnloadJSON(ware.LoginRequest{User: user, Password: crypt.Key("password"), HashPrint: hashPrint}))
+		utils.UnloadJSON(ware.LoginRequest{User: user, Password: crypt.Key("password"), Fingerprint: fingerprint}))
 	if !login.Authenticated {
 		t.Fatalf("Could not create live session: %+v", login)
 	}

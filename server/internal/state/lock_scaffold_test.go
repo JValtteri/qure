@@ -135,7 +135,7 @@ func TestGetReservationView(t *testing.T) {
 	_, _ = NewClient("test", "rv@example.com", crypt.Key("pw"), false)
 	client, _ := GetClientByEmail("rv@example.com")
 	key, _ := AddSession(client.Id, "test", "rv@example.com", false, "fp")
-	res := MakeReservation(key, "rv@example.com", "fp", crypt.GenerateHash("fp"), 1, id, 1000, "")
+	res := MakeReservation(key, "rv@example.com", "fp", crypt.HashFingerprint("fp"), 1, id, 1000, "")
 	if res.Error != "" {
 		t.Fatalf("MakeReservation: %s", res.Error)
 	}

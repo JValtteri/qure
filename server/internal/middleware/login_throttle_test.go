@@ -34,20 +34,20 @@ func useTestLoginThrottle(t *testing.T) *loginTestClock {
 func countHashComparisons(t *testing.T) *atomic.Int64 {
 	t.Helper()
 	var count atomic.Int64
-	t.Cleanup(crypt.ObserveHashComparisonsForTest(func() { count.Add(1) }))
+	t.Cleanup(crypt.ObserveHashOperationsForTest(func() { count.Add(1) }))
 	return &count
 }
 
 func registerThrottleTestUser(t *testing.T, email string, password crypt.Key) {
 	t.Helper()
-	reg := Register(RegisterRequest{User: email, Password: password, HashPrint: "0.0.0.0"})
+	reg := Register(RegisterRequest{User: email, Password: password, Fingerprint: "0.0.0.0"})
 	if reg.Error != "" {
 		t.Fatalf("register %v: %v", email, reg.Error)
 	}
 }
 
 func login(email string, password crypt.Key) Authentication {
-	return Login(LoginRequest{User: email, Password: password, HashPrint: "0.0.0.0"})
+	return Login(LoginRequest{User: email, Password: password, Fingerprint: "0.0.0.0"})
 }
 
 func TestUnknownEmailLoginMatchesWrongPassword(t *testing.T) {

@@ -13,12 +13,16 @@ Migration: fingerprint hashes stored under the old Argon2id scheme won't match t
 
 **Blocked by:** 06 (request plumbing and session code changed in 03 to 06; kept sequential for a linear history).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A request to an anonymous endpoint (for example the event list) does no Argon2id work.
-- [ ] Fingerprint hashing uses HMAC-SHA-256 with a server secret that persists across restarts and is never logged.
-- [ ] With `EXTRA_STRICT_SESSIONS` on, a matching fingerprint passes and a different one fails, using the new hash.
-- [ ] No more than the configured number of Argon2id operations run at once. Excess requests fail promptly with a clear error.
-- [ ] Sessions per client are capped (configurable, with a sensible default), and the oldest session is dropped first.
-- [ ] Sessions created before the upgrade keep working, or the logout-on-upgrade is documented, as decided above.
-- [ ] Tests cover the hash, the concurrency cap, the session cap and the migration. They pass with `-race`.
+- [x] A request to an anonymous endpoint (for example the event list) does no Argon2id work.
+- [x] Fingerprint hashing uses HMAC-SHA-256 with a server secret that persists across restarts and is never logged.
+- [x] With `EXTRA_STRICT_SESSIONS` on, a matching fingerprint passes and a different one fails, using the new hash.
+- [x] No more than the configured number of Argon2id operations run at once. Excess requests fail promptly with a clear error.
+- [x] Sessions per client are capped (configurable, with a sensible default), and the oldest session is dropped first.
+- [x] Sessions created before the upgrade keep working, or the logout-on-upgrade is documented, as decided above.
+- [x] Tests cover the hash, the concurrency cap, the session cap and the migration. They pass with `-race`.
+
+## Comments
+
+- Resolved on `sa-07`: fingerprints are HMAC-SHA-256 hashed (secret persisted in db.gob) only at login/register/reserve/password change and session checks; Argon2id is capped by `HASH_MAX_CONCURRENT`/`HASH_QUEUE_TIMEOUT_MS` with a `server_busy` error; sessions per account capped by `MAX_SESSIONS_PER_CLIENT` (default 10, oldest dropped); pre-upgrade sessions keep working (legacy Argon2id hashes are re-stored as HMAC on next use, verified once with Argon2id when `EXTRA_STRICT_SESSIONS` is on), so no logout on upgrade.

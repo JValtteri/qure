@@ -31,11 +31,11 @@ func setupEventWithReservation(t *testing.T) (crypt.ID, model.ReservationView) {
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	key, err := AddSession(client.Id, "guest", email, false, crypt.GenerateHash("0.0.0.0"))
+	key, err := AddSession(client.Id, "guest", email, false, crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}
-	res := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, utils.Epoch(1100), "")
+	res := MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, utils.Epoch(1100), "")
 	if res.Error != "" {
 		t.Fatalf("MakeReservation: %s", res.Error)
 	}

@@ -121,7 +121,7 @@ func TestEventEditAndReservationAmendKeepConsistentTimeslots(t *testing.T) {
 	// A reservation write applied to the same event must leave a consistent
 	// timeslot behind, even while edits replace the stored event.
 	amended := MakeReservation(res.Session, "event-reply@example.com", "0.0.0.0",
-		crypt.GenerateHash("0.0.0.0"), 2, eventID, utils.Epoch(1100), res.Id)
+		crypt.HashFingerprint("0.0.0.0"), 2, eventID, utils.Epoch(1100), res.Id)
 	if amended.Error != "" {
 		t.Fatalf("amend reservation: %s", amended.Error)
 	}

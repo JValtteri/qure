@@ -47,7 +47,7 @@ func TestEnhancedAdminAuthorityRejectsRevokedSession(t *testing.T) {
 	const email = "enhanced-admin@example.com"
 	const fingerprint = "0.0.0.0"
 	password := crypt.Key("admin-password")
-	_, sessionKey, err := NewClientWithSession("admin", email, password, crypt.GenerateHash(fingerprint))
+	_, sessionKey, err := NewClientWithSession("admin", email, password, crypt.HashFingerprint(fingerprint))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -86,7 +86,7 @@ func TestEnhancedAdminAuthorityRejectsPasswordChangeAfterStart(t *testing.T) {
 	const email = "enhanced-password@example.com"
 	const fingerprint = "0.0.0.0"
 	oldPassword := crypt.Key("old-password")
-	id, sessionKey, err := NewClientWithSession("admin", email, oldPassword, crypt.GenerateHash(fingerprint))
+	id, sessionKey, err := NewClientWithSession("admin", email, oldPassword, crypt.HashFingerprint(fingerprint))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -125,7 +125,7 @@ func TestEnhancedAdminAuthorityRejectsRoleChangeAfterStart(t *testing.T) {
 	const email = "enhanced-role@example.com"
 	const fingerprint = "0.0.0.0"
 	password := crypt.Key("admin-password")
-	id, sessionKey, err := NewClientWithSession("admin", email, password, crypt.GenerateHash(fingerprint))
+	id, sessionKey, err := NewClientWithSession("admin", email, password, crypt.HashFingerprint(fingerprint))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -167,7 +167,7 @@ func TestEnhancedAdminAuthorityRejectsExpiredSession(t *testing.T) {
 	const email = "enhanced-expiry@example.com"
 	const fingerprint = "0.0.0.0"
 	password := crypt.Key("admin-password")
-	_, sessionKey, err := NewClientWithSession("admin", email, password, crypt.GenerateHash(fingerprint))
+	_, sessionKey, err := NewClientWithSession("admin", email, password, crypt.HashFingerprint(fingerprint))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -206,11 +206,11 @@ func TestEnhancedAdminAuthorityRejectsWrongFingerprint(t *testing.T) {
 	const fingerprint = "correct-print"
 	const wrongFingerprint = "wrong-print"
 	password := crypt.Key("admin-password")
-	id, sessionKey, err := NewClientWithSession("admin", email, password, crypt.GenerateHash(fingerprint))
+	id, sessionKey, err := NewClientWithSession("admin", email, password, crypt.HashFingerprint(fingerprint))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
-	wrongKey, err := AddSession(id, "admin", email, false, crypt.GenerateHash(wrongFingerprint))
+	wrongKey, err := AddSession(id, "admin", email, false, crypt.HashFingerprint(wrongFingerprint))
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}
@@ -235,7 +235,7 @@ func TestEnhancedAdminAuthorityRejectsWrongFingerprintByDefault(t *testing.T) {
 	const email = "enhanced-default-fingerprint@example.com"
 	const fingerprint = "correct-print"
 	password := crypt.Key("admin-password")
-	_, sessionKey, err := NewClientWithSession("admin", email, password, crypt.GenerateHash(fingerprint))
+	_, sessionKey, err := NewClientWithSession("admin", email, password, crypt.HashFingerprint(fingerprint))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -258,7 +258,7 @@ func TestEnhancedAdminAuthorityCreatesNoSession(t *testing.T) {
 	const email = "enhanced-no-session@example.com"
 	const fingerprint = "0.0.0.0"
 	password := crypt.Key("admin-password")
-	id, sessionKey, err := NewClientWithSession("admin", email, password, crypt.GenerateHash(fingerprint))
+	id, sessionKey, err := NewClientWithSession("admin", email, password, crypt.HashFingerprint(fingerprint))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}

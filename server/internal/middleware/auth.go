@@ -20,6 +20,8 @@ import (
 // same empty Authentication. An unknown email is compared against a dummy
 // hash, so it costs the same Argon2id work as a known one; a throttled
 // attempt is refused before any comparison, even with the right password.
+// When every Argon2id slot is taken, known and unknown emails alike get the
+// same busy response, which does not count as a failed attempt.
 func Login(rq LoginRequest) (Authentication) {
     limiter := loginThrottle.Load()
     if !limiter.Allow(rq.User) {
@@ -28,11 +30,13 @@ func Login(rq LoginRequest) (Authentication) {
     }
     client, found := state.GetClientByEmail(rq.User)
     if !found {
-        crypt.CompareToDummyHash(rq.Password)
+        if err := crypt.CompareToDummyHash(rq.Password); err != nil {
+            return busyAuthentication()
+        }
         limiter.Failure(rq.User)
         return Authentication{}
     }
-    auth := checkPasswordAuthentication(client, rq.Password, rq.HashPrint)
+    auth := checkPasswordAuthentication(client, rq.Password, crypt.HashFingerprint(rq.Fingerprint))
     if auth.Authenticated {
         limiter.Success(rq.User)
     } else if auth.ErrorCode == "" {
@@ -83,7 +87,10 @@ func Register(rq RegisterRequest) RegistrationResponse {
             ErrorParams: minLengthParams(c.GetConfig().MIN_PASSWORD_LENGTH),
         }
     }
-    _, key, err := state.NewClientWithSession(role, rq.User, rq.Password, rq.HashPrint)
+    _, key, err := state.NewClientWithSession(role, rq.User, rq.Password, crypt.HashFingerprint(rq.Fingerprint))
+    if errors.Is(err, crypt.ErrBusy) {
+        return RegistrationResponse{Error: busyMessage, ErrorCode: errcode.ServerBusy}
+    }
     if err != nil {
         // A taken email gets the same answer as any other failure, so the
         // response doesn't confirm that an account exists.
@@ -98,7 +105,7 @@ func Register(rq RegisterRequest) RegistrationResponse {
 
 func MakeReservation(rq ReserveRequest) ReservationResponse {
 	res := state.MakeReservation(
-		rq.SessionKey,	rq.User,	rq.Fingerprint,	rq.HashPrint,
+		rq.SessionKey,	rq.User,	rq.Fingerprint,	crypt.HashFingerprint(rq.Fingerprint),
 		rq.Size,		rq.EventID,	rq.Timeslot,	rq.Id,
 	)
 	return reservationViewToResponse(res)	// The state call returns a small reservation view
@@ -106,7 +113,7 @@ func MakeReservation(rq ReserveRequest) ReservationResponse {
 
 func CancelReservation(rq ReserveRequest) ReservationResponse {
 	res := state.CancelReservation(
-		rq.SessionKey,	rq.User,	rq.Fingerprint,	rq.HashPrint,
+		rq.SessionKey,	rq.User,	rq.Fingerprint,	"",
 		0,				rq.EventID,	rq.Timeslot,	rq.Id,
 	)
 	return reservationViewToResponse(res)	// The state call returns a small reservation view
@@ -129,10 +136,13 @@ func ChangePassword(rq PasswordChangeRequest) PasswordChangeResponse {
 		rq.User,
 		rq.SessionKey,
 		rq.Fingerprint,
-		rq.HashPrint,
+		crypt.HashFingerprint(rq.Fingerprint),
 		rq.Password,
 		rq.NewPassword,
 	)
+	if errors.Is(err, crypt.ErrBusy) {
+		return PasswordChangeResponse{Error: busyMessage, ErrorCode: errcode.ServerBusy}
+	}
 	if errors.Is(err, state.ErrClientNotFound) {
 		log.Printf("Attempted change password on non-existant user '%v'\n", rq.User)
 		return failure
@@ -155,6 +165,9 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 		Fingerprint: rq.Fingerprint,
 		Password:    rq.Password,
 	})
+	if errors.Is(err, crypt.ErrBusy) {
+		return SuccessResponse{Error: busyMessage, ErrorCode: errcode.ServerBusy}
+	}
 	// Every failure, an unknown user included, gets the same answer, so the
 	// response neither echoes the user nor says whether it exists.
 	if err != nil {
@@ -173,6 +186,9 @@ func checkPasswordAuthentication(
         log.Printf("Client '%v's' password didn't match\n", client.Email)
         return Authentication{}
     }
+    if errors.Is(err, crypt.ErrBusy) {
+        return busyAuthentication()
+    }
     if err != nil {
         return Authentication{Error: fmt.Sprintf("%v", err), ErrorCode: errcode.ServerError}
     }
@@ -186,6 +202,13 @@ func checkPasswordAuthentication(
 func populateAuthObject(auth *Authentication, authorized bool, role string) {
     auth.Authenticated = authorized
 	auth.Role = role
+}
+
+// busyMessage is the Error text sent with errcode.ServerBusy.
+const busyMessage = "Server busy, try again shortly"
+
+func busyAuthentication() Authentication {
+    return Authentication{Error: busyMessage, ErrorCode: errcode.ServerBusy}
 }
 
 // minLengthParams carries a minimum length for the client's translated message.

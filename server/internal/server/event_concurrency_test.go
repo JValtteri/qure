@@ -40,7 +40,7 @@ func TestConcurrentEventListWithReservationAmends(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	sessionKey, err := state.AddSession(client.Id, "guest", email, false, crypt.GenerateHash("0.0.0.0"))
+	sessionKey, err := state.AddSession(client.Id, "guest", email, false, crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}
@@ -162,7 +162,7 @@ func TestConcurrentEventAdminRequests(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	sessionKey, err := state.AddSession(admin.Id, "admin", email, false, crypt.GenerateHash("0.0.0.0"))
+	sessionKey, err := state.AddSession(admin.Id, "admin", email, false, crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}

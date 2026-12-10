@@ -32,12 +32,11 @@ type EventRequest struct {
 type LoginRequest struct {
 	User		string
 	Password	crypt.Key
-	HashPrint	crypt.Hash
+	Fingerprint	string
 }
 
 type EventLogin struct {
 	EventID		crypt.Key
-	HashPrint	crypt.Hash
 }
 
 type AuthenticateRequest struct {
@@ -48,7 +47,7 @@ type AuthenticateRequest struct {
 type RegisterRequest struct {
 	User		string
 	Password	crypt.Key
-	HashPrint	crypt.Hash
+	Fingerprint	string
 }
 
 type ReserveRequest struct {
@@ -56,7 +55,6 @@ type ReserveRequest struct {
 	SessionKey	crypt.Key
 	User		string
 	Fingerprint	string
-	HashPrint	crypt.Hash
 	Size		int
 	EventID		crypt.ID
 	Timeslot	utils.Epoch
@@ -80,7 +78,6 @@ type PasswordChangeRequest struct {
 	User		string
 	SessionKey	crypt.Key
 	Fingerprint	string
-	HashPrint	crypt.Hash
 	Password	crypt.Key
 	NewPassword	crypt.Key
 }
@@ -90,7 +87,6 @@ type RoleChangeRequest struct {
 	Role		string
 	SessionKey	crypt.Key
 	Fingerprint	string
-	HashPrint	crypt.Hash
 	Password	crypt.Key
 }
 
@@ -98,7 +94,6 @@ type EnhancedUserRequest struct {
 	User		string
 	SessionKey	crypt.Key
 	Fingerprint	string
-	HashPrint	crypt.Hash
 	Password	crypt.Key
 }
 
@@ -122,8 +117,7 @@ type UniversalRequest struct {
 	Event			model.Event
 	Id				crypt.ID
 	Role			string
-	Fingerprint		string		// This is sensed by server
-	HashPrint		crypt.Hash	// Hashed Fingerprint
+	Fingerprint		string		// This is sensed by server. It is hashed only where it is stored
 	SessionKey		crypt.Key	// This comes from the cookie
 }
 

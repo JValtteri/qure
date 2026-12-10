@@ -38,7 +38,6 @@ func reserveRequest(sessionKey crypt.Key, email string, size int, eventID crypt.
 		SessionKey:  sessionKey,
 		User:        email,
 		Fingerprint: "0.0.0.0",
-		HashPrint:   crypt.GenerateHash("0.0.0.0"),
 		Size:        size,
 		EventID:     eventID,
 		Timeslot:    utils.Epoch(1100),
@@ -76,7 +75,7 @@ func TestConcurrentHTTPReservationsKeepCapacity(t *testing.T) {
 	if !found {
 		t.Fatalf("test client not found")
 	}
-	sessionKey, err := state.AddSession(client.Id, "guest", email, false, crypt.GenerateHash("0.0.0.0"))
+	sessionKey, err := state.AddSession(client.Id, "guest", email, false, crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}
@@ -166,7 +165,7 @@ func TestConcurrentHTTPAmendAndCancelOneFinalState(t *testing.T) {
 	if !found {
 		t.Fatalf("test client not found")
 	}
-	sessionKey, err := state.AddSession(client.Id, "guest", email, false, crypt.GenerateHash("0.0.0.0"))
+	sessionKey, err := state.AddSession(client.Id, "guest", email, false, crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("AddSession: %v", err)
 	}

@@ -32,12 +32,12 @@ func setupAdminPasswordFixture(t *testing.T) adminPasswordFixture {
 	if _, err := state.NewClient("admin", "admin@example.com", f.adminPass, false); err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	adminAuth := Login(LoginRequest{"admin@example.com", f.adminPass, crypt.GenerateHash(f.adminFingerprint)})
+	adminAuth := Login(LoginRequest{"admin@example.com", f.adminPass, f.adminFingerprint})
 	if !adminAuth.Authenticated {
 		t.Fatal("admin login failed")
 	}
 	f.adminSession = adminAuth.SessionKey
-	reg := Register(RegisterRequest{f.user, f.userPass, crypt.GenerateHash(f.userFingerprint)})
+	reg := Register(RegisterRequest{f.user, f.userPass, f.userFingerprint})
 	if reg.Error != "" {
 		t.Fatalf("Register: %v", reg.Error)
 	}
@@ -62,10 +62,10 @@ func TestAdminChangeUserPassword(t *testing.T) {
 	if !resp.Success || resp.Error != "" {
 		t.Fatalf("got Success=%v Error=%q, want success", resp.Success, resp.Error)
 	}
-	if !Login(LoginRequest{f.user, "brand-new-password", crypt.GenerateHash(f.userFingerprint)}).Authenticated {
+	if !Login(LoginRequest{f.user, "brand-new-password", f.userFingerprint}).Authenticated {
 		t.Error("user cannot log in with the new password")
 	}
-	if Login(LoginRequest{f.user, f.userPass, crypt.GenerateHash(f.userFingerprint)}).Authenticated {
+	if Login(LoginRequest{f.user, f.userPass, f.userFingerprint}).Authenticated {
 		t.Error("user can still log in with the old password")
 	}
 	if _, found := state.GetClientBySession(f.userSession); found {
@@ -83,7 +83,7 @@ func TestAdminChangeUserPasswordWrongAdminPassword(t *testing.T) {
 	if resp.Success || resp.ErrorCode != errcode.AuthFailed {
 		t.Fatalf("got Success=%v ErrorCode=%q, want %q", resp.Success, resp.ErrorCode, errcode.AuthFailed)
 	}
-	if !Login(LoginRequest{f.user, f.userPass, crypt.GenerateHash(f.userFingerprint)}).Authenticated {
+	if !Login(LoginRequest{f.user, f.userPass, f.userFingerprint}).Authenticated {
 		t.Error("password changed despite a failed admin confirmation")
 	}
 }
@@ -91,7 +91,7 @@ func TestAdminChangeUserPasswordWrongAdminPassword(t *testing.T) {
 func TestAdminChangeUserPasswordRequiresAdmin(t *testing.T) {
 	f := setupAdminPasswordFixture(t)
 	other := "other@example.com"
-	reg := Register(RegisterRequest{other, "other-password", crypt.GenerateHash("1.1.1.1")})
+	reg := Register(RegisterRequest{other, "other-password", "1.1.1.1"})
 
 	resp := AdminChangeUserPassword(PasswordChangeRequest{
 		User:        f.user,
@@ -112,7 +112,7 @@ func TestAdminChangeUserPasswordTooShort(t *testing.T) {
 	if resp.Success || resp.ErrorCode != errcode.PasswordTooShort {
 		t.Fatalf("got Success=%v ErrorCode=%q, want %q", resp.Success, resp.ErrorCode, errcode.PasswordTooShort)
 	}
-	if !Login(LoginRequest{f.user, f.userPass, crypt.GenerateHash(f.userFingerprint)}).Authenticated {
+	if !Login(LoginRequest{f.user, f.userPass, f.userFingerprint}).Authenticated {
 		t.Error("password changed despite being too short")
 	}
 }

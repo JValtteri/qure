@@ -10,6 +10,14 @@ func SetExtraStrictSessionsForTest(enabled bool) func() {
 	return func() { loadedConfig.EXTRA_STRICT_SESSIONS = original }
 }
 
+// SetMaxSessionsPerClientForTest is a test-only setup hook with the same
+// contract as SetExtraStrictSessionsForTest.
+func SetMaxSessionsPerClientForTest(limit int) func() {
+	original := loadedConfig.MAX_SESSIONS_PER_CLIENT
+	loadedConfig.MAX_SESSIONS_PER_CLIENT = limit
+	return func() { loadedConfig.MAX_SESSIONS_PER_CLIENT = original }
+}
+
 // SetInsecureSessionCookieForTest is a test-only setup hook with the same
 // contract as SetExtraStrictSessionsForTest.
 func SetInsecureSessionCookieForTest(enabled bool) func() {

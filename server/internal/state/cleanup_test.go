@@ -21,7 +21,7 @@ func TestRemoveClientClearsReservationIndexes(t *testing.T) {
 
 	email := "delete-account@example.com"
 	key := setupReservationClient(t, email)
-	res := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, slot, "")
+	res := MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, slot, "")
 	if res.Error != "" {
 		t.Fatalf("MakeReservation: %s", res.Error)
 	}
@@ -32,7 +32,7 @@ func TestRemoveClientClearsReservationIndexes(t *testing.T) {
 
 	otherEmail := "delete-account-other@example.com"
 	otherKey := setupReservationClient(t, otherEmail)
-	other := MakeReservation(otherKey, otherEmail, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, slot, "")
+	other := MakeReservation(otherKey, otherEmail, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, slot, "")
 	if other.Error != "" {
 		t.Fatalf("second MakeReservation: %s", other.Error)
 	}
@@ -87,18 +87,18 @@ func TestRemoveClientClearsAllOfItsReservations(t *testing.T) {
 
 	email := "delete-multiple@example.com"
 	key := setupReservationClient(t, email)
-	first := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 2, eventID, slot, "")
+	first := MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 2, eventID, slot, "")
 	if first.Error != "" {
 		t.Fatalf("first reservation: %s", first.Error)
 	}
-	second := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, slot, "")
+	second := MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, slot, "")
 	if second.Error != "" || second.Confirmed != 0 {
 		t.Fatalf("second reservation should be queued: %+v", second)
 	}
 
 	otherEmail := "delete-multiple-other@example.com"
 	otherKey := setupReservationClient(t, otherEmail)
-	other := MakeReservation(otherKey, otherEmail, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, eventID, slot, "")
+	other := MakeReservation(otherKey, otherEmail, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, eventID, slot, "")
 	if other.Error != "" || other.Confirmed != 0 {
 		t.Fatalf("other reservation should be queued: %+v", other)
 	}
@@ -149,7 +149,7 @@ func TestLoadRemovesReservationsForDeletedClient(t *testing.T) {
 
 	email := "load-deleted@example.com"
 	key := setupReservationClient(t, email)
-	res := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 2, eventID, slot, "")
+	res := MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 2, eventID, slot, "")
 	if res.Error != "" {
 		t.Fatalf("MakeReservation: %s", res.Error)
 	}
@@ -169,7 +169,7 @@ func TestLoadRemovesReservationsForDeletedClient(t *testing.T) {
 	delete(store.Clients, client.Id)
 
 	var encoded bytes.Buffer
-	if err := saveload.EncodeGob(&encoded, store.Clients, store.Events, store.Reservations); err != nil {
+	if err := saveload.EncodeGob(&encoded, store.Clients, store.Events, store.Reservations, store.FingerprintSecret); err != nil {
 		t.Fatalf("EncodeGob: %v", err)
 	}
 	second := filepath.Join(t.TempDir(), "db-deleted-client.gob")
@@ -218,18 +218,18 @@ func TestRemoveEventClearsReservationReferences(t *testing.T) {
 
 	email := "delete-event@example.com"
 	key := setupReservationClient(t, email)
-	deletedRes := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 2, deletedEventID, deletedSlot, "")
+	deletedRes := MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 2, deletedEventID, deletedSlot, "")
 	if deletedRes.Error != "" {
 		t.Fatalf("deleted event reservation: %s", deletedRes.Error)
 	}
-	retainedRes := MakeReservation(key, email, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, retainedEventID, retainedSlot, "")
+	retainedRes := MakeReservation(key, email, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, retainedEventID, retainedSlot, "")
 	if retainedRes.Error != "" {
 		t.Fatalf("retained event reservation: %s", retainedRes.Error)
 	}
 
 	queuedEmail := "delete-event-queued@example.com"
 	queuedKey := setupReservationClient(t, queuedEmail)
-	queued := MakeReservation(queuedKey, queuedEmail, "0.0.0.0", crypt.GenerateHash("0.0.0.0"), 1, deletedEventID, deletedSlot, "")
+	queued := MakeReservation(queuedKey, queuedEmail, "0.0.0.0", crypt.HashFingerprint("0.0.0.0"), 1, deletedEventID, deletedSlot, "")
 	if queued.Error != "" {
 		t.Fatalf("queued reservation: %s", queued.Error)
 	}

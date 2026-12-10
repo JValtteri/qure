@@ -43,7 +43,7 @@ func newDraftTestEvent(t *testing.T, dtStart utils.Epoch, isDraft bool) crypt.ID
 // newDraftTestUser returns a logged-in session for a registered client with the given role.
 func newDraftTestUser(t *testing.T, role string, email string) crypt.Key {
 	t.Helper()
-	_, key, err := NewClientWithSession(role, email, crypt.Key("password"), crypt.GenerateHash(draftFingerprint))
+	_, key, err := NewClientWithSession(role, email, crypt.Key("password"), crypt.HashFingerprint(draftFingerprint))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -51,7 +51,7 @@ func newDraftTestUser(t *testing.T, role string, email string) crypt.Key {
 }
 
 func draftReserve(key crypt.Key, email string, eventID crypt.ID) model.ReservationView {
-	return MakeReservation(key, email, draftFingerprint, crypt.GenerateHash(draftFingerprint), 1, eventID, draftSlot, "")
+	return MakeReservation(key, email, draftFingerprint, crypt.HashFingerprint(draftFingerprint), 1, eventID, draftSlot, "")
 }
 
 func TestAnonymousCannotReserveDraftEvent(t *testing.T) {
@@ -167,7 +167,7 @@ func TestOwnerCanAmendAndCancelOnEventTurnedDraft(t *testing.T) {
 		t.Fatalf("EditEvent: %v", err)
 	}
 
-	hash := crypt.GenerateHash(draftFingerprint)
+	hash := crypt.HashFingerprint(draftFingerprint)
 	amended := MakeReservation(key, email, draftFingerprint, hash, 3, published, draftSlot, booked.Id)
 	if amended.Error != "" || amended.Size != 3 {
 		t.Fatalf("amend on draft event: size %d, %q (%q)", amended.Size, amended.Error, amended.ErrorCode)

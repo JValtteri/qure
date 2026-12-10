@@ -122,7 +122,7 @@ func assertBodyDoesNotMention(t *testing.T, response *httptest.ResponseRecorder,
 
 func registerBody(email string) string {
 	return utils.UnloadJSON(ware.RegisterRequest{
-		User: email, Password: cookieTestPassword, HashPrint: crypt.GenerateHash("0.0.0.0"),
+		User: email, Password: cookieTestPassword, Fingerprint: "0.0.0.0",
 	})
 }
 
@@ -174,7 +174,7 @@ func TestDeleteAccountErrorsDoNotConfirmTheUser(t *testing.T) {
 	deleteBody := func(user string, password crypt.Key) string {
 		return utils.UnloadJSON(ware.EnhancedUserRequest{
 			User: user, SessionKey: key, Fingerprint: "0.0.0.0",
-			HashPrint: crypt.GenerateHash("0.0.0.0"), Password: password,
+			Password: password,
 		})
 	}
 

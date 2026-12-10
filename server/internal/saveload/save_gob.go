@@ -11,9 +11,10 @@ import (
 )
 
 type PersistedStore struct {
-	Clients			map[crypt.ID]*model.Client			// clients.byID
-	Events			map[crypt.ID]model.Event			// events
-	Reservations	map[crypt.ID]model.Reservation		// reservations.byID
+	Clients				map[crypt.ID]*model.Client			// clients.byID
+	Events				map[crypt.ID]model.Event			// events
+	Reservations		map[crypt.ID]model.Reservation		// reservations.byID
+	FingerprintSecret	[]byte								// Keys fingerprint hashes. Empty in files saved before it was persisted
 }
 
 // EncodeGob writes one snapshot into w. It is not thread-safe and takes no
@@ -24,11 +25,13 @@ func EncodeGob(
 	clients map[crypt.ID]*model.Client,
 	events map[crypt.ID]model.Event,
 	reservations map[crypt.ID]model.Reservation,
+	fingerprintSecret []byte,
 ) error {
 	store := PersistedStore{
-		Clients:		clients,
-		Events:			events,
-		Reservations:	reservations,
+		Clients:			clients,
+		Events:				events,
+		Reservations:		reservations,
+		FingerprintSecret:	fingerprintSecret,
 	}
 	return gob.NewEncoder(w).Encode(store)
 }

@@ -27,7 +27,7 @@ func resetCookieTestState(t *testing.T) {
 
 func cookieTestUser(t *testing.T, email string) crypt.Key {
 	t.Helper()
-	_, key, err := state.NewClientWithSession("guest", email, cookieTestPassword, crypt.GenerateHash("0.0.0.0"))
+	_, key, err := state.NewClientWithSession("guest", email, cookieTestPassword, crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -110,7 +110,7 @@ func assertBodyHasNoSessionKey(t *testing.T, response *httptest.ResponseRecorder
 }
 
 func loginBody(email string, password crypt.Key) string {
-	return utils.UnloadJSON(ware.LoginRequest{User: email, Password: password, HashPrint: crypt.GenerateHash("0.0.0.0")})
+	return utils.UnloadJSON(ware.LoginRequest{User: email, Password: password, Fingerprint: "0.0.0.0"})
 }
 
 func TestLoginSetsSessionCookie(t *testing.T) {
@@ -126,7 +126,7 @@ func TestRegisterSetsSessionCookie(t *testing.T) {
 	resetCookieTestState(t)
 
 	response := callHandler(registerUser, "/api/user/register", utils.UnloadJSON(ware.RegisterRequest{
-		User: "cookie-register@example.com", Password: cookieTestPassword, HashPrint: crypt.GenerateHash("0.0.0.0"),
+		User: "cookie-register@example.com", Password: cookieTestPassword, Fingerprint: "0.0.0.0",
 	}))
 
 	assertIssuedSessionCookie(t, response, true)
@@ -152,7 +152,7 @@ func TestPasswordChangeSetsRotatedSessionCookie(t *testing.T) {
 	response := callHandler(changePassword, "/api/user/change", utils.UnloadJSON(ware.PasswordChangeRequest{
 		User:        "cookie-change@example.com",
 		SessionKey:  oldKey,
-		HashPrint:   crypt.GenerateHash("0.0.0.0"),
+		Fingerprint:   "0.0.0.0",
 		Password:    cookieTestPassword,
 		NewPassword: crypt.Key("new-password"),
 	}))

@@ -59,9 +59,10 @@ If a value is not present in config.json the server uses default value. Default 
 | `MIN_USERNAME_LENGTH` | `4` | Minimum allowed username length |
 | `MIN_PASSWORD_LENGTH` | `8` | Minimum allowed password length |
 | `MAX_SESSION_AGE` | `2592000` (30 d) | Maximum session cookie lifetime |
+| `MAX_SESSIONS_PER_CLIENT` | `10` | Most sessions one account can have. A new session over the cap ends the oldest |
 | `MAX_PENDIG_RESERVATION_TIME` | `600` (10 min) | Seconds to wait for reservation confirmation |
 | `RESERVATION_OVERTIME` | `3600` (1h) | How much past reservation start time reservation is kept in system |
-| `EXTRA_STRICT_SESSIONS` | `false` | Detect session key forgery. High resource useage |
+| `EXTRA_STRICT_SESSIONS` | `false` | Detect session key forgery: a session only works from the browser fingerprint it was created with |
 | `INSECURE_SESSION_COOKIE` | `false` | **Local development over plain HTTP only.** Drops the `Secure` flag from the session cookie |
 
 ##### Advanced Server Settings
@@ -77,6 +78,8 @@ You should not need to modify these settings.
 | `RATE_LIMIT_RESET_MINUTES` | `60` |  Interval to clear reset limiters (to purge old clients and reset counters) |
 | `RATE_LIMIT_ALERT` | `300`  |  Exceeding this number of blocked requests triggers an alert in log with offending IP address and blocked request count at last limit reset |
 | `REQUEST_SIZE_LIMIT` | `30720` | Maximum allowed request size in bytes. This is to protect from excessively large requests |
+| `HASH_MAX_CONCURRENT` | `0` | Most password hashing operations (Argon2id) running at once. Zero = one per thread in use |
+| `HASH_QUEUE_TIMEOUT_MS` | `1000` | Milliseconds a request waits for a free password hashing slot before failing as busy |
 
 There are even more advanced settings that have not been documented here. You can find them in the source [config.go](./internal/config/config.go). There's a reason they are not documented. You shouldn't modify them.
 

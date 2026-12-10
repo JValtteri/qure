@@ -40,7 +40,7 @@ func httpOwnershipEvent(t *testing.T, dtStart utils.Epoch, slots ...utils.Epoch)
 
 func httpOwnershipUser(t *testing.T, email string) crypt.Key {
 	t.Helper()
-	_, key, err := state.NewClientWithSession("guest", email, crypt.Key("password"), crypt.GenerateHash("0.0.0.0"))
+	_, key, err := state.NewClientWithSession("guest", email, crypt.Key("password"), crypt.HashFingerprint("0.0.0.0"))
 	if err != nil {
 		t.Fatalf("NewClientWithSession: %v", err)
 	}
@@ -52,7 +52,6 @@ func ownReserveBody(key crypt.Key, size int, eventID crypt.ID, slot utils.Epoch,
 		Id:          id,
 		SessionKey:  key,
 		Fingerprint: "0.0.0.0",
-		HashPrint:   crypt.GenerateHash("0.0.0.0"),
 		Size:        size,
 		EventID:     eventID,
 		Timeslot:    slot,

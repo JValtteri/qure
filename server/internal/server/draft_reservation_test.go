@@ -53,7 +53,7 @@ func TestReserveEndpointDraftEventByRole(t *testing.T) {
 			email := name + "@example.com"
 			var key crypt.Key
 			if tc.role != "" {
-				_, sessionKey, err := state.NewClientWithSession(tc.role, email, crypt.Key("password"), crypt.GenerateHash("0.0.0.0"))
+				_, sessionKey, err := state.NewClientWithSession(tc.role, email, crypt.Key("password"), crypt.HashFingerprint("0.0.0.0"))
 				if err != nil {
 					t.Fatalf("NewClientWithSession: %v", err)
 				}

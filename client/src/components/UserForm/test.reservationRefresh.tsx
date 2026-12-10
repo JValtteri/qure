@@ -78,7 +78,7 @@ async function openReservationEditor(item: ReservationResponse) {
     api.listReservations.mockResolvedValue([item]);
     renderForm();
     // selectedReservation is module state, so a card left open by an earlier test may also show the name.
-    fireEvent.click(await screen.findByText(item.Event!.Name, { selector: '.primary' }));
+    fireEvent.click(await screen.findByText(item.Event!.Name, { selector: '.list-card-title' }));
     fireEvent.click(screen.getByText('common.edit'));
 }
 

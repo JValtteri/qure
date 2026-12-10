@@ -1,11 +1,13 @@
 package middleware
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"slices"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
+	"github.com/JValtteri/qure/server/internal/errcode"
 	"github.com/JValtteri/qure/server/internal/state"
 	"github.com/JValtteri/qure/server/internal/state/model"
 )
@@ -13,37 +15,45 @@ import (
 func MakeEvent(rq EventManipulationRequest) EventManipulationResponse {
 	authorized, err := adminAuthority(rq.SessionKey, rq.Fingerprint)
 	if !authorized {
-		return EventManipulationResponse{crypt.ID(""), fmt.Sprintf("%v", err)}
+		return EventManipulationResponse{Error: fmt.Sprintf("%v", err), ErrorCode: errcode.AuthFailed}
 	}
 	id, err := state.CreateEvent(rq.Event)
 	if err != nil {
 		log.Printf("Error creating event from JSON: %v\n", err)
 	}
-	return EventManipulationResponse{id, ""}
+	return EventManipulationResponse{EventID: id}
 }
 
 func EditEvent(rq EventManipulationRequest) EventManipulationResponse {
 	authorized, err := adminAuthority(rq.SessionKey, rq.Fingerprint)
 	if !authorized {
-		return EventManipulationResponse{crypt.ID(""), fmt.Sprintf("%v", err)}
+		return EventManipulationResponse{Error: fmt.Sprintf("%v", err), ErrorCode: errcode.AuthFailed}
 	}
 	id, err := state.EditEvent(rq.Event)
 	if err != nil {
-		return EventManipulationResponse{id, fmt.Sprintf("Error editing event: %v\n", err)}
+		code := errcode.ServerError
+		if errors.Is(err, state.ErrEventNotFound) {
+			code = errcode.EventNotFound
+		}
+		return EventManipulationResponse{
+			EventID: id,
+			Error: fmt.Sprintf("Error editing event: %v\n", err),
+			ErrorCode: code,
+		}
 	}
-	return EventManipulationResponse{id, ""}
+	return EventManipulationResponse{EventID: id}
 }
 
 func DeleteEvent(rq EventManipulationRequest) EventManipulationResponse {
 	authorized, err := adminAuthority(rq.SessionKey, rq.Fingerprint)
 	if !authorized {
-		return EventManipulationResponse{crypt.ID(""), fmt.Sprintf("%v", err)}
+		return EventManipulationResponse{Error: fmt.Sprintf("%v", err), ErrorCode: errcode.AuthFailed}
 	}
 	ok := state.RemoveEvent(rq.Event.ID)
 	if !ok {
-		return EventManipulationResponse{"", "Event not found"}
+		return EventManipulationResponse{Error: "Event not found", ErrorCode: errcode.EventNotFound}
 	}
-	return EventManipulationResponse{"", ""}
+	return EventManipulationResponse{}
 }
 
 func GetEventReservations(req EventRequest) []ReservationResponse {
@@ -106,8 +116,9 @@ func AdminListUserReservatoions(rq EnhancedUserRequest) []ReservationResponse {
 
 func AdminChangeUserRole(rq RoleChangeRequest) SuccessResponse {
 	var failure = SuccessResponse{
-		Success: false,
-		Error:   "Authentication failed",
+		Success:   false,
+		Error:     "Authentication failed",
+		ErrorCode: errcode.AuthFailed,
 	}
 	var action = fmt.Sprintf("change user: '%s's' role to '%s'", rq.User, rq.Role)
 
@@ -126,6 +137,7 @@ func AdminChangeUserRole(rq RoleChangeRequest) SuccessResponse {
 	client, found := state.GetClientByEmail(rq.User)
 	if !found {
 		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
+		failure.ErrorCode = errcode.UserNotFound
 		return failure
 	}
 	state.ChangeClientRole(client.Id, rq.Role)
@@ -137,8 +149,9 @@ func AdminChangeUserRole(rq RoleChangeRequest) SuccessResponse {
 
 func AdminRemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	var failure = SuccessResponse{
-		Success: false,
-		Error:   "Authentication failed",
+		Success:   false,
+		Error:     "Authentication failed",
+		ErrorCode: errcode.AuthFailed,
 	}
 	var action = fmt.Sprintf("delete user: '%s's' role", rq.User)
 
@@ -156,6 +169,7 @@ func AdminRemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	client, found := state.GetClientByEmail(rq.User)
 	if !found {
 		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
+		failure.ErrorCode = errcode.UserNotFound
 		return failure
 	}
 	state.RemoveClient(client.Id)

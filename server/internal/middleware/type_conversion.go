@@ -9,7 +9,7 @@ import (
 // observe live state.
 func reservationViewToResponse(view model.ReservationView) ReservationResponse {
 	if view.Error != "" {
-		return ReservationResponse{Error: view.Error}
+		return ReservationResponse{Error: view.Error, ErrorCode: view.ErrorCode}
 	}
 	return ReservationResponse{
 		Id:         view.Id,
@@ -20,6 +20,7 @@ func reservationViewToResponse(view model.ReservationView) ReservationResponse {
 		Timeslot:   view.Timeslot,
 		Expiration: view.Expiration,
 		Error:      view.Error,
+		ErrorCode:  view.ErrorCode,
 		Session:    view.Session,
 		Event: Event{
 			ID:      view.EventID,

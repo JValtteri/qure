@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
+	"github.com/JValtteri/qure/server/internal/errcode"
 	"github.com/JValtteri/qure/server/internal/utils"
 	ware "github.com/JValtteri/qure/server/internal/middleware"
 )
@@ -39,8 +40,9 @@ func sanitize(input string) string {
 
 // invalidRequestResponse is the 400 contract for rejected request bodies.
 type invalidRequestResponse struct {
-	Error	string
-	Fields	ware.FieldErrors
+	Error		string
+	ErrorCode	string
+	Fields		ware.FieldErrors
 }
 
 // badRequestError carries a safe reason for logs and the per-field errors
@@ -205,8 +207,9 @@ func rejectBadRequest(
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusBadRequest)
 	sendJsonResponse(w, invalidRequestResponse{
-		Error:	"invalid request",
-		Fields:	badErr.fields,
+		Error:		"invalid request",
+		ErrorCode:	errcode.InvalidRequest,
+		Fields:		badErr.fields,
 	})
 }
 

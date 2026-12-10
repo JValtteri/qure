@@ -16,6 +16,7 @@ type ReservationView struct {
 	Expiration utils.Epoch
 	Session    crypt.Key
 	Error      string
+	ErrorCode  string // errcode constant, set together with Error
 
 	EventID   crypt.ID
 	EventName string

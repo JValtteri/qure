@@ -35,37 +35,37 @@ func TestEventManipulationValidationRejectsInvalidCreate(t *testing.T) {
 		{
 			name:  "blank name",
 			event: model.Event{Name: "   "},
-			want:  `{"Error":"invalid request","Fields":{"Name":"required"}}`,
+			want:  `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"Name":"required"}}`,
 		},
 		{
 			name:  "overlong name",
 			event: model.Event{Name: strings.Repeat("a", 121)},
-			want:  `{"Error":"invalid request","Fields":{"Name":"too long"}}`,
+			want:  `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"Name":"too long"}}`,
 		},
 		{
 			name:  "overlong short description",
 			event: model.Event{Name: "Event", ShortDescription: strings.Repeat("a", 281)},
-			want:  `{"Error":"invalid request","Fields":{"ShortDescription":"too long"}}`,
+			want:  `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"ShortDescription":"too long"}}`,
 		},
 		{
 			name:  "overlong long description",
 			event: model.Event{Name: "Event", LongDescription: strings.Repeat("a", 5001)},
-			want:  `{"Error":"invalid request","Fields":{"LongDescription":"too long"}}`,
+			want:  `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"LongDescription":"too long"}}`,
 		},
 		{
 			name:  "too many timeslots",
 			event: model.Event{Name: "Event", Timeslots: eventValidationTimeslots(101, 1)},
-			want:  `{"Error":"invalid request","Fields":{"Timeslots":"too many"}}`,
+			want:  `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"Timeslots":"too many"}}`,
 		},
 		{
 			name:  "timeslot size zero",
 			event: model.Event{Name: "Event", Timeslots: eventValidationTimeslots(1, 0)},
-			want:  `{"Error":"invalid request","Fields":{"Timeslots":"out of range"}}`,
+			want:  `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"Timeslots":"out of range"}}`,
 		},
 		{
 			name:  "timeslot size over cap",
 			event: model.Event{Name: "Event", Timeslots: eventValidationTimeslots(1, 1001)},
-			want:  `{"Error":"invalid request","Fields":{"Timeslots":"out of range"}}`,
+			want:  `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"Timeslots":"out of range"}}`,
 		},
 	}
 	for _, testCase := range tests {
@@ -89,35 +89,35 @@ func TestEventManipulationValidationRejectsInvalidEditAndRemove(t *testing.T) {
 			handler: editEvent,
 			path:    "/api/admin/edit",
 			event:   model.Event{Name: "Event"},
-			want:    `{"Error":"invalid request","Fields":{"ID":"required"}}`,
+			want:    `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"ID":"required"}}`,
 		},
 		{
 			name:    "edit overlong id",
 			handler: editEvent,
 			path:    "/api/admin/edit",
 			event:   model.Event{ID: crypt.ID(strings.Repeat("a", 65)), Name: "Event"},
-			want:    `{"Error":"invalid request","Fields":{"ID":"too long"}}`,
+			want:    `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"ID":"too long"}}`,
 		},
 		{
 			name:    "edit blank name",
 			handler: editEvent,
 			path:    "/api/admin/edit",
 			event:   model.Event{ID: "existing-event", Name: "   "},
-			want:    `{"Error":"invalid request","Fields":{"Name":"required"}}`,
+			want:    `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"Name":"required"}}`,
 		},
 		{
 			name:    "remove missing id",
 			handler: deleteEvent,
 			path:    "/api/admin/remove",
 			event:   model.Event{},
-			want:    `{"Error":"invalid request","Fields":{"ID":"required"}}`,
+			want:    `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"ID":"required"}}`,
 		},
 		{
 			name:    "remove overlong id",
 			handler: deleteEvent,
 			path:    "/api/admin/remove",
 			event:   model.Event{ID: crypt.ID(strings.Repeat("a", 65))},
-			want:    `{"Error":"invalid request","Fields":{"ID":"too long"}}`,
+			want:    `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"ID":"too long"}}`,
 		},
 	}
 	for _, testCase := range tests {
@@ -140,7 +140,7 @@ func TestEventRequestValidationRequiresEventID(t *testing.T) {
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
 			response := postBody(testCase.handler, testCase.path, `{}`, "203.0.113.9:4567")
-			assertInvalidRequest(t, response, `{"Error":"invalid request","Fields":{"EventID":"required"}}`)
+			assertInvalidRequest(t, response, `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"EventID":"required"}}`)
 		})
 	}
 }
@@ -148,7 +148,7 @@ func TestEventRequestValidationRequiresEventID(t *testing.T) {
 func TestEventRequestValidationRejectsOverlongEventID(t *testing.T) {
 	body := `{"EventID":"` + strings.Repeat("a", 65) + `"}`
 	response := postBody(getEvent, "/api/event", body, "203.0.113.9:4567")
-	assertInvalidRequest(t, response, `{"Error":"invalid request","Fields":{"EventID":"too long"}}`)
+	assertInvalidRequest(t, response, `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"EventID":"too long"}}`)
 }
 
 func TestEventListValidationAllowsEmptyBody(t *testing.T) {

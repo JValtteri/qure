@@ -1,10 +1,12 @@
 package state
 
 import (
+	"errors"
 	"fmt"
 
 	c "github.com/JValtteri/qure/server/internal/config"
 	"github.com/JValtteri/qure/server/internal/crypt"
+	"github.com/JValtteri/qure/server/internal/errcode"
 	"github.com/JValtteri/qure/server/internal/state/model"
 	"github.com/JValtteri/qure/server/internal/utils"
 )
@@ -41,7 +43,7 @@ func MakeReservation(
 	reservationID crypt.ID, // If ID is given, attempt to modify the reservation
 ) model.ReservationView {
 	if !isValidSize(size) {
-		return createErrorResponse(fmt.Errorf("invalid size: '%v'", size))
+		return createErrorResponse(errcode.InvalidSize, fmt.Errorf("invalid size: '%v'", size))
 	}
 
 	unlock := lockReservationState()
@@ -50,30 +52,30 @@ func MakeReservation(
 	isNewReservation := reservationID == ""
 	if !isNewReservation {
 		if _, found := reservations.ByID[reservationID]; !found {
-			return createErrorResponse(fmt.Errorf("Invalid reservation ID: '%v'", reservationID))
+			return createErrorResponse(errcode.ReservationNotFound, fmt.Errorf("Invalid reservation ID: '%v'", reservationID))
 		}
 	}
 
 	client, err := authenticateSessionLocked(sessionKey, fingerprint)
 	if err != nil && !isNewReservation {
-		return createErrorResponse(fmt.Errorf("couldn't validate session: %v", err))
+		return createErrorResponse(errcode.SessionInvalid, fmt.Errorf("couldn't validate session: %v", err))
 	}
 	if err != nil || client == nil {
 		client, sessionKey, err = newTempClientForReservationLocked(email, hashedFingerprint)
 		if err != nil {
-			return createErrorResponse(fmt.Errorf("error creating a reservation: %v", err))
+			return createReservationErrorResponse(fmt.Errorf("error creating a reservation: %w", err))
 		}
 	}
 
 	reservation, err := newReservationObjectLocked(client, eventID, timeslot, size)
 	if err != nil {
-		return createErrorResponse(fmt.Errorf("error creating a reservation: %v", err))
+		return createReservationErrorResponse(fmt.Errorf("error creating a reservation: %w", err))
 	}
 
 	if isNewReservation {
 		reservation.Id, err = uniqueReservationIDLocked(10)
 		if err != nil {
-			return createErrorResponse(fmt.Errorf("error creating a reservation: %v", err))
+			return createErrorResponse(errcode.ServerError, fmt.Errorf("error creating a reservation: %v", err))
 		}
 	} else {
 		reservation.Id = reservationID
@@ -84,8 +86,10 @@ func MakeReservation(
 	} else {
 		err = reservation.AmendLocked(&reservations, &clients)
 	}
+	var errorCode string
 	if err != nil {
 		reservation.Error = fmt.Sprint(err)
+		errorCode = reservationErrorCode(err)
 	}
 
 	// An anonymous reservation can log in using its reservation ID as password.
@@ -95,7 +99,9 @@ func MakeReservation(
 	}
 
 	reservation.Session = sessionKey // Sent when a session is created simultaneously
-	return model.NewReservationView(reservation)
+	view := model.NewReservationView(reservation)
+	view.ErrorCode = errorCode
+	return view
 }
 
 func CancelReservation(sessionKey crypt.Key,
@@ -108,7 +114,7 @@ func CancelReservation(sessionKey crypt.Key,
 	reservationID crypt.ID, // If ID is given, attempt to modify the reservation
 ) model.ReservationView {
 	if reservationID == "" {
-		return model.ReservationView{Error: fmt.Sprintln("Missing reservation ID")}
+		return model.ReservationView{Error: fmt.Sprintln("Missing reservation ID"), ErrorCode: errcode.ReservationNotFound}
 	}
 	// Cancel keeps the same request shape as reserve; these inputs are unused.
 	_ = email
@@ -118,33 +124,59 @@ func CancelReservation(sessionKey crypt.Key,
 	defer unlock()
 
 	if _, found := reservations.ByID[reservationID]; !found {
-		return createErrorResponse(fmt.Errorf("Invalid reservation ID: '%v'", reservationID))
+		return createErrorResponse(errcode.ReservationNotFound, fmt.Errorf("Invalid reservation ID: '%v'", reservationID))
 	}
 
 	client, err := authenticateSessionLocked(sessionKey, fingerprint)
 	if err != nil {
-		return createErrorResponse(fmt.Errorf("couldn't validate session: %v", err))
+		return createErrorResponse(errcode.SessionInvalid, fmt.Errorf("couldn't validate session: %v", err))
 	}
 
 	reservation, err := newReservationObjectLocked(client, eventID, timeslot, size)
 	if err != nil {
-		return createErrorResponse(fmt.Errorf("error creating a reservation: %v", err))
+		return createReservationErrorResponse(fmt.Errorf("error creating a reservation: %w", err))
 	}
 	reservation.Id = reservationID
 
+	var errorCode string
 	if err := reservation.CancelLocked(&reservations, &clients); err != nil {
 		reservation.Error = fmt.Sprint(err)
+		errorCode = reservationErrorCode(err)
 	}
 	reservation.Session = sessionKey
-	return model.NewReservationView(reservation)
+	view := model.NewReservationView(reservation)
+	view.ErrorCode = errorCode
+	return view
 }
 
 func isValidSize(size int) bool {
 	return size >= 1
 }
 
-func createErrorResponse(err error) model.ReservationView {
-	return model.ReservationView{Error: fmt.Sprintf("%v", err)}
+func createErrorResponse(code string, err error) model.ReservationView {
+	return model.ReservationView{Error: fmt.Sprintf("%v", err), ErrorCode: code}
+}
+
+// createReservationErrorResponse picks the code from the wrapped cause.
+func createReservationErrorResponse(err error) model.ReservationView {
+	return createErrorResponse(reservationErrorCode(err), err)
+}
+
+// reservationErrorCode maps a failed reservation step to the code sent to clients.
+func reservationErrorCode(err error) string {
+	switch {
+	case errors.Is(err, ErrEmailNotUnique):
+		return errcode.EmailTaken
+	case errors.Is(err, ErrEventNotFound):
+		return errcode.EventNotFound
+	case errors.Is(err, model.ErrNoChange):
+		return errcode.NoChange
+	case errors.Is(err, model.ErrInvalidSize):
+		return errcode.InvalidSize
+	case errors.Is(err, model.ErrInvalidReservation):
+		return errcode.ReservationFailed
+	}
+	return errcode.ServerError
 }
 
 // newTempClientForReservationLocked inserts a temporary client and its first
@@ -153,7 +185,7 @@ func createErrorResponse(err error) model.ReservationView {
 func newTempClientForReservationLocked(email string, hashedFingerprint crypt.Hash) (*model.Client, crypt.Key, error) {
 	client, sessionKey, err := newClientWithSessionLocked("guest", email, crypt.Key(""), true, hashedFingerprint)
 	if err != nil {
-		return nil, "", fmt.Errorf("error creating temporary client for reservation: %v", err)
+		return nil, "", fmt.Errorf("error creating temporary client for reservation: %w", err)
 	}
 	return client, sessionKey, nil
 }
@@ -187,7 +219,7 @@ func newReservationObjectLocked(
 ) (model.Reservation, error) {
 	event, ok := events[eventID] // Reservations are allowed to target draft events
 	if !ok {
-		return model.Reservation{}, fmt.Errorf("event doesn't exist: %v", eventID)
+		return model.Reservation{}, fmt.Errorf("%w: %v", ErrEventNotFound, eventID)
 	}
 	if client == nil {
 		return model.Reservation{}, fmt.Errorf("error creating reservation: Client <nil>")

@@ -24,11 +24,15 @@ type RegistrationResponse struct {
 	SessionKey	crypt.Key
 	Role		string
 	Error		string
+	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
+	ErrorParams	map[string]string	`json:",omitempty"` // values for the translated message
 }
 
 type EventManipulationResponse struct {
 	EventID	    crypt.ID
 	Error		string
+	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
+	ErrorParams	map[string]string	`json:",omitempty"` // values for the translated message
 }
 
 type Authentication struct {
@@ -37,6 +41,8 @@ type Authentication struct {
 	Role			string
 	SessionKey		crypt.Key
 	Error			string
+	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
+	ErrorParams	map[string]string	`json:",omitempty"` // values for the translated message
 }
 
 type ReservationResponse struct {
@@ -48,6 +54,8 @@ type ReservationResponse struct {
 	Timeslot	utils.Epoch
 	Expiration	utils.Epoch
 	Error		string
+	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
+	ErrorParams	map[string]string	`json:",omitempty"` // values for the translated message
 	Event 		Event
 	Session		crypt.Key
 }
@@ -55,12 +63,16 @@ type ReservationResponse struct {
 type SuccessResponse struct {
 	Success		bool
 	Error		string
+	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
+	ErrorParams	map[string]string	`json:",omitempty"` // values for the translated message
 }
 
 type PasswordChangeResponse struct {
 	Success		bool
 	SessionKey	crypt.Key
 	Error		string
+	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
+	ErrorParams	map[string]string	`json:",omitempty"` // values for the translated message
 }
 
 

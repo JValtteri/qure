@@ -4,10 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strconv"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/state"
 	c "github.com/JValtteri/qure/server/internal/config"
+	"github.com/JValtteri/qure/server/internal/errcode"
 	"github.com/JValtteri/qure/server/internal/state/model"
 )
 
@@ -31,6 +33,7 @@ func Logout(rq AuthenticateRequest) Authentication {
 	err := state.RemoveSession(rq.SessionKey)
 	if err != nil {
 		auth.Error = fmt.Sprintf("%v", err)
+		auth.ErrorCode = errcode.SessionInvalid
 	}
 	return auth
 }
@@ -52,18 +55,26 @@ func Register(rq RegisterRequest) RegistrationResponse {
     if len(rq.User) < c.GetConfig().MIN_USERNAME_LENGTH {
         return RegistrationResponse{
             Error: fmt.Sprintf("Username length must be at least %v characters", c.GetConfig().MIN_USERNAME_LENGTH),
+            ErrorCode: errcode.UsernameTooShort,
+            ErrorParams: minLengthParams(c.GetConfig().MIN_USERNAME_LENGTH),
         }
     }
     if len(rq.Password) < c.GetConfig().MIN_PASSWORD_LENGTH {
         return RegistrationResponse{
             Error: fmt.Sprintf("Password length must be at least %v characters", c.GetConfig().MIN_PASSWORD_LENGTH),
+            ErrorCode: errcode.PasswordTooShort,
+            ErrorParams: minLengthParams(c.GetConfig().MIN_PASSWORD_LENGTH),
         }
     }
     _, key, err := state.NewClientWithSession(role, rq.User, rq.Password, rq.HashPrint)
     if err != nil {
-        return RegistrationResponse{Error: fmt.Sprintf("%v", err)}
+        code := errcode.ServerError
+        if errors.Is(err, state.ErrEmailNotUnique) {
+            code = errcode.EmailTaken
+        }
+        return RegistrationResponse{Error: fmt.Sprintf("%v", err), ErrorCode: code}
     }
-	return RegistrationResponse{key, role,  ""}
+	return RegistrationResponse{SessionKey: key, Role: role}
 }
 
 func MakeReservation(rq ReserveRequest) ReservationResponse {
@@ -86,11 +97,14 @@ func ChangePassword(rq PasswordChangeRequest) PasswordChangeResponse {
 	if len(rq.NewPassword) < c.GetConfig().MIN_PASSWORD_LENGTH {
 		return PasswordChangeResponse{
 			Error: fmt.Sprintf("Password length must be at least %v characters", c.GetConfig().MIN_PASSWORD_LENGTH),
+			ErrorCode: errcode.PasswordTooShort,
+			ErrorParams: minLengthParams(c.GetConfig().MIN_PASSWORD_LENGTH),
 		}
 	}
 	var failure = PasswordChangeResponse{
 		Success: false,
 		Error: "Authentication failed",
+		ErrorCode: errcode.AuthFailed,
 	}
 	key, err := state.ChangePasswordAndRotate(
 		rq.User,
@@ -114,6 +128,7 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	var failure = SuccessResponse{
 		Success: false,
 		Error: "Authentication failed",
+		ErrorCode: errcode.AuthFailed,
 	}
 	err := state.RemoveClientWithCredentials(state.Credentials{
 		User:        rq.User,
@@ -123,6 +138,7 @@ func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	})
 	if errors.Is(err, state.ErrClientNotFound) {
 		failure.Error = fmt.Sprintf("User '%v' not found\n", rq.User)
+		failure.ErrorCode = errcode.UserNotFound
 		return failure
 	}
 	if err != nil {
@@ -142,7 +158,7 @@ func checkPasswordAuthentication(
         return Authentication{}
     }
     if err != nil {
-        return Authentication{Error: fmt.Sprintf("%v", err)}
+        return Authentication{Error: fmt.Sprintf("%v", err), ErrorCode: errcode.ServerError}
     }
     auth := Authentication{}
 	populateAuthObject(&auth, true, verified.Role)
@@ -154,4 +170,9 @@ func checkPasswordAuthentication(
 func populateAuthObject(auth *Authentication, authorized bool, role string) {
     auth.Authenticated = authorized
 	auth.Role = role
+}
+
+// minLengthParams carries a minimum length for the client's translated message.
+func minLengthParams(min int) map[string]string {
+	return map[string]string{"min": strconv.Itoa(min)}
 }

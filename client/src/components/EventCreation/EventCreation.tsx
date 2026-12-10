@@ -8,6 +8,7 @@ import { dateAndTimeToPosix, cycleDay, posixToTime, posixToDate } from "../../ut
 import type { EventResponse } from "../../api/api";
 import { fetchEvent, makeEvent, editEvent } from "../../api/api";
 import { clearValidationFields, markFields, markValidationFields, requestErrorMessage } from "../../api/fieldErrors";
+import { requestErrorText, serverErrorText } from "../../api/serverError";
 import {
     MAX_EVENT_NAME_LENGTH, MAX_LONG_DESC_LENGTH, MAX_SHORT_DESC_LENGTH, MAX_SLOT_SIZE, MAX_TIMESLOTS, MIN_SLOT_SIZE,
 } from "../../api/inputLimits";
@@ -125,9 +126,8 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
             LongDescription: "event-desctiption",
             Timeslots: timeslotRows.map((_, index) => `group-size-${index}`),
         });
-        const message = requestErrorMessage(error);
-        console.warn(message);
-        setDialogText(`${message}\n`);
+        console.warn(requestErrorMessage(error));
+        setDialogText(`${requestErrorText(t, error)}\n`);
         setConfirmationDialogVisible(true);
     };
 
@@ -183,7 +183,7 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
                 makeEvent(eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
                     .then((value) => {
                         clearInvalidTimeInputs(document);
-                        setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
+                        setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error ? serverErrorText(t, value) : ""}`);
                         clearForm();
                         closeView();
                         void update();
@@ -193,7 +193,7 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
                 editEvent(eventId, eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
                     .then((value) => {
                         clearInvalidTimeInputs(document);
-                        setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error}`);
+                        setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error ? serverErrorText(t, value) : ""}`);
                         clearForm();
                         closeView();
                         void update();

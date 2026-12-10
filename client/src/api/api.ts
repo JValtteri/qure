@@ -16,6 +16,8 @@ export type Timeslot = {
 interface EventCreationResponse {
     EventID:  number;
     Error:    string;
+    ErrorCode?: string;
+    ErrorParams?: Record<string, string>;
 }
 
 export interface EventResponse {
@@ -50,6 +52,8 @@ interface AuthResponse {
     Role:           string;
     SessionKey:     string;
     Error:          string;
+    ErrorCode?:     string;
+    ErrorParams?:   Record<string, string>;
 }
 
 export type ReservationList = Array<ReservationResponse>;
@@ -63,6 +67,8 @@ export interface ReservationResponse {
     Timeslot:   number;
     Expiration: number;
     Error:      string;
+    ErrorCode?: string;
+    ErrorParams?: Record<string, string>;
     Session:    string;
     Event: {
         ID:         number;
@@ -75,12 +81,16 @@ export interface ReservationResponse {
 interface RegistrationResponse {
     SessionKey: string;
     Error:      string;
+    ErrorCode?: string;
+    ErrorParams?: Record<string, string>;
 }
 
 interface SuccessResponse {
     Success:    boolean;
     SessionKey: string;
     Error:      string;
+    ErrorCode?: string;
+    ErrorParams?: Record<string, string>;
 }
 
 //* Fetch Data  *//

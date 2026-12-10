@@ -107,7 +107,7 @@ describe('reservation input limits', () => {
     });
 
     test('unmapped backend validation error falls back to popup message', async () => {
-        makeReservationMock.mockRejectedValue(new ApiValidationError(400, 'invalid request', { EventID: 'bad' }));
+        makeReservationMock.mockRejectedValue(new ApiValidationError(400, 'invalid request', { EventID: 'bad' }, 'invalid_request'));
         const { onClose } = renderReservationForm(true);
 
         selectFirstSlot();
@@ -116,8 +116,27 @@ describe('reservation input limits', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'event.reserve' }));
 
-        expect(await screen.findByText('invalid request')).toBeInTheDocument();
+        expect(await screen.findByText('server-error.invalid_request')).toBeInTheDocument();
         expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test('a failed reservation shows the translated server error code', async () => {
+        makeReservationMock.mockResolvedValue({
+            Id: '', EventID: '', ClientID: '', Size: 0, Confirmed: 0, Timeslot: 0, Expiration: 0, Session: '',
+            Event: { ID: 0, Name: '', DtStart: 0, DtEnd: 0 },
+            Error: "error creating a reservation: event doesn't exist: 17",
+            ErrorCode: 'event_not_found',
+        });
+        renderReservationForm(true);
+
+        selectFirstSlot();
+        fireEvent.change(screen.getByLabelText('event.reservation size'), {
+            target: { value: '2' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'event.reserve' }));
+
+        expect(await screen.findByText('server-error.event_not_found')).toBeInTheDocument();
+        expect(screen.queryByText(/event doesn't exist/)).not.toBeInTheDocument();
     });
 
     test('reservation card edit size input exposes matching cap', () => {

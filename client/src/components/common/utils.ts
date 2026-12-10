@@ -3,8 +3,7 @@ import { sessionRestored } from "../../state/appState";
 
 
 export async function resumeSession(
-    setServerError?: React.Dispatch<React.SetStateAction<string>>,
-    setErrorVisible?: React.Dispatch<React.SetStateAction<boolean>>
+    onError?: (error: unknown) => void,
 ): Promise<void> {
     try {
         const auth = await authenticate();
@@ -12,12 +11,7 @@ export async function resumeSession(
             sessionRestored(auth.User, auth.Role);
         }
     } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        if (setServerError) {
-            setServerError(message);
-        }
-        if (setErrorVisible) {
-            setErrorVisible(true);
-        }
+        console.warn(error instanceof Error ? error.message : String(error));
+        onError?.(error);
     }
 }

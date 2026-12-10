@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import type { ClientResponse } from '../../api/api';
 import { adminDeleteUser, changeUserRole, listAllClients } from '../../api/api';
-import { ApiValidationError } from '../../api/apiError';
+import { ApiError, ApiValidationError } from '../../api/apiError';
 import UserListView from './UserListView';
 
 // Jest resolves the browser (ESM) builds of signals; use their CJS builds instead.
@@ -20,7 +20,8 @@ jest.mock('../../api/api', () => ({
 
 // Keys in this dictionary come back translated; any other key is returned as-is.
 const mockTranslations: Record<string, string> = {
-    'Error: Authentication failed': 'Tunnistautuminen epäonnistui',
+    'server-error.auth_failed': 'Tunnistautuminen epäonnistui',
+    'server-error.rate_limited': 'Liian monta pyyntöä',
 };
 jest.mock('../../context/useTranslation', () => ({
     useTranslation: () => ({ t: (key: string) => mockTranslations[key] ?? key }),
@@ -101,7 +102,7 @@ describe('admin user list validation', () => {
         fireEvent.change(dialogInput, { target: { value: 'admin-password' } });
         fireEvent.click(screen.getByRole('button', { name: 'user.confirm delete account' }));
 
-        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('Error: boom'));
+        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('server-error.unknown'));
     });
 
     test('role change maps backend password errors to the dialog input', async () => {
@@ -133,7 +134,7 @@ describe('admin user list validation', () => {
         fireEvent.change(dialogInput, { target: { value: 'admin-password' } });
         fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
 
-        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('Error: boom'));
+        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('server-error.unknown'));
     });
     async function confirmAdminDelete() {
         const { setPopupMessage } = renderList();
@@ -156,7 +157,7 @@ describe('admin user list validation', () => {
 
     test('admin delete backend error popup is translated', async () => {
         api.listAllClients.mockResolvedValue([client('alpha', 'guest')]);
-        api.adminDeleteUser.mockResolvedValue({ Success: false, SessionKey: '', Error: 'Authentication failed' });
+        api.adminDeleteUser.mockResolvedValue({ Success: false, SessionKey: '', Error: 'Authentication failed', ErrorCode: 'auth_failed' });
 
         const setPopupMessage = await confirmAdminDelete();
 
@@ -165,16 +166,16 @@ describe('admin user list validation', () => {
 
     test('admin delete request failure popup is translated', async () => {
         api.listAllClients.mockResolvedValue([client('alpha', 'guest')]);
-        api.adminDeleteUser.mockRejectedValue(new Error('Authentication failed'));
+        api.adminDeleteUser.mockRejectedValue(new ApiError(429, 'HTTP error! Status: 429', 'rate_limited'));
 
         const setPopupMessage = await confirmAdminDelete();
 
-        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('Tunnistautuminen epäonnistui'));
+        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('Liian monta pyyntöä'));
     });
 
     test('role change request failure popup is translated', async () => {
         api.listAllClients.mockResolvedValue([client('alpha', 'admin')]);
-        api.changeUserRole.mockRejectedValue(new Error('Authentication failed'));
+        api.changeUserRole.mockRejectedValue(new ApiError(429, 'HTTP error! Status: 429', 'rate_limited'));
 
         const { setPopupMessage } = renderList();
         await openUser('alpha@example.com');
@@ -182,6 +183,6 @@ describe('admin user list validation', () => {
         fireEvent.change(dialogInput, { target: { value: 'admin-password' } });
         fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
 
-        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('Tunnistautuminen epäonnistui'));
+        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('Liian monta pyyntöä'));
     });
 });

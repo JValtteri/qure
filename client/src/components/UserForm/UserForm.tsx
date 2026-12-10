@@ -10,6 +10,7 @@ import { closeView, loggedOut, requestRefresh, selectEvent } from '../../state/a
 import { useTranslation } from '../../context/useTranslation';
 import { MAX_PARTY_SIZE, MIN_PARTY_SIZE, MAX_PASSWORD_LENGTH } from '../../api/inputLimits';
 import { clearValidationFields, handleRequestError, markFields, requestErrorMessage } from '../../api/fieldErrors';
+import { requestErrorText, serverErrorText } from '../../api/serverError';
 
 import Frame from '../common/Frame/Frame';
 import Popup from '../Popup/Popup';
@@ -80,8 +81,8 @@ function UserForm({user, show}: Props) {
 
     const removeHighlights = () => clearValidationFields(passwordFields);
 
-    const showError = (message: string) => {
-        setPopupMessage(t(`Error: ${message}`));
+    const showError = (text: string) => {
+        setPopupMessage(text);
         setShowPopup(true);
     };
 
@@ -104,12 +105,12 @@ function UserForm({user, show}: Props) {
                 setNewPassword2("");
                 removeHighlights();
             } else {
-                setPopupMessage(t(`Error: ${resp.Error}`));
+                setPopupMessage(serverErrorText(t, resp));
             }
             setPassword("");
             setShowDeleteDialog(false);
         } catch (error: unknown) {
-            handleRequestError(error, { Password: "confirm-delete-password" }, showError);
+            handleRequestError(error, { Password: "confirm-delete-password" }, () => showError(requestErrorText(t, error)));
             return;
         }
         setShowPopup(true);
@@ -148,7 +149,7 @@ function UserForm({user, show}: Props) {
         try {
             const reservation = await amendReservation(reservationID, email, size, eventID, timeslot);
             if (reservation.Error != "" ) {
-                setPopupMessage(t(reservation.Error));
+                setPopupMessage(serverErrorText(t, reservation));
             } else {
                 setPopupMessage(t("notification.success"));
                 requestRefresh();
@@ -156,9 +157,8 @@ function UserForm({user, show}: Props) {
             }
             selectedReservation.value = "none";
         } catch (error: unknown) {
-            handleRequestError(error, { Size: "reservation-size", User: "reserve-email" }, (message) => {
-                setPopupMessage(t(message));
-                setShowPopup(true);
+            handleRequestError(error, { Size: "reservation-size", User: "reserve-email" }, () => {
+                showError(requestErrorText(t, error));
             });
             return;
         }
@@ -169,7 +169,7 @@ function UserForm({user, show}: Props) {
         try {
             const reservation = await cancelReservation(reservationID, email, eventID, timeslot);
             if (reservation.Error != "" ) {
-                setPopupMessage(t(reservation.Error));
+                setPopupMessage(serverErrorText(t, reservation));
             } else {
                 setReservations(current => current.filter(item => item.Id != reservationID));
                 setPopupMessage(t("notification.success"));
@@ -178,9 +178,8 @@ function UserForm({user, show}: Props) {
             }
             selectedReservation.value = "none";
         } catch (error: unknown) {
-            const message = requestErrorMessage(error);
-            setPopupMessage(t(message));
-            console.warn(message);
+            setPopupMessage(requestErrorText(t, error));
+            console.warn(requestErrorMessage(error));
         }
         setShowPopup(true);
     }
@@ -204,13 +203,13 @@ function UserForm({user, show}: Props) {
                 setPopupMessage(t("notification.success"));
             } else {
                 markFields(passwordFields);
-                setPopupMessage(t(`Error: ${resp.Error}`));
+                setPopupMessage(serverErrorText(t, resp));
             }
         } catch (error: unknown) {
             handleRequestError(error, {
                 Password: "current-password",
                 NewPassword: ["new-password", "new-password2"],
-            }, showError);
+            }, () => showError(requestErrorText(t, error)));
             return;
         }
         setShowPopup(true);

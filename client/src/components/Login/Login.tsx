@@ -6,6 +6,7 @@ import { useSignals } from "@preact/signals-react/runtime";
 
 import { login, registerUser } from '../../api/api';
 import { clearValidationFields, handleRequestError } from '../../api/fieldErrors';
+import { requestErrorText, serverErrorText } from '../../api/serverError';
 import { useTranslation } from '../../context/useTranslation';
 import { MAX_EMAIL_LENGTH, MAX_PASSWORD_LENGTH } from '../../api/inputLimits';
 import { closeLoginDialog, loginSucceeded } from '../../state/appState';
@@ -66,10 +67,11 @@ function LoginDialog({showLogin}: Props) {
 
       try {
         const reg = await registerUser(username, password);
-        setRegisterErr(t(reg.Error));
         if (reg.Error) {
+            setRegisterErr(serverErrorText(t, reg));
             return;
         }
+        setRegisterErr("");
         loginSucceeded(username, "");
         clearValidationFields(["email", "password", "password-confirm"]);
         setNewAccount(false);
@@ -77,7 +79,7 @@ function LoginDialog({showLogin}: Props) {
         handleRequestError(error, {
           User: "email",
           Password: ["password", "password-confirm"],
-        }, (message) => setRegisterErr(t(message)));
+        }, () => setRegisterErr(requestErrorText(t, error)));
       }
   }
 

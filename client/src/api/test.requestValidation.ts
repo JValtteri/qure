@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { ApiValidationError, isApiValidationError } from "./apiError";
+import { ApiError, ApiValidationError, isApiValidationError } from "./apiError";
 import { generalRequest } from "./request";
 
 const originalFetch = globalThis.fetch;
@@ -88,6 +88,37 @@ describe("generalRequest validation errors", () => {
         expect(isApiValidationError(error)).toBe(false);
         expect(error).toBeInstanceOf(Error);
         expect((error as Error).message).toBe("HTTP error! Status: 500");
+    });
+
+    test("400 carries the error code and params", async () => {
+        mockFetch(jsonResponse(400, {
+            Error: "invalid request",
+            ErrorCode: "invalid_request",
+            ErrorParams: { min: "8", bad: 3 },
+            Fields: {},
+        }));
+
+        const error = await catchError(generalRequest("/api/user/register", "POST", {})) as ApiValidationError;
+
+        expect(error.code).toBe("invalid_request");
+        expect(error.params).toEqual({ min: "8" });
+    });
+
+    test("429 carries the rate limit code", async () => {
+        mockFetch(unreadableJsonResponse(429));
+
+        const error = await catchError(generalRequest("/api/user/login", "POST", {}));
+
+        expect(error).toBeInstanceOf(ApiError);
+        expect((error as ApiError).code).toBe("rate_limited");
+    });
+
+    test("500 carries the server error code", async () => {
+        mockFetch(unreadableJsonResponse(500));
+
+        const error = await catchError(generalRequest("/api/user/login", "POST", {}));
+
+        expect((error as ApiError).code).toBe("server_error");
     });
 
     test("200 returns the response unchanged", async () => {

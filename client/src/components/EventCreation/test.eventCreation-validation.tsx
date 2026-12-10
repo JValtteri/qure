@@ -180,6 +180,59 @@ describe('EventCreation pre-submit checks', () => {
         expect(document.getElementById('event-name')).not.toHaveClass('wrong');
     });
 
+    test('an invalid date marks only the date input', () => {
+        renderEditor();
+        fillRequiredFields();
+        fireEvent.change(document.getElementById('date')!, { target: { value: '' } });
+
+        fireEvent.click(screen.getByText('event.publish'));
+
+        expect(document.getElementById('date')).toHaveClass('wrong');
+        expect(document.getElementById('start-time')).not.toHaveClass('wrong');
+        expect(document.getElementById('end-time')).not.toHaveClass('wrong');
+        expect(makeEventMock).not.toHaveBeenCalled();
+    });
+
+    test('an invalid start time marks only the start time input', () => {
+        renderEditor();
+        fillRequiredFields();
+        fireEvent.change(document.getElementById('start-time')!, { target: { value: '' } });
+
+        fireEvent.click(screen.getByText('event.publish'));
+
+        expect(document.getElementById('start-time')).toHaveClass('wrong');
+        expect(document.getElementById('date')).not.toHaveClass('wrong');
+        expect(document.getElementById('end-time')).not.toHaveClass('wrong');
+        expect(makeEventMock).not.toHaveBeenCalled();
+    });
+
+    test('an invalid end time marks only the end time input', () => {
+        renderEditor();
+        fillRequiredFields();
+        fireEvent.change(document.getElementById('end-time')!, { target: { value: '' } });
+
+        fireEvent.click(screen.getByText('event.publish'));
+
+        expect(document.getElementById('end-time')).toHaveClass('wrong');
+        expect(document.getElementById('date')).not.toHaveClass('wrong');
+        expect(document.getElementById('start-time')).not.toHaveClass('wrong');
+        expect(makeEventMock).not.toHaveBeenCalled();
+    });
+
+    test('fixing the date clears its mark on the next save', async () => {
+        renderEditor();
+        fillRequiredFields();
+        fireEvent.change(document.getElementById('date')!, { target: { value: '' } });
+        fireEvent.click(screen.getByText('event.publish'));
+        expect(document.getElementById('date')).toHaveClass('wrong');
+
+        fireEvent.change(document.getElementById('date')!, { target: { value: '2100-01-01' } });
+        fireEvent.click(screen.getByText('event.publish'));
+
+        await waitFor(() => expect(makeEventMock).toHaveBeenCalled());
+        expect(document.getElementById('date')).not.toHaveClass('wrong');
+    });
+
     test('valid name and slot sizes are submitted', async () => {
         renderEditor();
         fillRequiredFields();

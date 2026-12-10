@@ -164,6 +164,7 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
             </div>
             <div className={`detail-footer`} hidden={!canStaff}>
                 <button
+                    className={staffSignedUp ? "red-button" : undefined}
                     onClick={ () => void toggleStaffSignup() }
                     disabled={staffPending}
                 >

@@ -20,6 +20,7 @@ Fix a selected set of findings from the OWASP Top 10:2025 security audit of comm
 | (follow-up) | 10 | Documentation: HTTPS is required (reverse proxy or built-in TLS). No code change. |
 | F-07 follow-up | 11 | Trusted-device cookie so returning users are never locked out; shorter maximum login back-off (5 min) |
 | F-03 | 12 | Fix as recommended: trusted-proxy client IP resolution |
+| F-16 (part) | 13 | Session cookie named `__Host-sessionKey`, with a plain-name fallback for local development |
 
 ## Out of scope
 
@@ -27,7 +28,7 @@ Every other audit finding (F-08, F-09, F-11, F-13 to F-21), and the parts of F-0
 
 ## Sequencing
 
-The maintainer wants a linear history with rebases only. The tickets form a single chain (01 → 02 → … → 12), so no two tickets that touch the same code are in flight at once. Start each ticket's branch from the previous ticket's merged result.
+The maintainer wants a linear history with rebases only. The tickets form a single chain (01 → 02 → … → 13), so no two tickets that touch the same code are in flight at once. Start each ticket's branch from the previous ticket's merged result.
 
 ## Tests
 

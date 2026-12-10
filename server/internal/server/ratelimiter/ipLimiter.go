@@ -15,9 +15,16 @@ import (
 
 type IP string
 
+// Token bucket parameters used to create new per-IP buckets.
+// Kept separate from LimitRule so the template holds no lock to copy.
+type bucketConfig struct {
+	maxTokens		float64
+	tokensPerMinute	float64
+}
+
 // IP based rate limiter
 type IPLimiter struct {
-	limitRule		LimitRule
+	bucketConfig	bucketConfig
 	buckets			map[IP]*LimitRule
 	lastResetTime	time.Time
 	mutex			sync.Mutex
@@ -31,7 +38,7 @@ func (i *IPLimiter) GetBucket(ipAddress string) *LimitRule {
 
 	limiter, exists := i.buckets[ip]
 	if !exists {
-		limiter = NewLimiter(i.limitRule.maxTokens, i.limitRule.tokensPerMinute)
+		limiter = NewLimiter(i.bucketConfig.maxTokens, i.bucketConfig.tokensPerMinute)
 		i.buckets[ip] = limiter
 	}
 	return limiter
@@ -46,8 +53,8 @@ type RateLimiterConfig struct {
 
 func NewIPLimiterRule(c RateLimiterConfig) *IPLimiter {
 	var ipLimiter = &IPLimiter{
-		limitRule: LimitRule{
-			maxTokens: 			c.MaxTokens,
+		bucketConfig: bucketConfig{
+			maxTokens:			c.MaxTokens,
 			tokensPerMinute:	c.TokensPerMinute,
 		},
 		buckets:		make(map[IP]*LimitRule),

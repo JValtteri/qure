@@ -45,6 +45,23 @@ export function clearValidationFields(ids: string[]): void {
     }
 }
 
+/**
+ * Standard handling for a failed request: marks the inputs of any mapped
+ * field errors and logs the message. When no input could be marked, the
+ * message is passed to `fallback` (e.g. to show a popup).
+ */
+export function handleRequestError(
+    error: unknown,
+    targets: ValidationFieldTargets,
+    fallback: (message: string) => void,
+): void {
+    const message = requestErrorMessage(error);
+    console.warn(message);
+    if (!markValidationFields(error, targets)) {
+        fallback(message);
+    }
+}
+
 /** Safe message for a failed request, whether or not it is a validation error. */
 export function requestErrorMessage(error: unknown): string {
     if (error instanceof Error) {

@@ -9,7 +9,7 @@ import type { ReservationResponse } from '../../api/api';
 import { closeView, loggedOut, requestRefresh, selectEvent } from '../../state/appState';
 import { useTranslation } from '../../context/useTranslation';
 import { MAX_PARTY_SIZE, MIN_PARTY_SIZE, MAX_PASSWORD_LENGTH } from '../../api/inputLimits';
-import { clearValidationFields, markValidationFields, requestErrorMessage } from '../../api/fieldErrors';
+import { clearValidationFields, handleRequestError, markFields, requestErrorMessage } from '../../api/fieldErrors';
 
 import Frame from '../common/Frame/Frame';
 import Popup from '../Popup/Popup';
@@ -24,6 +24,7 @@ const UserListView = lazy( () => import('../UserListView/UserListView'));
 
 
 const selectedReservation = signal("none");
+const passwordFields = ["current-password", "new-password", "new-password2"];
 
 interface Props {
     user: Signal<{username: string, loggedIn: boolean, role: string}>;
@@ -43,9 +44,6 @@ function UserForm({user, show}: Props) {
     const [showPopup, setShowPopup] = useState(false);
     const [popupMessage, setPopupMessage] = useState("none");
 
-    const newPasswordField = document.getElementById("new-password");
-    const newPasswordField2 = document.getElementById("new-password2");
-    const currentPasswordField = document.getElementById("current-password");
 
     const [reservations, setReservations] = useState(new Array<ReservationResponse>());
     const reservationGeneration = useRef(0);
@@ -80,11 +78,12 @@ function UserForm({user, show}: Props) {
         }
     }, [mode, adminMode])
 
-    const removeHighlights = () => {
-        currentPasswordField?.classList.remove("wrong");
-        newPasswordField?.classList.remove("wrong");
-        newPasswordField2?.classList.remove("wrong");
-    }
+    const removeHighlights = () => clearValidationFields(passwordFields);
+
+    const showError = (message: string) => {
+        setPopupMessage(`Error: ${message}`);
+        setShowPopup(true);
+    };
 
     const handleClose = () => {
         setPassword("");
@@ -110,13 +109,8 @@ function UserForm({user, show}: Props) {
             setPassword("");
             setShowDeleteDialog(false);
         } catch (error: unknown) {
-            const message = requestErrorMessage(error);
-            const fieldError = markValidationFields(error, { Password: "confirm-delete-password" });
-            console.warn(message);
-            if (fieldError) {
-                return;
-            }
-            setPopupMessage(`Error: ${message}`);
+            handleRequestError(error, { Password: "confirm-delete-password" }, showError);
+            return;
         }
         setShowPopup(true);
     }
@@ -143,7 +137,7 @@ function UserForm({user, show}: Props) {
         timeslot: number) => {
         clearValidationFields(["reservation-size", "reserve-email"]);
         if (size < MIN_PARTY_SIZE || size > MAX_PARTY_SIZE) {
-            document.getElementById("reservation-size")?.classList.add("wrong");
+            markFields(["reservation-size"]);
             setPopupMessage("invalid request");
             setShowPopup(true);
             return;
@@ -159,14 +153,11 @@ function UserForm({user, show}: Props) {
             }
             selectedReservation.value = "none";
         } catch (error: unknown) {
-            const mapped = markValidationFields(error, { Size: "reservation-size", User: "reserve-email" });
-            if (mapped) {
-                console.warn(requestErrorMessage(error));
-                return;
-            }
-            const message = requestErrorMessage(error);
-            setPopupMessage(message);
-            console.warn(message);
+            handleRequestError(error, { Size: "reservation-size", User: "reserve-email" }, (message) => {
+                setPopupMessage(message);
+                setShowPopup(true);
+            });
+            return;
         }
         setShowPopup(true);
     }
@@ -196,8 +187,7 @@ function UserForm({user, show}: Props) {
             return;
         }
         if (newPassword != newPassword2) {
-            newPasswordField?.classList.add("wrong");
-            newPasswordField2?.classList.add("wrong");
+            markFields(["new-password", "new-password2"]);
             setPassword("");
             return;
         }
@@ -210,22 +200,15 @@ function UserForm({user, show}: Props) {
                 setNewPassword2("");
                 setPopupMessage("Success");
             } else {
-                currentPasswordField?.classList.add("wrong");
-                newPasswordField?.classList.add("wrong");
-                newPasswordField2?.classList.add("wrong");
+                markFields(passwordFields);
                 setPopupMessage(`Error: ${resp.Error}`);
             }
         } catch (error: unknown) {
-            const message = requestErrorMessage(error);
-            const fieldError = markValidationFields(error, {
+            handleRequestError(error, {
                 Password: "current-password",
                 NewPassword: ["new-password", "new-password2"],
-            });
-            console.warn(message);
-            if (fieldError) {
-                return;
-            }
-            setPopupMessage(`Error: ${message}`);
+            }, showError);
+            return;
         }
         setShowPopup(true);
     }

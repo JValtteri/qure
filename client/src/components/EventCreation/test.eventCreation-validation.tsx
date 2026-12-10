@@ -67,8 +67,8 @@ describe('EventCreation client limits', () => {
     test('event text inputs and slot size inputs enforce backend caps', () => {
         renderEditor();
 
-        expect(document.getElementById('event-name')).toHaveAttribute('maxLength', '120');
-        expect(document.getElementById('short-desctiption')).toHaveAttribute('maxLength', '280');
+        expect(document.getElementById('event-name')).toHaveAttribute('maxLength', '35');
+        expect(document.getElementById('short-desctiption')).toHaveAttribute('maxLength', '40');
         expect(document.getElementById('event-desctiption')).toHaveAttribute('maxLength', '5000');
         expect(groupSizeInputs()[0]).toHaveAttribute('max', '1000');
     });

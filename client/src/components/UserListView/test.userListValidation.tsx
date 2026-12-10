@@ -18,8 +18,12 @@ jest.mock('../../api/api', () => ({
     changeUserRole: jest.fn(),
 }));
 
+// Keys in this dictionary come back translated; any other key is returned as-is.
+const mockTranslations: Record<string, string> = {
+    'Error: Authentication failed': 'Tunnistautuminen epäonnistui',
+};
 jest.mock('../../context/useTranslation', () => ({
-    useTranslation: () => ({ t: (key: string) => key }),
+    useTranslation: () => ({ t: (key: string) => mockTranslations[key] ?? key }),
 }));
 
 const api = {
@@ -130,5 +134,54 @@ describe('admin user list validation', () => {
         fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
 
         await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('Error: boom'));
+    });
+    async function confirmAdminDelete() {
+        const { setPopupMessage } = renderList();
+        await openUser('alpha@example.com');
+        fireEvent.click(screen.getByRole('button', { name: 'common.delete' }));
+        const dialogInput = document.getElementById('confirm-delete-password') as HTMLInputElement;
+        fireEvent.change(dialogInput, { target: { value: 'admin-password' } });
+        fireEvent.click(screen.getByRole('button', { name: 'user.confirm delete account' }));
+        return setPopupMessage;
+    }
+
+    test('admin delete success popup is translated', async () => {
+        api.listAllClients.mockResolvedValue([client('alpha', 'guest')]);
+        api.adminDeleteUser.mockResolvedValue({ Success: true, SessionKey: '', Error: '' });
+
+        const setPopupMessage = await confirmAdminDelete();
+
+        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('notification.success'));
+    });
+
+    test('admin delete backend error popup is translated', async () => {
+        api.listAllClients.mockResolvedValue([client('alpha', 'guest')]);
+        api.adminDeleteUser.mockResolvedValue({ Success: false, SessionKey: '', Error: 'Authentication failed' });
+
+        const setPopupMessage = await confirmAdminDelete();
+
+        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('Tunnistautuminen epäonnistui'));
+    });
+
+    test('admin delete request failure popup is translated', async () => {
+        api.listAllClients.mockResolvedValue([client('alpha', 'guest')]);
+        api.adminDeleteUser.mockRejectedValue(new Error('Authentication failed'));
+
+        const setPopupMessage = await confirmAdminDelete();
+
+        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('Tunnistautuminen epäonnistui'));
+    });
+
+    test('role change request failure popup is translated', async () => {
+        api.listAllClients.mockResolvedValue([client('alpha', 'admin')]);
+        api.changeUserRole.mockRejectedValue(new Error('Authentication failed'));
+
+        const { setPopupMessage } = renderList();
+        await openUser('alpha@example.com');
+        const dialogInput = await openRoleDialog();
+        fireEvent.change(dialogInput, { target: { value: 'admin-password' } });
+        fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
+
+        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('Tunnistautuminen epäonnistui'));
     });
 });

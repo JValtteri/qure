@@ -4,9 +4,13 @@
 
 **Blocked by:** 01 - Backend strict decode gate.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Frontend request handling can parse 400 JSON responses containing `Error` and `Fields` and surface them as a small typed error/value usable by callers.
-- [ ] Existing non-validation API behavior remains intact for successful responses and non-400 failures.
-- [ ] No new runtime validation dependency is added.
-- [ ] Affected API call sites can distinguish field-mapped validation failures from generic failures.
+- [x] Frontend request handling can parse 400 JSON responses containing `Error` and `Fields` and surface them as a small typed error/value usable by callers.
+- [x] Existing non-validation API behavior remains intact for successful responses and non-400 failures.
+- [x] No new runtime validation dependency is added.
+- [x] Affected API call sites can distinguish field-mapped validation failures from generic failures.
+
+## Comments
+
+Resolved on `input-validation-integration` (review fixes through bf0b4e2).

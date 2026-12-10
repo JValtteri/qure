@@ -4,10 +4,14 @@
 
 **Blocked by:** 01 - Backend strict decode gate.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Reservation `EventId` and reservation `Id` are trimmed where safe, required where used, and capped at 64 characters.
-- [ ] Reservation `User` is trimmed where safe, required where used, and capped at 254 characters.
-- [ ] Reservation `Size` is validated as integer `1..100`; cancel keeps the existing `Size == 0` contract.
-- [ ] Missing/overlong/invalid reservation fields return 400 field errors and do not mutate reservation state.
-- [ ] Existing valid reserve/amend/cancel flows continue to work.
+- [x] Reservation `EventId` and reservation `Id` are trimmed where safe, required where used, and capped at 64 characters.
+- [x] Reservation `User` is trimmed where safe, required where used, and capped at 254 characters.
+- [x] Reservation `Size` is validated as integer `1..100`; cancel keeps the existing `Size == 0` contract.
+- [x] Missing/overlong/invalid reservation fields return 400 field errors and do not mutate reservation state.
+- [x] Existing valid reserve/amend/cancel flows continue to work.
+
+## Comments
+
+Resolved on `input-validation-integration` (review fixes through bf0b4e2).

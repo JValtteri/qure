@@ -4,10 +4,14 @@
 
 **Blocked by:** 05 - Frontend API validation error plumbing.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Login/register/password-change/delete/admin-password inputs enforce matching client-side caps (including password max 128 and user/email max 254 where applicable) and required checks where appropriate.
-- [ ] Frontend does not enforce a stricter password minimum than backend; too-short passwords surface as backend validation errors.
-- [ ] Backend 400 field errors map to the corresponding auth/account inputs with existing `.wrong` styling.
-- [ ] When a field cannot be mapped, the UI falls back to existing inline/popup error messaging.
-- [ ] No new validation/UI library is added.
+- [x] Login/register/password-change/delete/admin-password inputs enforce matching client-side caps (including password max 128 and user/email max 254 where applicable) and required checks where appropriate.
+- [x] Frontend does not enforce a stricter password minimum than backend; too-short passwords surface as backend validation errors.
+- [x] Backend 400 field errors map to the corresponding auth/account inputs with existing `.wrong` styling.
+- [x] When a field cannot be mapped, the UI falls back to existing inline/popup error messaging.
+- [x] No new validation/UI library is added.
+
+## Comments
+
+Resolved on `input-validation-integration` (review fixes through bf0b4e2).

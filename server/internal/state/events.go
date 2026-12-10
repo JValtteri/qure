@@ -41,6 +41,9 @@ func CreateEvent(eventObj model.Event) (crypt.ID, error) {
 	defer eventsMu.Unlock()
 
 	id := setId(&eventObj)
+	// Staff sign-ups are made only through the staff endpoints.
+	eventObj.StaffMembers = nil
+	eventObj.Staff = 0
 	if _, duplicate := events[id]; duplicate {
 		return "0", fmt.Errorf("duplicate Event: %v", id)
 	}
@@ -52,9 +55,13 @@ func EditEvent(updatedEvent model.Event) (crypt.ID, error) {
 	eventsMu.Lock()
 	defer eventsMu.Unlock()
 
-	if _, ok := events[updatedEvent.ID]; !ok {
+	existing, ok := events[updatedEvent.ID]
+	if !ok {
 		return updatedEvent.ID, ErrEventNotFound
 	}
+	// Staff sign-ups are made only through the staff endpoints.
+	updatedEvent.StaffMembers = existing.StaffMembers
+	updatedEvent.Staff = existing.Staff
 	events[updatedEvent.ID] = updatedEvent
 	return updatedEvent.ID, nil
 }

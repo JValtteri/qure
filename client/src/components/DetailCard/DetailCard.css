@@ -22,3 +22,9 @@
     align-self: center;
     justify-self: end;
 }
+
+.staff-error {
+    text-align: right;
+    color: var(--warning-color);
+    font-size: 0.95em;
+}

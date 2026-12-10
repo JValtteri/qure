@@ -12,6 +12,8 @@ type Response interface {
 	Authentication |
 	EventManipulationResponse |
 	model.Event |
+	EventDetailResponse |
+	StaffResponse |
 	ReservationResponse |
 	SuccessResponse |
 	PasswordChangeResponse |
@@ -58,6 +60,22 @@ type ReservationResponse struct {
 	ErrorParams	map[string]string	`json:",omitempty"` // values for the translated message
 	Event 		Event
 	Session		crypt.Key
+}
+
+// EventDetailResponse is one event plus whether the caller is signed up as
+// staff for it. The event's fields are flattened into the JSON object.
+type EventDetailResponse struct {
+	model.Event
+	StaffSignedUp	bool
+}
+
+type StaffResponse struct {
+	Success			bool
+	Staff			int				// Staff count after the request
+	StaffSignedUp	bool
+	Error			string
+	ErrorCode		string				`json:",omitempty"` // errcode constant; see package errcode
+	ErrorParams		map[string]string	`json:",omitempty"` // values for the translated message
 }
 
 type SuccessResponse struct {

@@ -3,6 +3,7 @@ package middleware
 import (
 	"log"
 
+	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/state"
 	"github.com/JValtteri/qure/server/internal/state/model"
 )
@@ -16,13 +17,22 @@ func GetEvents(rq EventRequest) []model.Event {
 	return events
 }
 
-func GetEvent(eventRequest EventRequest) model.Event {
-	isAdmin := checkStaffStatus(eventRequest)
+func GetEvent(eventRequest EventRequest) EventDetailResponse {
+	var clientID crypt.ID
+	isAdmin := false
+	client, err := state.ResumeSession(eventRequest.SessionKey, eventRequest.Fingerprint)
+	if err == nil {
+		isAdmin = client.IsStaff()
+		clientID = client.Id
+	}
 	event, err := state.GetEvent(eventRequest.EventID, isAdmin)
 	if err != nil {
 		log.Printf("Error getting event: %v\n", err)
 	}
-	return event
+	return EventDetailResponse{
+		Event:			event,
+		StaffSignedUp:	clientID != "" && event.HasStaffMember(clientID),
+	}
 }
 
 func GetUserReservatoions(rq UserReservationsRequest) []ReservationResponse {

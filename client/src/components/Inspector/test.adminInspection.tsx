@@ -96,4 +96,26 @@ describe('admin reservation inspection reloads', () => {
         expect(screen.getByText('Second Event')).toBeInTheDocument();
         expect(screen.queryByText('First Event')).not.toBeInTheDocument();
     });
+
+    test('an event with no reservations clears the previous event reservations', async () => {
+        api.listEventReservations
+            .mockResolvedValueOnce([reservation('first', 'First Event')])
+            // The server encodes an empty reservation list as null.
+            .mockResolvedValueOnce(null as unknown as ReservationResponse[]);
+        const show = signal({ eventID: '1', view: 'inspect' });
+
+        render(<Inspector show={show} hidden={false} />);
+        expect(await screen.findByText('First Event')).toBeInTheDocument();
+        expect(screen.getByText('02:00')).toBeInTheDocument();
+
+        act(() => {
+            show.value = { eventID: '2', view: 'inspect' };
+        });
+        await waitFor(() => expect(api.listEventReservations).toHaveBeenCalledWith('2'));
+
+        await waitFor(() => {
+            expect(screen.queryByText('First Event')).not.toBeInTheDocument();
+        });
+        expect(screen.queryByText('02:00')).not.toBeInTheDocument();
+    });
 });

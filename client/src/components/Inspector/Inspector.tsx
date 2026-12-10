@@ -33,8 +33,9 @@ function Inspector({show, className, hidden}: Props) {
         const request = ++reservationsGeneration.current;
         return listEventReservations(eventID)
             .then(value => {
-                if (request === reservationsGeneration.current && value != null) {
-                    setReservations(value);
+                if (request === reservationsGeneration.current) {
+                    // The server encodes an empty reservation list as null.
+                    setReservations(value ?? []);
                 }
             })
             .catch((error: unknown) => {

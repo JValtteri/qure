@@ -6,13 +6,17 @@ After this ticket, the user amend and cancel paths work like the admin path alre
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] User B cannot amend user A's reservation: the request fails, and A's reservation (owner, size, event, timeslot) and both users' reservation lists are unchanged.
-- [ ] User B cannot cancel user A's reservation: the request fails, and A's reservation still exists and is still in A's list.
-- [ ] Amending a reservation with an event ID or timeslot that differs from the stored reservation is rejected. No event's timeslot (size, reservation list, queue) changes.
-- [ ] An unknown reservation ID and a reservation owned by someone else return the same error code and message.
-- [ ] An unauthenticated amend or cancel fails on the session check, whether or not the reservation ID exists.
-- [ ] The owner's own amend and cancel still work, including for temporary (anonymous) accounts.
-- [ ] The client still amends and cancels the user's own reservations correctly. If the client sends the event and timeslot, they must match the stored values.
-- [ ] Regression tests for all of the above, in the state package and through the HTTP handlers. They pass with `-race`.
+- [x] User B cannot amend user A's reservation: the request fails, and A's reservation (owner, size, event, timeslot) and both users' reservation lists are unchanged.
+- [x] User B cannot cancel user A's reservation: the request fails, and A's reservation still exists and is still in A's list.
+- [x] Amending a reservation with an event ID or timeslot that differs from the stored reservation is rejected. No event's timeslot (size, reservation list, queue) changes.
+- [x] An unknown reservation ID and a reservation owned by someone else return the same error code and message.
+- [x] An unauthenticated amend or cancel fails on the session check, whether or not the reservation ID exists.
+- [x] The owner's own amend and cancel still work, including for temporary (anonymous) accounts.
+- [x] The client still amends and cancels the user's own reservations correctly. If the client sends the event and timeslot, they must match the stored values.
+- [x] Regression tests for all of the above, in the state package and through the HTTP handlers. They pass with `-race`.
+
+## Comments
+
+- Resolved: user amend/cancel now authenticate first, then build the change from the caller-owned stored reservation (unknown and foreign IDs share one `reservation_not_found` error; mismatched event/timeslot gets `reservation_failed`); state, HTTP and client regression tests added.

@@ -44,12 +44,14 @@ func TestMakeReservationErrorCodes(t *testing.T) {
 
 	expectReservationCode(t, "zero size", reserveForCodes("0", "size@example", 0, eventID, ""), errcode.InvalidSize)
 	expectReservationCode(t, "unknown event", reserveForCodes("0", "event@example", 1, "no-such-event", ""), errcode.EventNotFound)
-	expectReservationCode(t, "unknown reservation", reserveForCodes("0", "id@example", 1, eventID, "no-such-id"), errcode.ReservationNotFound)
+	// The session is checked before the reservation ID is looked up.
+	expectReservationCode(t, "unknown reservation without session", reserveForCodes("0", "id@example", 1, eventID, "no-such-id"), errcode.SessionInvalid)
 
 	first := MakeReservation("0", "codes@example", codeFingerprint, crypt.GenerateHash(codeFingerprint), 1, eventID, 1100, "")
 	if first.Error != "" || first.ErrorCode != "" {
 		t.Fatalf("first reservation failed: %q (%q)", first.Error, first.ErrorCode)
 	}
+	expectReservationCode(t, "unknown reservation", reserveForCodes(first.Session, "codes@example", 2, eventID, "no-such-id"), errcode.ReservationNotFound)
 	expectReservationCode(t, "same size amend", reserveForCodes(first.Session, "codes@example", 1, eventID, first.Id), errcode.NoChange)
 	expectReservationCode(t, "amend without session", reserveForCodes("no-such-session", "codes@example", 2, eventID, first.Id), errcode.SessionInvalid)
 	expectReservationCode(t, "registered email without session", reserveForCodes("0", "codes@example", 1, eventID, ""), errcode.EmailTaken)

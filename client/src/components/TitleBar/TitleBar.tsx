@@ -7,7 +7,6 @@ import Spinner from '../Spinner/Spinner';
 import LanguageSelector from '../LanguageSelector/LanguageSelector';
 
 import { logout } from '../../api/api';
-import { clearCookie } from '../../utils/cookie';
 import { useTranslation } from '../../context/useTranslation';
 import { closeEvent, closeView, loggedOut, openLoginDialog, setView } from '../../state/appState';
 
@@ -31,10 +30,8 @@ function TitleBar({title, icon, user, show: show}: Props) {
             const resp = await logout();
             if (resp.Error) {
                 console.warn(resp.Error);
-                return;
             }
-            clearCookie("sessionKey");
-            loggedOut();
+            loggedOut();   // the server clears the session cookie on every logout response
         } catch (error: unknown) {
             const message = error instanceof Error ? error.message : String(error);
             console.warn(message);

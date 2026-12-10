@@ -86,9 +86,9 @@ Together these three layers of security help protect the host system from any fl
     - [ ] Reservation IDs are stored unhashed
 - [ ] emails are stored unencrypted
 - [ ] With `EXTRA_STRICT_SESSIONS` turned off, fingerprinting is ineffective against session forgery
-- [ ] **Session cookie parameters need to be adjusted to achieve maximum security**
-    - [ ] `Secure` cookie parameter
-    - [ ] others [Cookie security](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#cookies)
+- [x] **Session cookie parameters need to be adjusted to achieve maximum security**
+    - [x] `Secure` cookie parameter (can be turned off with `INSECURE_SESSION_COOKIE` for local development only)
+    - [x] others [Cookie security](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#cookies): the server sets the cookie `HttpOnly; SameSite=Lax; Path=/` with `Max-Age`, and the key is not in response bodies
 - [ ] **Frontend has very little input validation**
     - [ ] Dates
     - [ ] Times

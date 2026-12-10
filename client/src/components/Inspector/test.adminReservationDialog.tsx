@@ -48,7 +48,6 @@ function reservation(overrides: Partial<ReservationResponse> = {}): ReservationR
         Timeslot: 4102444800,
         Expiration: 4102444800,
         Error: '',
-        Session: '',
         Event: { ID: 42, Name: 'Alpha Event', DtStart: 4102444800, DtEnd: 4102444800 },
         ...overrides,
     };

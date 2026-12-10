@@ -37,7 +37,7 @@ func TestConcurrentRegistrationCreatesOneClientAndSession(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			<-start
-			responses[i] = postAPI[ware.RegistrationResponse](t, registerUser, body)
+			responses[i], responses[i].SessionKey = postAPISession[ware.RegistrationResponse](t, registerUser, body)
 		}(i)
 	}
 	for range responses {
@@ -84,16 +84,18 @@ func TestConcurrentPasswordChangesRotateToSingleSession(t *testing.T) {
 	fingerprint := "0.0.0.0"
 	hashPrint := crypt.GenerateHash(fingerprint)
 
-	registration := postAPI[ware.RegistrationResponse](t, registerUser,
+	registration, registrationKey := postAPISession[ware.RegistrationResponse](t, registerUser,
 		utils.UnloadJSON(ware.RegisterRequest{User: user, Password: oldPassword, HashPrint: hashPrint}))
 	if registration.Error != "" {
 		t.Fatalf("Could not register user: %s", registration.Error)
 	}
+	registration.SessionKey = registrationKey
 
 	oldKeys := []crypt.Key{registration.SessionKey}
 	for i := 0; i < 2; i++ {
-		auth := postAPI[ware.Authentication](t, loginUser,
+		auth, authKey := postAPISession[ware.Authentication](t, loginUser,
 			utils.UnloadJSON(ware.LoginRequest{User: user, Password: oldPassword, HashPrint: hashPrint}))
+		auth.SessionKey = authKey
 		if !auth.Authenticated {
 			t.Fatalf("Could not create old session: %+v", auth)
 		}
@@ -118,7 +120,7 @@ func TestConcurrentPasswordChangesRotateToSingleSession(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			<-start
-			responses[i] = postAPI[ware.PasswordChangeResponse](t, changePassword, body)
+			responses[i], responses[i].SessionKey = postAPISession[ware.PasswordChangeResponse](t, changePassword, body)
 		}(i)
 	}
 	for range responses {
@@ -184,20 +186,18 @@ func TestConcurrentSessionResumeSurvivesExpiryCulling(t *testing.T) {
 	user := "cull-resume@example.com"
 	fingerprint := "0.0.0.0"
 	hashPrint := crypt.GenerateHash(fingerprint)
-	registration := postAPI[ware.RegistrationResponse](t, registerUser,
+	registration, expiredKey := postAPISession[ware.RegistrationResponse](t, registerUser,
 		utils.UnloadJSON(ware.RegisterRequest{User: user, Password: crypt.Key("password"), HashPrint: hashPrint}))
 	if registration.Error != "" {
 		t.Fatalf("Could not register user: %s", registration.Error)
 	}
-	expiredKey := registration.SessionKey
 
 	time.Sleep(3 * time.Second)
-	login := postAPI[ware.Authentication](t, loginUser,
+	login, liveKey := postAPISession[ware.Authentication](t, loginUser,
 		utils.UnloadJSON(ware.LoginRequest{User: user, Password: crypt.Key("password"), HashPrint: hashPrint}))
 	if !login.Authenticated {
 		t.Fatalf("Could not create live session: %+v", login)
 	}
-	liveKey := login.SessionKey
 
 	keys := []crypt.Key{expiredKey}
 	for i := 0; i < 16; i++ {
@@ -258,6 +258,14 @@ func loadTestConfig(t *testing.T, cfg c.Config) {
 
 func postAPI[R any](t *testing.T, handler http.HandlerFunc, body string) R {
 	t.Helper()
+	response, _ := postAPISession[R](t, handler, body)
+	return response
+}
+
+// postAPISession also returns the session key the response set as a cookie,
+// or "" when it set none.
+func postAPISession[R any](t *testing.T, handler http.HandlerFunc, body string) (R, crypt.Key) {
+	t.Helper()
 	request, err := http.NewRequest(http.MethodPost, "/api", strings.NewReader(body))
 	if err != nil {
 		t.Fatalf("Could not build request: %v", err)
@@ -271,5 +279,11 @@ func postAPI[R any](t *testing.T, handler http.HandlerFunc, body string) R {
 	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
 		t.Fatalf("Could not decode response %q: %v", recorder.Body.String(), err)
 	}
-	return response
+	var key crypt.Key
+	for _, cookie := range recorder.Result().Cookies() {
+		if cookie.Name == "sessionKey" {
+			key = crypt.Key(cookie.Value)
+		}
+	}
+	return response, key
 }

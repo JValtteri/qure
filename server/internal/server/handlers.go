@@ -25,6 +25,7 @@ func loginUser(w http.ResponseWriter, request *http.Request) {
 }
 
 func logoutUser(w http.ResponseWriter, request *http.Request) {
+	clearSessionCookie(w)
 	genericHandler(w, request, ware.AuthenticateRequest{}, ware.Logout, optionalBody)
 }
 
@@ -141,7 +142,7 @@ func genericHandler [R ware.Request, P ware.Response](
 		return
 	}
 	fingerprint := Fingerprint(request)
-	sessionKey := getCookie(request, "sessionKey")
+	sessionKey := getCookie(request, sessionCookieName)
 	appendFields(&req, fingerprint, sessionKey)
 	convertTo(&requestType, req)
 	if validator, ok := any(&requestType).(requestValidator); ok {
@@ -151,5 +152,6 @@ func genericHandler [R ware.Request, P ware.Response](
 		}
 	}
 	response := middlewareFunction(requestType)
+	setIssuedSessionCookie(w, req.SessionKey, response)
 	sendJsonResponse(w, response)
 }

@@ -49,7 +49,6 @@ test("login credentials are submitted through a native form for password manager
         User: "user@example.com",
         Authenticated: true,
         Role: "user",
-        SessionKey: "session-key",
         Error: "",
     });
 
@@ -80,7 +79,6 @@ test("clicking the sign in button submits the form", async () => {
         User: "user@example.com",
         Authenticated: true,
         Role: "user",
-        SessionKey: "session-key",
         Error: "",
     });
 

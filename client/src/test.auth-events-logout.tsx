@@ -53,7 +53,6 @@ describe('App event visibility across auth changes', () => {
                 User: 'admin@example.com',
                 Authenticated: true,
                 Role: 'admin',
-                SessionKey: 'session-key',
                 Error: '',
             };
         });
@@ -81,6 +80,22 @@ describe('App event visibility across auth changes', () => {
         });
     });
 
+    test('logout shows the user logged out even when the session had already ended', async () => {
+        (authenticate as jest.Mock).mockResolvedValue({
+            User: 'user@example.com', Authenticated: true, Role: 'guest', Error: '',
+        });
+        (fetchEvents as jest.Mock).mockResolvedValue([published]);
+        // The server clears the session cookie on every logout response.
+        (logout as jest.Mock).mockResolvedValue({ Error: 'session not found', ErrorCode: 'session_invalid' });
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+        render(<App />);
+        fireEvent.click(await screen.findByText('login.logout'));
+
+        expect(await screen.findByRole('button', { name: 'login.login' })).not.toBeNull();
+        warn.mockRestore();
+    });
+
     test('login reveals drafts after a guest fetch', async () => {
         let loggedIn = false;
         (authenticate as jest.Mock).mockResolvedValue(null);
@@ -93,7 +108,6 @@ describe('App event visibility across auth changes', () => {
                 User: 'admin@example.com',
                 Authenticated: true,
                 Role: 'admin',
-                SessionKey: 'session-key',
                 Error: '',
             };
         });

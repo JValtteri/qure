@@ -201,8 +201,10 @@ func TestHTTPOwnerCanAmendAndCancel(t *testing.T) {
 
 func TestHTTPTemporaryOwnerCanAmendAndCancel(t *testing.T) {
 	f := setupHTTPOwnership(t)
-	made := readReservationResponse(t, callHandler(makeReservation, "/api/user/reserve",
-		reserveRequest("", "http-anonymous@example.com", 1, f.eventA, "")))
+	response := callHandler(makeReservation, "/api/user/reserve",
+		reserveRequest("", "http-anonymous@example.com", 1, f.eventA, ""))
+	made := readReservationResponse(t, response)
+	made.Session = crypt.Key(sessionCookieOf(t, response).Value)
 	if made.Error != "" || made.Session == "" {
 		t.Fatalf("anonymous reserve: session %q error %q", made.Session, made.Error)
 	}

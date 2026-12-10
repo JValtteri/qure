@@ -59,7 +59,6 @@ describe('auth app state flow', () => {
             User: 'admin@example.com',
             Authenticated: true,
             Role: 'admin',
-            SessionKey: 'session-key',
             Error: '',
         });
         openLoginDialog();
@@ -86,7 +85,6 @@ describe('auth app state flow', () => {
 
     test('signup stores the user and closes the dialog', async () => {
         registerUserMock.mockResolvedValue({
-            SessionKey: 'session-key',
             Error: '',
         });
         openLoginDialog();
@@ -132,7 +130,6 @@ describe('auth app state flow', () => {
             User: '',
             Authenticated: false,
             Role: '',
-            SessionKey: '',
             Error: '',
         });
         loginSucceeded('admin@example.com', 'admin');
@@ -153,7 +150,6 @@ describe('auth app state flow', () => {
             User: 'staff@example.com',
             Authenticated: true,
             Role: 'staff',
-            SessionKey: 'session-key',
             Error: '',
         });
         openLoginDialog();

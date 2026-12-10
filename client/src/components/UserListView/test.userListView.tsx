@@ -78,7 +78,7 @@ describe('admin user list reloads', () => {
         api.listAllClients
             .mockResolvedValueOnce([alpha])
             .mockResolvedValueOnce([{ ...alpha, Role: 'staff' }]);
-        api.changeUserRole.mockResolvedValue({ Success: true, SessionKey: '', Error: '' });
+        api.changeUserRole.mockResolvedValue({ Success: true, Error: '' });
 
         renderList();
         await openUser('alpha@example.com');
@@ -149,7 +149,7 @@ describe('admin changes a user password', () => {
     }
 
     test('applying asks for the admin password and then sends the change', async () => {
-        api.adminChangeUserPassword.mockResolvedValue({ Success: true, SessionKey: '', Error: '' });
+        api.adminChangeUserPassword.mockResolvedValue({ Success: true, Error: '' });
         const { setPopupMessage, setShowPopup } = renderList();
         await openUser('alpha@example.com');
 
@@ -201,7 +201,7 @@ describe('admin changes a user password', () => {
 
     test('a rejected admin password shows the server error', async () => {
         api.adminChangeUserPassword.mockResolvedValue({
-            Success: false, SessionKey: '', Error: 'Authentication failed', ErrorCode: 'auth_failed',
+            Success: false, Error: 'Authentication failed', ErrorCode: 'auth_failed',
         });
         const { setPopupMessage, setShowPopup } = renderList();
         await openUser('alpha@example.com');

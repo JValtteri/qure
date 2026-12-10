@@ -23,6 +23,18 @@ type Response interface {
 	ReservationEmailResponse
 }
 
+// SessionIssuer is a response that may carry a session key. The key is never
+// encoded in the response body: the HTTP layer sets it as an HttpOnly cookie
+// when it differs from the session the request came with.
+type SessionIssuer interface {
+	IssuedSession() crypt.Key
+}
+
+func (r RegistrationResponse) IssuedSession() crypt.Key   { return r.SessionKey }
+func (r Authentication) IssuedSession() crypt.Key         { return r.SessionKey }
+func (r PasswordChangeResponse) IssuedSession() crypt.Key { return r.SessionKey }
+func (r ReservationResponse) IssuedSession() crypt.Key    { return r.Session }
+
 // ReservationEmailResponse carries a reservation owner's email. It is sent
 // only on an explicit, logged admin request.
 type ReservationEmailResponse struct {
@@ -32,7 +44,7 @@ type ReservationEmailResponse struct {
 }
 
 type RegistrationResponse struct {
-	SessionKey	crypt.Key
+	SessionKey	crypt.Key			`json:"-"` // set as a cookie by the HTTP layer, never in the body
 	Role		string
 	Error		string
 	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
@@ -50,7 +62,7 @@ type Authentication struct {
 	User			string
 	Authenticated	bool
 	Role			string
-	SessionKey		crypt.Key
+	SessionKey		crypt.Key			`json:"-"` // set as a cookie by the HTTP layer, never in the body
 	Error			string
 	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
 	ErrorParams	map[string]string	`json:",omitempty"` // values for the translated message
@@ -68,7 +80,7 @@ type ReservationResponse struct {
 	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
 	ErrorParams	map[string]string	`json:",omitempty"` // values for the translated message
 	Event 		Event
-	Session		crypt.Key
+	Session		crypt.Key			`json:"-"` // set as a cookie by the HTTP layer, never in the body
 }
 
 // EventDetailResponse is one event plus whether the caller is signed up as
@@ -96,7 +108,7 @@ type SuccessResponse struct {
 
 type PasswordChangeResponse struct {
 	Success		bool
-	SessionKey	crypt.Key
+	SessionKey	crypt.Key			`json:"-"` // set as a cookie by the HTTP layer, never in the body
 	Error		string
 	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
 	ErrorParams	map[string]string	`json:",omitempty"` // values for the translated message

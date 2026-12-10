@@ -58,7 +58,6 @@ function reservation(id: string, name: string): ReservationResponse {
         Timeslot: 4102444800, // 2100-01-01, safely in the future
         Expiration: 4102444800,
         Error: '',
-        Session: '',
         Event: { ID: 1, Name: name, DtStart: 4102444800, DtEnd: 4102444800 },
     };
 }

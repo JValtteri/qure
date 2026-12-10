@@ -50,6 +50,7 @@ If a value is not present in config.json the server uses default value. Default 
 | `MAX_PENDIG_RESERVATION_TIME` | `600` (10 min) | Seconds to wait for reservation confirmation |
 | `RESERVATION_OVERTIME` | `3600` (1h) | How much past reservation start time reservation is kept in system |
 | `EXTRA_STRICT_SESSIONS` | `false` | Detect session key forgery. High resource useage |
+| `INSECURE_SESSION_COOKIE` | `false` | **Local development over plain HTTP only.** Drops the `Secure` flag from the session cookie. See [Session Cookie](#session-cookie) |
 
 #### Advanced Server Settings
 
@@ -88,6 +89,14 @@ The recommended approach, however, is to use a reverse proxy, like [caddy](https
 `MIN_PASSWORD_LENGTH` allows you to set the minimum allowed password length. This does not affect existing passwords.
 
 `MAX_SESSION_AGE` how long can a user stay logged in before having to login again.
+
+#### Session Cookie
+
+The server sets the session cookie itself when a session is created or rotated (login, registration, a reservation made without an account, and password change), and clears it on logout. The cookie is `HttpOnly; Secure; SameSite=Lax; Path=/`, and its `Max-Age` is `MAX_SESSION_AGE`. Scripts in the page cannot read it, and the session key never appears in API response bodies.
+
+Browsers only send a `Secure` cookie over HTTPS (and to `http://localhost`). If you develop against the server over plain HTTP on another host name or address, set `INSECURE_SESSION_COOKIE` to `true` so logging in works there.
+
+**Never set `INSECURE_SESSION_COOKIE` on a deployed server.** Without `Secure`, the session cookie can be sent, and stolen, over an unencrypted connection. Use TLS, either directly or through a reverse proxy, and leave this setting at its default `false`.
 
 #### Rate Limiter
 

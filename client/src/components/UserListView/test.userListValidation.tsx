@@ -148,7 +148,7 @@ describe('admin user list validation', () => {
 
     test('admin delete success popup is translated', async () => {
         api.listAllClients.mockResolvedValue([client('alpha', 'guest')]);
-        api.adminDeleteUser.mockResolvedValue({ Success: true, SessionKey: '', Error: '' });
+        api.adminDeleteUser.mockResolvedValue({ Success: true, Error: '' });
 
         const setPopupMessage = await confirmAdminDelete();
 
@@ -157,7 +157,7 @@ describe('admin user list validation', () => {
 
     test('admin delete backend error popup is translated', async () => {
         api.listAllClients.mockResolvedValue([client('alpha', 'guest')]);
-        api.adminDeleteUser.mockResolvedValue({ Success: false, SessionKey: '', Error: 'Authentication failed', ErrorCode: 'auth_failed' });
+        api.adminDeleteUser.mockResolvedValue({ Success: false, Error: 'Authentication failed', ErrorCode: 'auth_failed' });
 
         const setPopupMessage = await confirmAdminDelete();
 

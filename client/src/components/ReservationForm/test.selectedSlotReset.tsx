@@ -40,7 +40,7 @@ describe('ReservationForm selected slot reset', () => {
         jest.clearAllMocks();
         makeReservationMock.mockResolvedValue({
             Id: 'r1', EventID: 'b', ClientID: 'c', Size: 1, Confirmed: 1,
-            Timeslot: 200, Expiration: 0, Error: '', Session: '',
+            Timeslot: 200, Expiration: 0, Error: '',
             Event: { ID: 2, Name: 'B', DtStart: 200, DtEnd: 300 },
         } as never);
     });

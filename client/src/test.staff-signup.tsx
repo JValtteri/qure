@@ -98,13 +98,15 @@ describe('staff sign-up toggle', () => {
         expect(await screen.findByText('0 / 3')).toHaveClass('staff-count-none');
         expect(staffRow()).toBeVisible();
 
+        expect(screen.getByRole('button', { name: 'event.signup' })).not.toHaveClass('red-button');
         fireEvent.click(screen.getByRole('button', { name: 'event.signup' }));
         const cancelButton = await screen.findByRole('button', { name: 'event.cancel-signup' });
+        expect(cancelButton).toHaveClass('red-button');
         expect(staffSignupMock).toHaveBeenCalledWith('1');
         expect(screen.getByText('1 / 3')).toHaveClass('staff-count-low');
 
         fireEvent.click(cancelButton);
-        expect(await screen.findByRole('button', { name: 'event.signup' })).toBeInTheDocument();
+        expect(await screen.findByRole('button', { name: 'event.signup' })).not.toHaveClass('red-button');
         expect(staffCancelMock).toHaveBeenCalledWith('1');
         expect(screen.getByText('0 / 3')).toBeInTheDocument();
     });

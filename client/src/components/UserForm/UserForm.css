@@ -76,12 +76,16 @@
     border-top-color: var(--focus-color);
 }
 
-.tabs > button.selected,
-.tabs > button.selected:hover {
+.tabs > button.selected {
     color: var(--font-color);
     background-color: var(--element-color);
     border-color: var(--boarder-color) !important;
     border-top: 3px solid var(--focus-color) !important;
+    border-bottom-color: var(--element-color) !important;
+}
+
+.tabs > button.selected:hover {
+    border-top-color: var(--active-color) !important;
     border-bottom-color: var(--element-color) !important;
 }
 

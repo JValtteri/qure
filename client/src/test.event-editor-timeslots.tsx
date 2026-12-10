@@ -157,11 +157,13 @@ describe('event editor timeslot flow', () => {
         setInput('event-desctiption', 'Long');
         setInput('group-size-0', '1');
 
-        // Add a row but leave its time empty.
+        // Add a row and clear its default time.
         fireEvent.click(screen.getByRole('button', { name: '+' }));
         await waitFor(() => {
             expect(document.querySelectorAll('.timeslot-editor-row')).toHaveLength(2);
         });
+        const addedTime = document.querySelectorAll<HTMLInputElement>('.timeslot-editor-row input[data-time-input]')[1];
+        fireEvent.change(addedTime, { target: { value: '' } });
 
         fireEvent.click(screen.getByRole('button', { name: 'event.publish' }));
 

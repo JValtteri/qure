@@ -16,14 +16,18 @@ Fix a selected set of findings from the OWASP Top 10:2025 security audit of comm
 | F-07 | 05, 06 | Fix as recommended. Email confirmation is out of scope until mail delivery exists. |
 | F-10 | 07 | Fix as recommended |
 | F-12 | 08 | Fix as recommended |
+| (follow-up) | 09 | Tell a throttled user when to try again |
+| (follow-up) | 10 | Documentation: HTTPS is required (reverse proxy or built-in TLS). No code change. |
+| F-07 follow-up | 11 | Trusted-device cookie so returning users are never locked out; shorter maximum login back-off (5 min) |
+| F-03 | 12 | Fix as recommended: trusted-proxy client IP resolution |
 
 ## Out of scope
 
-Every other audit finding (F-03, F-08, F-09, F-11, F-13 to F-21), and the parts of F-04 and F-06 not listed above. That means random event IDs, and hiding reservation IDs from staff views.
+Every other audit finding (F-08, F-09, F-11, F-13 to F-21), and the parts of F-04 and F-06 not listed above. That means random event IDs, and hiding reservation IDs from staff views.
 
 ## Sequencing
 
-The maintainer wants a linear history with rebases only. The tickets form a single chain (01 → 02 → … → 08), so no two tickets that touch the same code are in flight at once. Start each ticket's branch from the previous ticket's merged result.
+The maintainer wants a linear history with rebases only. The tickets form a single chain (01 → 02 → … → 12), so no two tickets that touch the same code are in flight at once. Start each ticket's branch from the previous ticket's merged result.
 
 ## Tests
 

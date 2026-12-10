@@ -39,16 +39,61 @@
     margin: 24px;
 }
 
-#top-tabs {
-    margin-top: 2em;
-}
-
 .collapsed-frame {
     padding: 0.6em 1px 1px 1px;
 }
 
+/* Tabs: a row of buttons sitting on a baseline, the selected one opening into the panel below */
 .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 4px;
+    padding: 0 0.6em;
+    border-bottom: 1px solid var(--boarder-color);
     text-align: left;
+}
+
+.tabs[hidden],
+.tabs > button[hidden] {
+    display: none;
+}
+
+.tabs > button {
+    position: relative;
+    margin: 0 0 -1px 0;
+    border-radius: 8px 8px 0 0;
+    border: 1px solid transparent;
+    border-top: 3px solid var(--boarder-color);
+    border-bottom: 1px solid var(--boarder-color);
+    background-color: transparent;
+    color: var(--secondary-font-color);
+}
+
+.tabs > button:enabled:hover {
+    color: var(--font-color);
+    border-color: var(--boarder-color) var(--boarder-color) var(--boarder-color);
+    border-top-color: var(--focus-color);
+}
+
+.tabs > button.selected,
+.tabs > button.selected:hover {
+    color: var(--font-color);
+    background-color: var(--element-color);
+    border-color: var(--boarder-color) !important;
+    border-top: 3px solid var(--focus-color) !important;
+    border-bottom-color: var(--element-color) !important;
+}
+
+/* The panel below a tab row continues from its baseline */
+.tab-panel {
+    border-top: none;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+#top-tabs {
+    margin-top: 2em;
 }
 
 @media (max-width: 800px) {

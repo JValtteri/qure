@@ -8,11 +8,15 @@ Add per-account failure throttling: after a small number of consecutive failed l
 
 **Blocked by:** 04 (login and session code changed in 03 and 04; kept sequential for a linear history).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Login with an unknown email runs one Argon2id comparison and returns the same error code and message as a wrong password for a known email.
-- [ ] After N consecutive failures for one account (N configurable, with a sensible default), further attempts within the back-off window are rejected without a password comparison, even with the correct password.
-- [ ] The back-off window grows with repeated failures up to a cap, and a successful login after the window resets the counter.
-- [ ] Throttling one account does not affect logins to other accounts.
-- [ ] Throttle state is bounded in size and cleaned up, so it cannot be grown without limit by trying random emails.
-- [ ] Tests cover the unknown/known parity (same response, hash work done), throttling, back-off and reset. They pass with `-race`.
+- [x] Login with an unknown email runs one Argon2id comparison and returns the same error code and message as a wrong password for a known email.
+- [x] After N consecutive failures for one account (N configurable, with a sensible default), further attempts within the back-off window are rejected without a password comparison, even with the correct password.
+- [x] The back-off window grows with repeated failures up to a cap, and a successful login after the window resets the counter.
+- [x] Throttling one account does not affect logins to other accounts.
+- [x] Throttle state is bounded in size and cleaned up, so it cannot be grown without limit by trying random emails.
+- [x] Tests cover the unknown/known parity (same response, hash work done), throttling, back-off and reset. They pass with `-race`.
+
+## Comments
+
+- Resolved on branch sa-05: unknown emails are compared against a dummy Argon2id hash, and a new in-memory, size-bounded per-email throttle (server/internal/throttle, `LOGIN_THROTTLE_*` settings) refuses logins during a back-off window that doubles up to a cap.

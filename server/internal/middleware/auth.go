@@ -14,13 +14,30 @@ import (
 )
 
 
-// Login with a regular account
+// Login with a regular account.
+//
+// An unknown email, a wrong password and a throttled account all return the
+// same empty Authentication. An unknown email is compared against a dummy
+// hash, so it costs the same Argon2id work as a known one; a throttled
+// attempt is refused before any comparison, even with the right password.
 func Login(rq LoginRequest) (Authentication) {
+    limiter := loginThrottle.Load()
+    if !limiter.Allow(rq.User) {
+        log.Printf("Login for '%v' refused: too many failed attempts\n", rq.User)
+        return Authentication{}
+    }
     client, found := state.GetClientByEmail(rq.User)
     if !found {
+        crypt.CompareToDummyHash(rq.Password)
+        limiter.Failure(rq.User)
         return Authentication{}
     }
     auth := checkPasswordAuthentication(client, rq.Password, rq.HashPrint)
+    if auth.Authenticated {
+        limiter.Success(rq.User)
+    } else if auth.ErrorCode == "" {
+        limiter.Failure(rq.User)
+    }
     return auth
 }
 

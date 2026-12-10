@@ -38,6 +38,10 @@ type Config struct {
 	RATE_LIMIT_RESET_MINUTES	float32			// Interval to clear reset limiters (to purge old clients and reset counters)
 	RATE_LIMIT_ALERT			uint64			// Exceeding this number of blocked requests triggers an alert in log with offending IP address and blocked request count at last limit reset
 	REQUEST_SIZE_LIMIT			int64			// Maximum allowed request size in bytes. This is to protect from excessively large requests
+	LOGIN_THROTTLE_MAX_FAILURES	int				// Consecutive failed logins to one account before further attempts are refused for a while
+	LOGIN_THROTTLE_BASE_SECONDS	int				// First back-off window in seconds; doubles with each further failure
+	LOGIN_THROTTLE_MAX_SECONDS	int				// Cap for the back-off window in seconds
+	LOGIN_THROTTLE_MAX_ENTRIES	int				// Most accounts (emails) tracked by the login throttle at once
 }
 
 // loadedConfig is set by LoadConfig at startup and is read-only afterwards.
@@ -70,6 +74,10 @@ var loadedConfig = Config{
 	RATE_LIMIT_RESET_MINUTES:		60,
 	RATE_LIMIT_ALERT:				300,
 	REQUEST_SIZE_LIMIT:				30720,
+	LOGIN_THROTTLE_MAX_FAILURES:	5,
+	LOGIN_THROTTLE_BASE_SECONDS:	30,
+	LOGIN_THROTTLE_MAX_SECONDS:		60*15,
+	LOGIN_THROTTLE_MAX_ENTRIES:		10000,
 }
 
 // LoadConfig reads startup settings. It must be called before the server

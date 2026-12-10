@@ -84,8 +84,10 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
     const detailsGeneration = useRef(0);
 
     // Dialog state information
-    const [dialogText, setDialogText] = useState("---nothing---");
+    const [dialogText, setDialogText] = useState("");
     const [confiramtionDialogVisible, setConfirmationDialogVisible] = useState(false);
+    // After a successful save the dialog confirms it, and Ok closes the editor.
+    const [closeOnDialogHide, setCloseOnDialogHide] = useState(false);
 
     const eventId = show.value.eventID;
     const refreshToken = requestedUpdate?.value ?? false;
@@ -127,7 +129,7 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
             Timeslots: timeslotRows.map((_, index) => `group-size-${index}`),
         });
         console.warn(requestErrorMessage(error));
-        setDialogText(`${requestErrorText(t, error)}\n`);
+        setDialogText(requestErrorText(t, error));
         setConfirmationDialogVisible(true);
     };
 
@@ -143,7 +145,7 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
         ]);
 
         if (timeslotRows.length > MAX_TIMESLOTS) {
-            setDialogText(`Too many timeslots. Maximum is ${MAX_TIMESLOTS}.\n`);
+            setDialogText(t("error.too many timeslots", { max: String(MAX_TIMESLOTS) }));
             setConfirmationDialogVisible(true);
             return;
         }
@@ -179,31 +181,36 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
             }
 
             const timeslots = buildTimeslotPayload(timeslotRows, startDate, startTime);
-            if (eventId == "none") {
-                makeEvent(eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
-                    .then((value) => {
-                        clearInvalidTimeInputs(document);
-                        setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error ? serverErrorText(t, value) : ""}`);
-                        clearForm();
-                        closeView();
-                        void update();
-                    })
-                    .catch(handleSaveError);
-            } else {
-                editEvent(eventId, eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
-                    .then((value) => {
-                        clearInvalidTimeInputs(document);
-                        setDialogText(`Event created.\nEvent ID: ${value.EventID}\n${value.Error ? serverErrorText(t, value) : ""}`);
-                        clearForm();
-                        closeView();
-                        void update();
-                    })
-                    .catch(handleSaveError);
-                setConfirmationDialogVisible(true);
-            }
+            const isNewEvent = eventId == "none";
+            const save = isNewEvent
+                ? makeEvent(eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots)
+                : editEvent(eventId, eventName, shortDesc, longDesc, startTT, endTT, draft, 0, timeslots);
+            save
+                .then((value) => {
+                    if (value.Error) {
+                        // Keep the editor open so nothing typed is lost.
+                        setDialogText(serverErrorText(t, value));
+                        setConfirmationDialogVisible(true);
+                        return;
+                    }
+                    clearInvalidTimeInputs(document);
+                    setDialogText(t(isNewEvent ? "event.created" : "event.saved"));
+                    setCloseOnDialogHide(true);
+                    setConfirmationDialogVisible(true);
+                    void update();
+                })
+                .catch(handleSaveError);
         } catch (error) {
             console.error(error);
             console.error(`Failed to create timestamp from: '${startDate}', '${startTime}', '${endTime}'`);
+        }
+    };
+
+    const handleDialogHide = () => {
+        setConfirmationDialogVisible(false);
+        if (closeOnDialogHide) {
+            clearForm();
+            closeView();
         }
     };
 
@@ -260,7 +267,7 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
                     <button id="save" className="yellow" onClick={() => handleSaveEvent(true)}>{t("event.save-draft")}</button>
                 </div>
             </Frame>
-            <Popup show={confiramtionDialogVisible} onHide={() => setConfirmationDialogVisible(false)}>
+            <Popup show={confiramtionDialogVisible} onHide={handleDialogHide}>
                 {dialogText}
             </Popup>
         </>

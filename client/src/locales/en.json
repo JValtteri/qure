@@ -36,7 +36,9 @@
         "timeslots": "Timeslots",
         "publish": "Publish",
         "save-draft": "Save as Draft",
-        "group-size": "Group Size"
+        "group-size": "Group Size",
+        "created": "Event created.",
+        "saved": "Changes saved."
     },
     "login": {
         "login": "Sign In",
@@ -83,7 +85,8 @@
         },
         "password-length": "Error: Password length must be at least {size} characters",
         "reservation failed": "Reservation Failed",
-        "invalid size": "Group size must be between {min} and {max}."
+        "invalid size": "Group size must be between {min} and {max}.",
+        "too many timeslots": "Too many timeslots. The maximum is {max}."
     },
     "warning": {
         "deleting event": "Deleting Event",

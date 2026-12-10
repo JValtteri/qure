@@ -36,7 +36,9 @@
         "timeslots": "Tidsluckor",
         "publish": "Publicera",
         "save-draft": "Spara som utkast",
-        "group-size": "Gruppstorlek"
+        "group-size": "Gruppstorlek",
+        "created": "Evenemanget har skapats.",
+        "saved": "Ändringarna har sparats."
     },
     "login": {
         "login": "Logga In",
@@ -83,7 +85,8 @@
         },
         "password-length": "Lösenordets längd {size} tecken",
         "reservation failed": "Bokning misslyckades",
-        "invalid size": "Gruppstorleken måste vara mellan {min} och {max}."
+        "invalid size": "Gruppstorleken måste vara mellan {min} och {max}.",
+        "too many timeslots": "För många tidsluckor. Högst {max} tillåts."
     },
     "warning": {
         "deleting event": "Tar bort händelse",

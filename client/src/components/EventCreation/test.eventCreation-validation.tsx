@@ -5,6 +5,7 @@ import { signal } from '@preact/signals-react';
 
 import { editEvent, fetchEvent, makeEvent } from '../../api/api';
 import { ApiValidationError } from '../../api/apiError';
+import { show as appView } from '../../state/appState';
 import EventCreation from './EventCreation';
 import TimeslotEditor, { type TimeslotRow } from './TimeslotEditor/TimeslotEditor';
 
@@ -147,7 +148,7 @@ describe('EventCreation client limits', () => {
         fireEvent.click(screen.getByText('event.save-draft'));
 
         expect(editEventMock).not.toHaveBeenCalled();
-        expect(await screen.findByText(/Too many timeslots/)).toBeInTheDocument();
+        expect(await screen.findByText('error.too many timeslots')).toBeInTheDocument();
     });
 });
 
@@ -257,5 +258,60 @@ describe('TimeslotEditor caps', () => {
 
         rerender(<TimeslotEditor startTime="09:00" rows={rows(100)} onChange={jest.fn()} />);
         expect(screen.getByRole('button', { name: '+' })).toBeDisabled();
+    });
+});
+
+describe('EventCreation save result dialog', () => {
+    // closeView() resets the app-wide view signal, not the one passed as a prop.
+    beforeEach(() => {
+        jest.clearAllMocks();
+        appView.value = { eventID: 'none', view: 'editor' };
+    });
+
+    test('creating an event confirms it and closes the editor on Ok', async () => {
+        makeEventMock.mockResolvedValue({ EventID: 7, Error: '' } as never);
+        const { update } = renderEditor();
+        fillRequiredFields();
+
+        fireEvent.click(screen.getByText('event.publish'));
+
+        expect(await screen.findByText('event.created')).toBeInTheDocument();
+        expect(appView.value.view).toBe('editor');
+        expect(update).toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'common.ok' }));
+        expect(appView.value.view).toBe('');
+    });
+
+    test('saving an edited event confirms the save', async () => {
+        fetchEventMock.mockResolvedValue({
+            ID: 42, Name: 'Existing', ShortDescription: 'Short', LongDescription: 'Long', Draft: false,
+            DtStart: 4102444800, DtEnd: 4102448400, StaffSlots: 0, Staff: 0,
+            Timeslots: { 4102444800: { Size: 1, Reserved: 0 } },
+        } as never);
+        editEventMock.mockResolvedValue({ EventID: 42, Error: '' } as never);
+        renderEditEditor('42');
+        await waitFor(() => expect(document.getElementById('event-name')).toHaveValue('Existing'));
+
+        fireEvent.click(screen.getByText('event.publish'));
+
+        expect(await screen.findByText('event.saved')).toBeInTheDocument();
+        expect(screen.queryByText('event.created')).not.toBeInTheDocument();
+    });
+
+    test('a server error is shown translated and keeps the editor open', async () => {
+        makeEventMock.mockResolvedValue({ EventID: 0, Error: 'Authentication failed', ErrorCode: 'auth_failed' } as never);
+        const { update } = renderEditor();
+        fillRequiredFields();
+
+        fireEvent.click(screen.getByText('event.publish'));
+
+        expect(await screen.findByText('server-error.auth_failed')).toBeInTheDocument();
+        expect(screen.queryByText(/event\.created/)).not.toBeInTheDocument();
+        expect(update).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'common.ok' }));
+        expect(appView.value.view).toBe('editor');
+        expect(document.getElementById('event-name')).toHaveValue('New event');
     });
 });

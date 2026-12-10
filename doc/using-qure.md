@@ -45,6 +45,7 @@ You can access **account settings,** **reservation** and **admin tools** by clic
 - [List All Users](#all-users)
 - [Delete User](#deleting-a-user)
 - [Change User Role](#changeing-a-users-role)
+- [Change User Password](#changing-a-users-password)
 - [Create New Event](#creating-an-event)
 - [Editing an Event](#editing-and-event)
 
@@ -62,13 +63,16 @@ You can search for a specific ID by typeing it in the search field.
 ### All Users
 The second tab is **All Users**. It is only available to full **admin users**. **Opening the tab counts as PII access**. To comply with GDPR, there must be a good reason to access the list. **This action is logged**.
 
-From the list, you can select a user. A detail card of the user is shown. From the card you can **delete the user** or **change its role**.
+From the list, you can select a user. A detail card of the user is shown. From the card you can **delete the user**, **change its role** or **change its password**.
 
 ### Deleting a User
 To delete a user, you must be a full admin user. Open **Settings -> Admin tools -> All Users** and select the user you want to delete. Click **Delete**. You are asked to enter your admin password to confirm the deletion. **This action is logged.** When a user is deleted by the user or an admin, all data related to the user is removed from the system.
 
 ### Changeing a User's Role
 To change the role of a user, you must be a full admin user. Open **Settings -> Admin tools -> All Users** and select the user you want to modify. Click the ✏️ icon next to the role. Select the desired role from the drop down menu. You are asked to enter your admin password to confirm. **This action is logged.**
+
+### Changing a User's Password
+To change the password of a user, you must be a full admin user. Open **Settings -> Admin tools -> All Users** and select the user. Click **Change password**, enter the new password twice and click **Apply**. You are asked to enter your admin password to confirm. The user is signed out everywhere and must log in with the new password. **This action is logged.**
 
 ### Creating an Event
 To create an event, you need to be logged in as an administrator. Click the card with the ➕ symbol on it to open a new event editor. All fields (except *short description*) must be filled to save the event. Event can be either **Published** or **Saved as a Draft**. A draft is visible only to administrators, while Published events are visible to anyone.

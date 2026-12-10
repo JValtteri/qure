@@ -104,6 +104,10 @@ func adminChangeUserRole(w http.ResponseWriter, request *http.Request) {
 	genericHandler(w, request, ware.RoleChangeRequest{}, ware.AdminChangeUserRole, requiredBody)
 }
 
+func adminChangeUserPassword(w http.ResponseWriter, request *http.Request) {
+	genericHandler(w, request, ware.PasswordChangeRequest{}, ware.AdminChangeUserPassword, requiredBody)
+}
+
 func adminAmendReservation(w http.ResponseWriter, request *http.Request) {
 	genericHandler(w, request, ware.AdminReservationRequest{}, ware.AdminAmendReservation, requiredBody)
 }

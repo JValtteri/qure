@@ -398,6 +398,25 @@ export async function changeUserRole(
     return respBody;
 }
 
+/**
+ * Sets a new password for another user. `adminPassword` is the acting admin's
+ * own password, which confirms the change. The user's sessions all end.
+ */
+export async function adminChangeUserPassword(
+    targetUsername: string,
+    newPassword:    string,
+    adminPassword:  string,
+): Promise<SuccessResponse> {
+    const body = {
+        User:        targetUsername,
+        Password:    adminPassword,
+        NewPassword: newPassword
+    };
+    const response = await generalRequest("/api/admin/user/password", "POST", body);
+    const respBody = await response.json() as SuccessResponse;
+    return respBody;
+}
+
 export async function adminGetUserReservations(
     targetUsername: string,
     password:       string,

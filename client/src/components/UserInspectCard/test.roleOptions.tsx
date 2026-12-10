@@ -27,6 +27,7 @@ function renderCard(role: string) {
             hidden={false}
             onDelete={jest.fn()}
             onRoleChange={jest.fn()}
+            onChangePassword={jest.fn()}
             onClose={jest.fn()}
         />
     );

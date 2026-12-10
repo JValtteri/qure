@@ -57,7 +57,9 @@
         "new-password": "Nytt lösenord",
         "confirm-password": "Bekräfta lösenord",
         "delete account": "Radera konto",
-        "confirm delete account": "Bekräfta borttagning"
+        "confirm delete account": "Bekräfta borttagning",
+        "change password": "Byt lösenord",
+        "change password for": "Nytt lösenord för '{name}'"
     },
     "tools": {
         "reservations": "Bokningar",
@@ -67,7 +69,8 @@
         "Role": "Roll",
         "no-matches": "Inga träffar",
         "select-event": "Välj händelse att granska",
-        "search": "Sök {name}"
+        "search": "Sök {name}",
+        "admin password": "Ditt administratörslösenord"
     },
     "notification": {
         "success": "Lyckades",
@@ -100,7 +103,8 @@
         "confirm-delete-account": "Är du säker på att du vill ta bort kontot '{name}'?",
         "no-takebacks": "Detta kan inte återkallas!",
         "changeing role": "Ändrar '{name}' roll till '{role}'",
-        "are you sure": "Är du säker på att du vill göra detta?"
+        "are you sure": "Är du säker på att du vill göra detta?",
+        "changing password": "Byter lösenord för '{name}'"
     },
     "server-error": {
         "invalid_request": "Ogiltig begäran. Kontrollera formuläret och försök igen.",

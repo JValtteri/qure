@@ -111,6 +111,21 @@ func ChangeClientPassword(clientID crypt.ID, password crypt.Key) error {
 	return nil
 }
 
+// ResetClientPassword replaces a client's password without knowing the old one
+// and ends all of the client's sessions, so a reset locks out anyone still
+// signed in with the old password. The slow hash is made before the lock.
+func ResetClientPassword(clientID crypt.ID, password crypt.Key) error {
+	newHash := crypt.GenerateHash(password)
+	defer lockClientsWrite()()
+	client, found := getClientByIDLocked(clientID)
+	if !found {
+		return ErrClientNotFound
+	}
+	client.Password = newHash
+	clearSessionsLocked(client)
+	return nil
+}
+
 func ChangeClientRole(clientID crypt.ID, role string) error {
 	defer lockClientsWrite()()
 	client, found := getClientByIDLocked(clientID)

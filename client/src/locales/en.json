@@ -59,7 +59,11 @@
         "delete account": "Delete Account",
         "confirm delete account": "Confirm Delete Account",
         "change password": "Change password",
-        "change password for": "New password for '{name}'"
+        "change password for": "New password for '{name}'",
+        "set password title": "Set a password for your booking",
+        "set password info": "If you don't set a password, your reservation ID is your password. Log in with your email and password to view, change or cancel your booking.",
+        "skip": "Skip",
+        "password set": "Password set. Log in with your email and your new password."
     },
     "tools": {
         "reservations": "Reservations",

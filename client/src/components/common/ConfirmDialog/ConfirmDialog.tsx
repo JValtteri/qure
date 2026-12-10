@@ -13,17 +13,18 @@ interface Props {
     onCancel:           ()=>void,
     onConfirm:          ()=>void,
     confirmBtnName?:    string,
-    confirmBtnClass?:   string
+    confirmBtnClass?:   string,
+    cancelBtnName?:     string
 }
 
-function ConfirmDialog({hidden, className, children, onCancel, onConfirm, confirmBtnName, confirmBtnClass}: Props) {
+function ConfirmDialog({hidden, className, children, onCancel, onConfirm, confirmBtnName, confirmBtnClass, cancelBtnName}: Props) {
     const {t} = useTranslation()
     return (
         <Dialog hidden={hidden} className={className}>
             {children}
             <div className='grid confirm-buttons'>
                 <button className={confirmBtnClass} onClick={ onConfirm }>{confirmBtnName ? confirmBtnName : t("common.confirm") }</button>
-                <button onClick={ onCancel }>{t("common.cancel")}</button>
+                <button onClick={ onCancel }>{cancelBtnName ? cancelBtnName : t("common.cancel")}</button>
             </div>
         </Dialog>
     )

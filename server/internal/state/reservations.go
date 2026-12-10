@@ -107,8 +107,10 @@ func MakeReservation(
 	}
 
 	// An anonymous reservation can log in using its reservation ID as password.
-	// This happens in the same transaction that creates the booking.
-	if isTempClient(client) {
+	// This happens in the same transaction that creates the temporary client,
+	// and only then: a later booking in the same session must not overwrite a
+	// password the booker chose.
+	if createdTempClient {
 		client.Password = crypt.GenerateHash(crypt.Key(reservation.Id))
 	}
 
@@ -244,10 +246,6 @@ func uniqueReservationIDLocked(length int) (crypt.ID, error) {
 			return exists
 		},
 	)
-}
-
-func isTempClient(client *model.Client) bool {
-	return client.IsTemporary
 }
 
 // newReservationObjectLocked requires the event lock. It keeps the stored

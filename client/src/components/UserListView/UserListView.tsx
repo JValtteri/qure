@@ -10,7 +10,7 @@ import GenericTable from '../common/GenericTable/GenericTable';
 import UserInspectCard from '../UserInspectCard/UserInspectCard';
 import ConfirmDeleteDialog from '../ConfirmDeleteDialog/ConfirmDeleteDialog';
 import ConfirmRoleDialog from '../ConfirmRoleDialog/ConfirmRoleDialog';
-import AdminPasswordDialog from '../AdminPasswordDialog/AdminPasswordDialog';
+import NewPasswordDialog from '../NewPasswordDialog/NewPasswordDialog';
 import ConfirmPasswordChangeDialog from '../ConfirmPasswordChangeDialog/ConfirmPasswordChangeDialog';
 
 
@@ -177,9 +177,10 @@ function UserListView({active, setShowPopup, setPopupMessage}: Props) {
                     setShowRoleDialog(false);
                 }}
             />
-            <AdminPasswordDialog
+            <NewPasswordDialog
                 hidden={!showPasswordDialog}
-                userName={targetClient.Email}
+                idPrefix="admin"
+                title={t("user.change password for", {name: targetClient.Email})}
                 onApply={handlePasswordApply}
                 onCancel={closePasswordDialogs}
             />

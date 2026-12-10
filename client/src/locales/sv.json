@@ -59,7 +59,11 @@
         "delete account": "Radera konto",
         "confirm delete account": "Bekräfta borttagning",
         "change password": "Byt lösenord",
-        "change password for": "Nytt lösenord för '{name}'"
+        "change password for": "Nytt lösenord för '{name}'",
+        "set password title": "Ange ett lösenord för din bokning",
+        "set password info": "Om du inte anger ett lösenord är ditt boknings-ID ditt lösenord. Logga in med din e-postadress och ditt lösenord för att se, ändra eller avboka din bokning.",
+        "skip": "Hoppa över",
+        "password set": "Lösenordet är angivet. Logga in med din e-postadress och ditt nya lösenord."
     },
     "tools": {
         "reservations": "Bokningar",

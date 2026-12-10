@@ -1,16 +1,6 @@
 package middleware
 
-import (
-	"strings"
-	"unicode/utf8"
-)
-
-const (
-	authValidationUserMaxLength     = 254
-	authValidationPasswordMaxLength = 128
-)
-
-var authValidationAllowedRoles = map[string]struct{}{
+var allowedRoles = map[string]struct{}{
 	"guest": {},
 	"user":  {},
 	"staff": {},
@@ -19,79 +9,56 @@ var authValidationAllowedRoles = map[string]struct{}{
 
 // Validate applies cheap, DoS-justified caps for login requests.
 // It runs on a pointer so trimmed fields are seen by the middleware function.
-func (r *LoginRequest) Validate(_ string) map[string]string {
-	fields := map[string]string{}
-	validateAuthUser(&r.User, fields)
-	validateAuthPassword("Password", string(r.Password), fields)
+func (r *LoginRequest) Validate(_ string) FieldErrors {
+	fields := FieldErrors{}
+	checkUser(fields, &r.User, required)
+	checkPassword(fields, "Password", r.Password)
 	return fields
 }
 
 // Validate applies cheap, DoS-justified caps for registration requests.
 // It runs on a pointer so trimmed fields are seen by the middleware function.
-func (r *RegisterRequest) Validate(_ string) map[string]string {
-	fields := map[string]string{}
-	validateAuthUser(&r.User, fields)
-	validateAuthPassword("Password", string(r.Password), fields)
+func (r *RegisterRequest) Validate(_ string) FieldErrors {
+	fields := FieldErrors{}
+	checkUser(fields, &r.User, required)
+	checkPassword(fields, "Password", r.Password)
 	return fields
 }
 
 // Validate applies cheap, DoS-justified caps for password changes.
 // It runs on a pointer so trimmed fields are seen by the middleware function.
-func (r *PasswordChangeRequest) Validate(_ string) map[string]string {
-	fields := map[string]string{}
-	validateAuthUser(&r.User, fields)
-	validateAuthPassword("Password", string(r.Password), fields)
-	validateAuthPassword("NewPassword", string(r.NewPassword), fields)
+func (r *PasswordChangeRequest) Validate(_ string) FieldErrors {
+	fields := FieldErrors{}
+	checkUser(fields, &r.User, required)
+	checkPassword(fields, "Password", r.Password)
+	checkPassword(fields, "NewPassword", r.NewPassword)
 	return fields
 }
 
 // Validate applies cheap, DoS-justified caps for password-protected user
 // management requests. All endpoints using EnhancedUserRequest share the same
 // rules. It runs on a pointer so trimmed fields are seen by the middleware.
-func (r *EnhancedUserRequest) Validate(_ string) map[string]string {
-	fields := map[string]string{}
-	validateAuthUser(&r.User, fields)
-	validateAuthPassword("Password", string(r.Password), fields)
+func (r *EnhancedUserRequest) Validate(_ string) FieldErrors {
+	fields := FieldErrors{}
+	checkUser(fields, &r.User, required)
+	checkPassword(fields, "Password", r.Password)
 	return fields
 }
 
 // Validate applies cheap, DoS-justified caps for admin role changes.
 // It runs on a pointer so trimmed fields are seen by the middleware function.
-func (r *RoleChangeRequest) Validate(_ string) map[string]string {
-	fields := map[string]string{}
-	validateAuthUser(&r.User, fields)
-	validateAuthRole(r.Role, fields)
-	validateAuthPassword("Password", string(r.Password), fields)
+func (r *RoleChangeRequest) Validate(_ string) FieldErrors {
+	fields := FieldErrors{}
+	checkUser(fields, &r.User, required)
+	checkRole(fields, r.Role)
+	checkPassword(fields, "Password", r.Password)
 	return fields
 }
 
-func validateAuthUser(user *string, fields map[string]string) {
-	*user = strings.TrimSpace(*user)
-	if *user == "" {
-		fields["User"] = "required"
-		return
-	}
-	if utf8.RuneCountInString(*user) > authValidationUserMaxLength {
-		fields["User"] = "too long"
-	}
-}
-
-func validateAuthPassword(field string, value string, fields map[string]string) {
-	if value == "" {
-		fields[field] = "required"
-		return
-	}
-	if len(value) > authValidationPasswordMaxLength { // bytes, not runes
-		fields[field] = "too long"
-	}
-}
-
-func validateAuthRole(role string, fields map[string]string) {
+func checkRole(fields FieldErrors, role string) {
 	if role == "" {
 		fields["Role"] = "required"
-		return
-	}
-	if _, ok := authValidationAllowedRoles[role]; !ok {
+	} else if _, ok := allowedRoles[role]; !ok {
 		fields["Role"] = "invalid role"
 	}
 }

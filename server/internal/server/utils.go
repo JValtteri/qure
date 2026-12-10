@@ -40,14 +40,14 @@ func sanitize(input string) string {
 // invalidRequestResponse is the 400 contract for rejected request bodies.
 type invalidRequestResponse struct {
 	Error	string
-	Fields	map[string]string
+	Fields	ware.FieldErrors
 }
 
 // badRequestError carries a safe reason for logs and the per-field errors
 // returned to the client. It never carries raw request content.
 type badRequestError struct {
 	reason	string
-	fields	map[string]string
+	fields	ware.FieldErrors
 }
 
 func (e *badRequestError) Error() string {
@@ -85,7 +85,7 @@ func loadRequestBody [R ware.Request](request *http.Request, obj R, body bodyPol
 		if err == nil {
 			return obj, &badRequestError{
 				reason:	"trailing data",
-				fields:	map[string]string{},
+				fields:	ware.FieldErrors{},
 			}
 		}
 		return obj, newRequestDecodeError(err, "")
@@ -94,7 +94,7 @@ func loadRequestBody [R ware.Request](request *http.Request, obj R, body bodyPol
 }
 
 func newRequestDecodeError(err error, fallbackReason string) *badRequestError {
-	fields := map[string]string{}
+	fields := ware.FieldErrors{}
 	reason := fallbackReason
 	var maxBytesErr *http.MaxBytesError
 	var syntaxErr *json.SyntaxError
@@ -169,7 +169,7 @@ func canonicalRequestField(decoded string) string {
 // apply the right rules. Implementations run on a pointer so they may trim
 // fields in place before the middleware function sees them.
 type requestValidator interface {
-	Validate(path string) map[string]string
+	Validate(path string) ware.FieldErrors
 }
 
 // rejectValidation writes the 400 contract for a request that decoded cleanly
@@ -178,7 +178,7 @@ func rejectValidation(
 	w http.ResponseWriter,
 	request *http.Request,
 	req ware.UniversalRequest,
-	fields map[string]string,
+	fields ware.FieldErrors,
 ) {
 	rejectBadRequest(w, request, req, &badRequestError{
 		reason:	"validation failed",
@@ -199,7 +199,7 @@ func rejectBadRequest(
 		badErr = newRequestDecodeError(err, "invalid request")
 	}
 	if badErr.fields == nil {
-		badErr.fields = map[string]string{}
+		badErr.fields = ware.FieldErrors{}
 	}
 	logRejectedRequest(request, req, badErr)
 	w.Header().Set("Content-Type", "application/json")

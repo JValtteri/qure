@@ -100,6 +100,16 @@ export function freeCountClass(total: number, free: number): string | undefined 
     return undefined;
 }
 
+/**
+ * CSS class that colors a staff count: red when nobody is signed up as staff,
+ * orange when only one is.
+ */
+export function staffCountClass(staff: number): string | undefined {
+    if (staff <= 0) return "staff-count-none";
+    if (staff === 1) return "staff-count-low";
+    return undefined;
+}
+
 export function validEmail(email: string): boolean {
     try {
         const [local, domain] = email.split('@');

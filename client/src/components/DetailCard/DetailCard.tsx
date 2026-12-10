@@ -13,7 +13,7 @@ import {
     type Timeslot,
 } from "../../api/api";
 import { requestErrorText, serverErrorText } from '../../api/serverError';
-import { countSlots, freeCountClass, posixToDateAndTime } from '../../utils/utils';
+import { countSlots, freeCountClass, posixToDateAndTime, staffCountClass } from '../../utils/utils';
 import { useTranslation } from '../../context/useTranslation';
 import {
     closeEvent,
@@ -172,7 +172,7 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
                 <div className="footer-text">
                     {t("event.staff")}:
                 </div>
-                <div className="footer-text">
+                <div className={`footer-text ${staffCountClass(eventDetails.Staff) ?? ""}`}>
                     { eventDetails.Staff } / { eventDetails.StaffSlots }
                 </div>
             </div>

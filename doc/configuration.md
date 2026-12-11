@@ -90,7 +90,19 @@ There are even more advanced settings that have not been documented here. You ca
 
 This server supports TLS directly, but you must supply valid `cert.pem` and `privkey.pem` for it to work. This can be done manually, and there are tools for that.
 
-The recommended approach, however, is to use a reverse proxy, like [caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) or [nginx](https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy/). They can handle certificates automatically for traffic going through them. If you are using their automatic certificate renewal, set `ENABLE_TLS` to `false`. The browser only needs HTTPS to the proxy: the proxy may talk plain HTTP to the server.
+The recommended approach, however, is to use a reverse proxy, like [caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) or [nginx](https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy/). They can handle certificates automatically for traffic going through them. The browser only needs HTTPS to the proxy. When the proxy runs on the same machine as the server, the proxy may talk plain HTTP to the server, and `ENABLE_TLS` stays `false`. When the traffic between them crosses a network, encrypt that hop too (see [Caddy on another machine](#caddy-on-another-machine)).
+
+Pick the setup that matches yours:
+
+| Setup | `ENABLE_TLS` | `TRUSTED_PROXIES` | Published port (`docker-compose.yml`) |
+| --- | --- | --- | --- |
+| [Caddy on the same host](#caddy-on-the-same-host) | `false` | `127.0.0.1`, `::1`, or the Docker network's range | `127.0.0.1:8080:5522` (loopback only) |
+| [Caddy on another machine](#caddy-on-another-machine) | `true`, self-signed certificate | Caddy's LAN address | `<LAN address>:8080:5522`, firewalled to Caddy |
+| [Built-in TLS, no proxy](#built-in-tls-in-docker-no-proxy) | `true`, public certificate | `[]` | `443:5522` (all addresses) |
+
+Behind a reverse proxy, always set [`TRUSTED_PROXIES`](#trusted-proxies) so the server sees each visitor's own IP address instead of the proxy's.
+
+##### Caddy on the same host
 
 A minimal `Caddyfile`, with the server on its default port `5522`:
 
@@ -100,7 +112,123 @@ reserve.example.com {
 }
 ```
 
-Behind a reverse proxy, also set [`TRUSTED_PROXIES`](#trusted-proxies) so the server sees each visitor's own IP address instead of the proxy's.
+With Docker, proxy to the published port instead (`localhost:8080` with the default `docker-compose.yml`), and publish it on loopback only, so the server can only be reached through Caddy:
+
+```yaml
+ports:
+  - "127.0.0.1:8080:5522"
+```
+
+Then set `TRUSTED_PROXIES` as described under [Trusted Proxies](#trusted-proxies): `["127.0.0.1", "::1"]` without Docker, the Docker network's range with it.
+
+##### Caddy on another machine
+
+Here the server's port must be reachable from the Caddy machine, so it can't be published on loopback. Three things change.
+
+**1. Publish the port on the LAN address only, and firewall it to Caddy.** In the examples below the server's host is `192.168.1.20` and Caddy's is `192.168.1.10`.
+
+```yaml
+ports:
+  - "192.168.1.20:8080:5522"   # the server host's LAN address, not all addresses
+```
+
+Ports published by Docker bypass the host firewall's ordinary rules (ufw, firewalld). Restrict them in Docker's `DOCKER-USER` chain instead. Docker has already rewritten the destination to the container port there, so match `5522`, not `8080`:
+
+```sh
+iptables -I DOCKER-USER -p tcp --dport 5522 ! -s 192.168.1.10 -j DROP
+```
+
+Make the rule persistent with your distribution's usual tool (e.g. `iptables-persistent`).
+
+**2. Trust Caddy's LAN address.** For connections from another machine Docker keeps the real source address, so the server sees Caddy's address, not the Docker network's:
+
+```json
+"TRUSTED_PROXIES": ["192.168.1.10"]
+```
+
+**3. Encrypt the hop between Caddy and the server.** Over plain HTTP, session cookies and passwords would cross your network unencrypted. Give the server a self-signed certificate and have Caddy trust exactly that certificate. Visitors never see it: their browser only sees Caddy's public certificate, so the session cookie works as usual.
+
+Create the certificate next to `docker-compose.yml`. The container runs as user `10001`, group `20002`, which must be able to read the key:
+
+```sh
+mkdir -p certs
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+    -subj "/CN=qure.internal" -addext "subjectAltName=DNS:qure.internal" \
+    -keyout certs/privkey.pem -out certs/cert.pem
+sudo chown 10001:20002 certs/privkey.pem certs/cert.pem
+chmod 600 certs/privkey.pem
+```
+
+Mount the folder and enable TLS. Relative paths are resolved from `/app/server`, the container's working directory:
+
+```yaml
+volumes:
+  - ./certs/:/app/server/certs/:ro
+```
+
+```json
+"ENABLE_TLS": true,
+"CERT_FILE": "certs/cert.pem",
+"PRIVATE_KEY_FILE": "certs/privkey.pem"
+```
+
+Copy `certs/cert.pem` (never the key) to the Caddy machine, e.g. as `/etc/caddy/qure-cert.pem`, and proxy over HTTPS:
+
+```
+reserve.example.com {
+    reverse_proxy https://192.168.1.20:8080 {
+        transport http {
+            tls_trust_pool file /etc/caddy/qure-cert.pem
+            tls_server_name qure.internal
+        }
+    }
+}
+```
+
+`tls_server_name` must match the certificate's `subjectAltName`. Older Caddy versions use `tls_trusted_ca_certs /etc/caddy/qure-cert.pem` in place of `tls_trust_pool`. Don't use `tls_insecure_skip_verify`: it accepts any certificate, so anyone on the network could impersonate the server.
+
+The server reads its certificate only at startup. The example certificate is valid for 10 years. If you replace it, restart the server (`docker compose restart`) and copy the new `cert.pem` to Caddy.
+
+##### Built-in TLS in Docker, no proxy
+
+The server faces the internet directly, so publish its port on all addresses. Run it on `443` so visitors don't need a port number in the address:
+
+```yaml
+ports:
+  - "443:5522"
+volumes:
+  - ./certs/:/app/server/certs/:ro
+```
+
+```json
+"ENABLE_TLS": true,
+"CERT_FILE": "certs/fullchain.pem",
+"PRIVATE_KEY_FILE": "certs/privkey.pem",
+"TRUSTED_PROXIES": []
+```
+
+Leave `TRUSTED_PROXIES` empty: there is no proxy, and Docker passes each visitor's own address through to the server.
+
+You need a certificate a browser accepts, e.g. from Let's Encrypt with [certbot](https://certbot.eff.org/). Two things to watch:
+
+- **File permissions.** The container runs as user `10001`, group `20002`. certbot's `privkey.pem` is readable by root only, so mounting `/etc/letsencrypt` directly fails. Copy the files into `./certs` with the right owner instead.
+- **Renewal needs a restart.** The server reads its certificate only at startup, so a renewed certificate takes effect only after `docker compose restart`.
+
+A certbot deploy hook does both after every renewal. Save it as `/etc/letsencrypt/renewal-hooks/deploy/qure.sh`, make it executable, and run it once by hand (with `RENEWED_LINEAGE=/etc/letsencrypt/live/reserve.example.com`) for the first certificate:
+
+```sh
+#!/bin/sh
+set -e
+cd /path/to/qure
+install -o 10001 -g 20002 -m 0600 "$RENEWED_LINEAGE/privkey.pem"   certs/privkey.pem
+install -o 10001 -g 20002 -m 0644 "$RENEWED_LINEAGE/fullchain.pem" certs/fullchain.pem
+docker compose restart
+```
+
+Limitations compared to a reverse proxy:
+
+- The server doesn't listen on port 80, so `http://` addresses don't redirect to `https://`. Visitors must type or follow an `https://` link.
+- Unless Docker's IPv6 support is enabled, IPv6 visitors reach the container through Docker's userland proxy and all appear to come from the Docker network's gateway address. They then share one [Rate Limiter](#rate-limiter) bucket and one IP in the session fingerprint. If you expect many IPv6 visitors, enable IPv6 in Docker or use a reverse proxy.
 
 #### Trusted Proxies
 
@@ -123,7 +251,9 @@ A malformed entry (anything that isn't an IP address or a CIDR range, such as a 
 "TRUSTED_PROXIES": ["127.0.0.1", "::1"]
 ```
 
-**Docker.** When the server runs in a container, the proxy's requests come from the Docker network: from the network's gateway when a proxy on the host connects to a published port, or from the proxy container's address when the proxy runs in a container on the same network. Trust that network's range. Find it with:
+**Caddy on another machine.** Trust Caddy's own LAN address, e.g. `["192.168.1.10"]`, also when the server runs in Docker: for connections from another machine Docker keeps the real source address. See [Caddy on another machine](#caddy-on-another-machine) for the firewall rule and the encrypted hop.
+
+**Docker, proxy on the same host.** When the server runs in a container, the proxy's requests come from the Docker network: from the network's gateway when a proxy on the host connects to a published port, or from the proxy container's address when the proxy runs in a container on the same network. Trust that network's range. Find it with:
 
 ```sh
 docker network ls                       # find the network, e.g. qure_default (Compose names it <project>_default)

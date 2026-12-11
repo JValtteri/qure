@@ -17,3 +17,4 @@ HTTPS can be provided either by a reverse proxy in front of the server (recommen
 ## Comments
 
 - Resolved: "HTTPS is required" notes added to README.md, doc/setup.md, doc/configuration.md (TLS section with Caddy example, `ENABLE_TLS` row), server/README.md and an upgrade warning in doc/maintanance.md (no release-notes file exists).
+- Later change (user decision): the plain-HTTP hop from the proxy to the server is now allowed only when the proxy runs on the same host; a proxy on another machine must use TLS to the server too. See doc/configuration.md#tls.

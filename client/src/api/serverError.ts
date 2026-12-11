@@ -72,7 +72,7 @@ function codeText(t: Translate, code: string | undefined, params: Record<string,
     if (code === TOO_MANY_ATTEMPTS) {
         return tooManyAttemptsText(t, params);
     }
-    if (code &&(SERVER_ERROR_CODES.has(code) || CLIENT_ERROR_CODES.has(code))) {
+    if (code && (SERVER_ERROR_CODES.has(code) || CLIENT_ERROR_CODES.has(code))) {
         return t(`server-error.${code}`, params);
     }
     return t("server-error.unknown");

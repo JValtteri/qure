@@ -78,5 +78,5 @@ COPY --from=backend /app/server /app/server/server
 COPY ./server/ATTRIBUTION /app/server/ATTRIBUTION
 COPY --from=frontend /app/dist /app/client/dist
 
-EXPOSE 8080
+EXPOSE 5522
 ENTRYPOINT ["/app/server/server"]

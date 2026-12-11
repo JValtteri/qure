@@ -112,9 +112,10 @@ func TestForwardedForFallbacks(t *testing.T) {
 		want    string
 	}{
 		"missing, real-ip used":       {map[string][]string{"X-Real-IP": {"198.51.100.2"}}, "198.51.100.2"},
-		"empty, real-ip used":         {map[string][]string{"X-Forwarded-For": {""}, "X-Real-IP": {"198.51.100.2"}}, "198.51.100.2"},
-		"malformed, real-ip used":     {map[string][]string{"X-Forwarded-For": {"not-an-ip"}, "X-Real-IP": {"198.51.100.2"}}, "198.51.100.2"},
-		"only trusted, real-ip used":  {map[string][]string{"X-Forwarded-For": {"10.0.0.1, 10.0.0.2"}, "X-Real-IP": {"198.51.100.2"}}, "198.51.100.2"},
+		"empty, real-ip ignored":      {map[string][]string{"X-Forwarded-For": {""}, "X-Real-IP": {"198.51.100.2"}}, "127.0.0.1"},
+		"malformed, real-ip ignored":  {map[string][]string{"X-Forwarded-For": {"not-an-ip"}, "X-Real-IP": {"198.51.100.2"}}, "127.0.0.1"},
+		"overlong, real-ip ignored":   {map[string][]string{"X-Forwarded-For": {strings.Repeat("1", 5000)}, "X-Real-IP": {"198.51.100.2"}}, "127.0.0.1"},
+		"only trusted, nearest entry": {map[string][]string{"X-Forwarded-For": {"10.0.0.1, 10.0.0.2"}, "X-Real-IP": {"198.51.100.2"}}, "10.0.0.2"},
 		"malformed before untrusted":  {map[string][]string{"X-Forwarded-For": {"198.51.100.9, garbage, 10.0.0.1"}}, "127.0.0.1"},
 		"nothing usable, peer used":   {map[string][]string{}, "127.0.0.1"},
 		"malformed real-ip, peer":     {map[string][]string{"X-Forwarded-For": {" , "}, "X-Real-IP": {"bogus"}}, "127.0.0.1"},

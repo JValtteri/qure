@@ -24,7 +24,7 @@ Fix a selected set of findings from the OWASP Top 10:2025 security audit of comm
 
 ## Out of scope
 
-Every other audit finding (F-08, F-09, F-11, F-13 to F-21), and the parts of F-04 and F-06 not listed above. That means random event IDs, and hiding reservation IDs from staff views.
+Every other audit finding (F-08, F-09, F-11, F-13 to F-15, the rest of F-16, F-17 to F-21), and the parts of F-04 and F-06 not listed above. That means random event IDs, and hiding reservation IDs from staff views.
 
 ## Sequencing
 

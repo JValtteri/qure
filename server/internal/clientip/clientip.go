@@ -162,15 +162,10 @@ func init() {
 	current.Store(&Resolver{})
 }
 
-// Configure sets the trusted proxies used by ClientIP. It is called once at
-// startup, after the config has been loaded and validated.
-func Configure(proxies []string) error {
-	resolver, err := NewResolver(proxies)
-	if err != nil {
-		return err
-	}
+// Use makes resolver the one ClientIP uses. The config loader calls it at
+// startup, after TRUSTED_PROXIES has been parsed and validated.
+func Use(resolver *Resolver) {
 	current.Store(resolver)
-	return nil
 }
 
 // ClientIP resolves the client address of a request with the configured

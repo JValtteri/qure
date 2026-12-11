@@ -75,6 +75,24 @@ func TestLoginSetsTrustedDeviceCookie(t *testing.T) {
 	assertBodyDoesNotMention(t, response, cookie.Value)
 }
 
+// The cookie lives exactly as long as the token it carries is accepted.
+func TestTrustedDeviceCookieMaxAgeMatchesTokenLifetime(t *testing.T) {
+	resetCookieTestState(t)
+	clock := &throttledLoginClock{now: time.Unix(3_000_000, 0)}
+	settings := throttle.Settings{MaxFailures: 2, BaseBackoff: time.Second, MaxBackoff: time.Second, MaxEntries: 100}
+	t.Cleanup(ware.SetLoginThrottleForTest(throttle.New(settings, clock.Now)))
+	t.Cleanup(ware.SetTrustedDevicesForTest(throttle.New(settings, clock.Now), clock.Now, 7*24*time.Hour))
+	cookieTestUser(t, "device-maxage@example.com")
+
+	cookie := trustedDeviceCookieOf(callLogin("device-maxage@example.com", string(cookieTestPassword), nil))
+	if cookie == nil {
+		t.Fatalf("successful login set no trustedDevice cookie")
+	}
+	if want := 7 * 24 * 60 * 60; cookie.MaxAge != want {
+		t.Errorf("cookie MaxAge = %d, want the token lifetime %d", cookie.MaxAge, want)
+	}
+}
+
 func TestInsecureSessionCookieDropsSecureFromTrustedDeviceCookie(t *testing.T) {
 	resetCookieTestState(t)
 	useTrustedDeviceTestThrottles(t)

@@ -103,16 +103,19 @@ func LoadConfig(configName string) {
 	}
 }
 
-// loadConfig reads and validates a config file. On a validation error the
-// previously loaded config is kept.
+// loadConfig reads and validates a config file, and configures client IP
+// resolution with its TRUSTED_PROXIES (the one place they are parsed). On a
+// validation error the previously loaded config and proxies are kept.
 func loadConfig(configName string) error {
 	raw_config := readConfig(configName)
 	candidate := GetConfig()
 	unmarshal(raw_config, &candidate)
-	if _, err := clientip.NewResolver(candidate.TRUSTED_PROXIES); err != nil {
+	resolver, err := clientip.NewResolver(candidate.TRUSTED_PROXIES)
+	if err != nil {
 		return err
 	}
 	loadedConfig = candidate
+	clientip.Use(resolver)
 	log.Printf("Server url/port: %s:%s\n", loadedConfig.ORIGIN_URL, loadedConfig.SERVER_PORT)
 	if loadedConfig.ENABLE_TLS {
 		log.Println("TLS is Enabled")

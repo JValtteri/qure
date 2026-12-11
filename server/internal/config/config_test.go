@@ -4,9 +4,13 @@ import (
     "testing"
     "log"
     "io"
+    "net/http"
+    "net/http/httptest"
     "os"
     "path/filepath"
     "strings"
+
+    "github.com/JValtteri/qure/server/internal/clientip"
 )
 
 func TestNull1(t *testing.T) {
@@ -160,5 +164,33 @@ func TestMalformedTrustedProxiesFailValidation(t *testing.T) {
     }
     if !strings.Contains(err.Error(), "TRUSTED_PROXIES") || !strings.Contains(err.Error(), "my-proxy.local") {
         t.Errorf("Expected an error naming TRUSTED_PROXIES and the bad entry, got %q", err)
+    }
+}
+
+// Loading the config is the one place TRUSTED_PROXIES is parsed: it also
+// configures client IP resolution, and a malformed list keeps the previous
+// proxies as well as the previous config.
+func TestLoadingConfigConfiguresTrustedProxies(t *testing.T) {
+    original := loadedConfig
+    t.Cleanup(clientip.SetTrustedProxiesForTest())
+    t.Cleanup(func() { loadedConfig = original })
+    proxied := httptest.NewRequest(http.MethodGet, "/", nil)
+    proxied.RemoteAddr = "127.0.0.1:40000"
+    proxied.Header.Set("X-Forwarded-For", "198.51.100.7")
+
+    if err := loadConfig(writeConfig(t, `{"TRUSTED_PROXIES": ["127.0.0.1"]}`)); err != nil {
+        t.Fatalf("loadConfig: %v", err)
+    }
+    if got := clientip.ClientIP(proxied); got != "198.51.100.7" {
+        t.Errorf("client IP behind the configured proxy = %q, want 198.51.100.7", got)
+    }
+    if err := loadConfig(writeConfig(t, `{"TRUSTED_PROXIES": ["bad-entry"]}`)); err == nil {
+        t.Fatalf("Expected a validation error")
+    }
+    if got := clientip.ClientIP(proxied); got != "198.51.100.7" {
+        t.Errorf("after a rejected config, client IP = %q, want the previous proxies kept", got)
+    }
+    if got := GetConfig().TRUSTED_PROXIES; len(got) != 1 || got[0] != "127.0.0.1" {
+        t.Errorf("after a rejected config, TRUSTED_PROXIES = %q, want the previous list kept", got)
     }
 }

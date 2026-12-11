@@ -6,6 +6,7 @@ import (
     "io"
     "os"
     "path/filepath"
+    "strings"
 )
 
 func TestNull1(t *testing.T) {
@@ -111,5 +112,53 @@ func TestLoginThrottleAndTrustedDeviceDefaults(t *testing.T) {
     }
     if cfg.TRUSTED_DEVICE_MAX_FAILURES != 3 {
         t.Errorf("TRUSTED_DEVICE_MAX_FAILURES = %d, want 3", cfg.TRUSTED_DEVICE_MAX_FAILURES)
+    }
+}
+
+func writeConfig(t *testing.T, body string) string {
+    t.Helper()
+    path := filepath.Join(t.TempDir(), "config.json")
+    if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+        t.Fatalf("write config: %v", err)
+    }
+    return path
+}
+
+func TestTrustedProxiesEmptyByDefault(t *testing.T) {
+    original := loadedConfig
+    t.Cleanup(func() { loadedConfig = original })
+    if err := loadConfig(writeConfig(t, `{}`)); err != nil {
+        t.Fatalf("loadConfig: %v", err)
+    }
+    if got := GetConfig().TRUSTED_PROXIES; len(got) != 0 {
+        t.Errorf("TRUSTED_PROXIES defaults to %q, want empty", got)
+    }
+}
+
+func TestTrustedProxiesLoaded(t *testing.T) {
+    original := loadedConfig
+    t.Cleanup(func() { loadedConfig = original })
+    if err := loadConfig(writeConfig(t, `{"TRUSTED_PROXIES": ["127.0.0.1", "172.17.0.0/16", "::1"]}`)); err != nil {
+        t.Fatalf("loadConfig: %v", err)
+    }
+    got := GetConfig().TRUSTED_PROXIES
+    if len(got) != 3 || got[0] != "127.0.0.1" || got[1] != "172.17.0.0/16" || got[2] != "::1" {
+        t.Fatalf("TRUSTED_PROXIES = %q", got)
+    }
+    got[0] = "0.0.0.0/0"
+    if GetConfig().TRUSTED_PROXIES[0] != "127.0.0.1" {
+        t.Errorf("Changing the returned TRUSTED_PROXIES changed the loaded config")
+    }
+}
+
+func TestMalformedTrustedProxiesFailValidation(t *testing.T) {
+    original := loadedConfig
+    t.Cleanup(func() { loadedConfig = original })
+    err := loadConfig(writeConfig(t, `{"TRUSTED_PROXIES": ["127.0.0.1", "my-proxy.local"]}`))
+    if err == nil {
+        t.Fatalf("Expected a validation error for a malformed TRUSTED_PROXIES entry")
+    }
+    if !strings.Contains(err.Error(), "TRUSTED_PROXIES") || !strings.Contains(err.Error(), "my-proxy.local") {
+        t.Errorf("Expected an error naming TRUSTED_PROXIES and the bad entry, got %q", err)
     }
 }

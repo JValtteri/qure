@@ -10,13 +10,17 @@ Every place that uses the client IP goes through this one function: the IP rate 
 
 **Blocked by:** 11 (kept sequential for a linear history).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] With `TRUSTED_PROXIES` empty (default), the client IP is the peer address, and `X-Forwarded-For` / `X-Real-IP` are ignored.
-- [ ] With the peer in `TRUSTED_PROXIES`, the client IP is the right-most `X-Forwarded-For` entry that isn't a trusted proxy. Chains through several trusted proxies work.
-- [ ] A peer not in `TRUSTED_PROXIES` can't change its client IP with either header.
-- [ ] Missing, empty or malformed headers fall back safely (X-Real-IP, then the peer address). Malformed `TRUSTED_PROXIES` entries fail config validation with a clear message.
-- [ ] The rate limiter gives two clients behind the same trusted proxy separate buckets.
-- [ ] The fingerprint, the rejected-request log line and rate-limit alerts use the resolved client IP.
-- [ ] doc/configuration.md documents `TRUSTED_PROXIES`, with examples for Caddy on the same host (`127.0.0.1`), for Docker (the bridge network range, and how to find it), and for nginx (`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`). It warns never to list addresses that untrusted clients can connect from. doc/security.md is updated for F-03.
-- [ ] Server tests cover the above.
+- [x] With `TRUSTED_PROXIES` empty (default), the client IP is the peer address, and `X-Forwarded-For` / `X-Real-IP` are ignored.
+- [x] With the peer in `TRUSTED_PROXIES`, the client IP is the right-most `X-Forwarded-For` entry that isn't a trusted proxy. Chains through several trusted proxies work.
+- [x] A peer not in `TRUSTED_PROXIES` can't change its client IP with either header.
+- [x] Missing, empty or malformed headers fall back safely (X-Real-IP, then the peer address). Malformed `TRUSTED_PROXIES` entries fail config validation with a clear message.
+- [x] The rate limiter gives two clients behind the same trusted proxy separate buckets.
+- [x] The fingerprint, the rejected-request log line and rate-limit alerts use the resolved client IP.
+- [x] doc/configuration.md documents `TRUSTED_PROXIES`, with examples for Caddy on the same host (`127.0.0.1`), for Docker (the bridge network range, and how to find it), and for nginx (`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`). It warns never to list addresses that untrusted clients can connect from. doc/security.md is updated for F-03.
+- [x] Server tests cover the above.
+
+## Comments
+
+- Resolved on `sa-12`: new `internal/clientip` package (`TRUSTED_PROXIES`, validated at config load) is the single client-IP source for the rate limiter (and its alerts), fingerprint and rejected-request log; documented in doc/configuration.md#trusted-proxies and doc/security.md.

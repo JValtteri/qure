@@ -60,7 +60,7 @@ With 21.5 bits of identifying information, you have about **2.9 million** possib
 
 ## Data Logging
 
-Excessive rate limit violations are logged. Logs include the offending IP address.
+Excessive rate limit violations are logged. Logs include the offending IP address. Behind a reverse proxy listed in `TRUSTED_PROXIES` this is the visitor's address taken from `X-Forwarded-For`, not the proxy's; see [Trusted Proxies](./configuration.md#trusted-proxies).
 
 Access attempts to **personally identifiable information** (PII) are logged to comply with GDPR Article 33:1,3 and Article 34:6.
 
@@ -94,6 +94,7 @@ Together these three layers of security help protect the host system from any fl
     - [ ] Times
     - [ ] Reservation sizes
 DoS attacks.
+- [x] **Behind a reverse proxy every visitor had the proxy's IP** (F-03): the whole site shared one rate-limit bucket, so one script or peak traffic got everyone HTTP 429, alerts named the proxy, and the fingerprint's IP part was the same for everyone. Fixed by `TRUSTED_PROXIES`: only requests from a listed proxy take the client IP from `X-Forwarded-For` (right-most entry that isn't a trusted proxy, then `X-Real-IP`), and headers from any other peer are ignored, so direct clients can't spoof their IP. It is empty by default and must be set when running behind a proxy. See [Trusted Proxies](./configuration.md#trusted-proxies)
 - [ ] Number of sessions is unlimited (Risk: out of memory crash)
 - [ ] Number of users is unlimited (Risk: out of memory crash)
 - [ ] Request performance is low (Risk: DoS)

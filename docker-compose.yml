@@ -3,7 +3,11 @@ services:
     image: ghcr.io/jvaltteri/qure:latest
     container_name: qure
     ports:
-      - "8080:5522"
+      # Loopback only: for a reverse proxy (e.g. Caddy) on this same host.
+      # Caddy on another machine: "<this host's LAN address>:8080:5522", firewalled to Caddy.
+      # Built-in TLS without a proxy: "443:5522".
+      # See doc/configuration.md#tls for the full setup of each.
+      - "127.0.0.1:8080:5522"
     volumes:
       - ./config.json:/app/server/config.json:ro
       - ./db/:/app/server/db/

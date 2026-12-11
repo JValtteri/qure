@@ -48,7 +48,7 @@ func registerThrottleTestUser(t *testing.T, email string, password crypt.Key) {
 }
 
 func login(email string, password crypt.Key) Authentication {
-	return Login(LoginRequest{User: email, Password: password, Fingerprint: "0.0.0.0"})
+	return LoginWithDevice(LoginRequest{User: email, Password: password, Fingerprint: "0.0.0.0"}, "")
 }
 
 func TestUnknownEmailLoginMatchesWrongPassword(t *testing.T) {

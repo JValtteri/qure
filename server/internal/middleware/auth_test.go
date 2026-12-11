@@ -15,7 +15,7 @@ func TestRegistrationLogin(t *testing.T) {
         Password: crypt.Key("asdfghjk"),
     }
     expected := false
-    got := Login(loginRequest)
+    got := LoginWithDevice(loginRequest, "")
     if got.Authenticated {
         t.Errorf("Expected: %v, Got: %v\n", expected, got.Authenticated)
     }
@@ -30,7 +30,7 @@ func TestRegistrationLogin(t *testing.T) {
         t.Errorf("Expected: %v, Got: %v\n", "''", reg.Error)
     }
 
-    got = Login(loginRequest)
+    got = LoginWithDevice(loginRequest, "")
     if got.Authenticated {
         t.Errorf("Expected: %v, Got: %v\n", expected, got.Authenticated)
     }
@@ -42,7 +42,7 @@ func TestNotLogin(t *testing.T) {
         Password: crypt.Key("asdfghjk"),
     }
 	expected := ""
-    got := Login(rq)
+    got := LoginWithDevice(rq, "")
     if got.Authenticated {
         t.Errorf("Expected: %v, Got: %v\n", expected, got.Authenticated)
     }
@@ -64,7 +64,7 @@ func TestNotReservationLogin(t *testing.T) {
 		Fingerprint: "none",
     }
     expected := false
-	got := Login(rq)
+	got := LoginWithDevice(rq, "")
     if got.Authenticated {
         t.Errorf("Expected: %v, Got: %v\n", expected, got.Authenticated)
     }
@@ -93,7 +93,7 @@ func TestReservationLogin(t *testing.T) {
 		Password: crypt.Key(res.Id),
 		Fingerprint: reserveRequest.Fingerprint,
 	}
-	got := Login(eventLogin)
+	got := LoginWithDevice(eventLogin, "")
     if !got.Authenticated {
         t.Errorf("Expected: %v, Got: %v\n", expected, got.Authenticated)
     }
@@ -227,18 +227,18 @@ func TestLogin(t *testing.T) {
     if got.Error != "" {
         t.Errorf("Expected: %v, Got: %v\n", expected, got.Error)
     }
-    auth := Login(LoginRequest{user, pass, fingerprint})
+    auth := LoginWithDevice(LoginRequest{user, pass, fingerprint}, "")
     if !auth.Authenticated {
         t.Errorf("Expected: %v, Got: %v\n", "Authenticated", auth.Error)
     }
 	if got.Role != expectedRole {
 		t.Errorf("Expected: %v, Got: %v\n", expectedRole, got.Role)
     }
-    auth = Login(LoginRequest{user, "wrong", fingerprint})
+    auth = LoginWithDevice(LoginRequest{user, "wrong", fingerprint}, "")
     if auth.Authenticated {
         t.Errorf("Expected: %v, Got: %v\n", "No Auth", auth.Authenticated)
     }
-    auth = Login(LoginRequest{user, pass, "wrong"})
+    auth = LoginWithDevice(LoginRequest{user, pass, "wrong"}, "")
     if !auth.Authenticated {
         t.Errorf("Expected: %v, Got: %v\n", "Auth", auth.Authenticated)
     }
@@ -264,7 +264,7 @@ func TestChangePassword(t *testing.T) {
 		Password: pass,
 		NewPassword: newPass,
 	})
-	auth := Login(LoginRequest{user, newPass, fingerprint})
+	auth := LoginWithDevice(LoginRequest{user, newPass, fingerprint}, "")
 	if !auth.Authenticated {
 		t.Errorf("Expected: %v, Got: %v\n", "Authenticated", auth.Error)
 	}
@@ -289,7 +289,7 @@ func TestRemoveUser(t *testing.T) {
 		Fingerprint: fingerprint,
 		Password: pass,
 	})
-	auth := Login(LoginRequest{user, pass, fingerprint})
+	auth := LoginWithDevice(LoginRequest{user, pass, fingerprint}, "")
 	if auth.Authenticated {
 		t.Errorf("Expected: %v, Got: %v\n", false, auth.Authenticated)
 	}

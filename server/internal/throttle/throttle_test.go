@@ -198,6 +198,21 @@ func TestFullTableRefusesNewKeys(t *testing.T) {
 	}
 }
 
+// ReserveTracked tells a refusal because the table is full apart from a
+// refusal of a tracked key in back-off.
+func TestReserveTrackedReportsFullTable(t *testing.T) {
+	clock := &fakeClock{now: time.Unix(1_000_000, 0)}
+	th := newTestThrottle(clock, 1)
+	fail(th, "tracked@example", 3)
+
+	if _, ok, tracked := th.ReserveTracked("tracked@example"); ok || !tracked {
+		t.Errorf("key in back-off: ok=%v tracked=%v, want refused but tracked", ok, tracked)
+	}
+	if _, ok, tracked := th.ReserveTracked("new@example"); ok || tracked {
+		t.Errorf("new key with a full table: ok=%v tracked=%v, want refused and untracked", ok, tracked)
+	}
+}
+
 // Parallel attempts each reserve a guess at Allow time, so they cannot
 // together exceed the failures left before back-off.
 func TestPendingAttemptsCountAgainstTheBudget(t *testing.T) {

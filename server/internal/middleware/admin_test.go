@@ -39,11 +39,11 @@ func TestAdminListEvents(t *testing.T) {
 	password := "asdfghjk"
 	fingerprint := "authenticprint"
 	state.NewClient("admin", adminName, crypt.Key(password), false)
-	got := Login(LoginRequest{
+	got := LoginWithDevice(LoginRequest{
 		User: adminName,
 		Password: crypt.Key(password),
 		Fingerprint: fingerprint,
-	})
+	}, "")
 	/* Get events as guest */
 	events1 := GetEvents(EventRequest{})
 	if len(events1) != 1 {
@@ -65,11 +65,11 @@ func TestAdminGetAllUsers(t *testing.T) {
 	var password = "asdfghjk"
 	var fingerprint = "authenticprint"
 	state.NewClient("admin", adminName, crypt.Key(password), false)
-	got := Login(LoginRequest{
+	got := LoginWithDevice(LoginRequest{
 		User: adminName,
 		Password: crypt.Key(password),
 		Fingerprint: fingerprint,
-	})
+	}, "")
 	resList := ListAllUsers(AuthenticateRequest{"wrong key", fingerprint})
 	if len(resList) != 0 {
 		t.Errorf("Expected: %v, Got: %v\n", 0, resList)
@@ -88,11 +88,11 @@ func TestGetEventReservations(t *testing.T) {
 	var password = "asdfghjk"
 	var fingerprint = "authenticprint"
 	state.NewClient("admin", adminName, crypt.Key(password), false)
-	got := Login(LoginRequest{
+	got := LoginWithDevice(LoginRequest{
 		User: adminName,
 		Password: crypt.Key(password),
 		Fingerprint: fingerprint,
-	})
+	}, "")
 
 	/* Setup Event */
 	newEvent := state.EventFromJson(testjson.EventJson)
@@ -143,21 +143,21 @@ func TestStaffAuthority(t *testing.T) {
 	userFingerprint := "authenticuser"
 	state.NewClient("guest", userName, userPass, false)
 	/* Setup Sessions */
-	adminAuth := Login(LoginRequest{
+	adminAuth := LoginWithDevice(LoginRequest{
 		User: adminName,
 		Password: adminPass,
 		Fingerprint: adminFingerprint,
-	})
-	staffAuth := Login(LoginRequest{
+	}, "")
+	staffAuth := LoginWithDevice(LoginRequest{
 		User: staffName,
 		Password: staffPass,
 		Fingerprint: staffFingerprint,
-	})
-	userAuth := Login(LoginRequest{
+	}, "")
+	userAuth := LoginWithDevice(LoginRequest{
 		User: userName,
 		Password: userPass,
 		Fingerprint: userFingerprint,
-	})
+	}, "")
 	// Tests
 	hasAuthority, _ = staffAuthority(userAuth.SessionKey, userFingerprint)
 	if hasAuthority {
@@ -183,31 +183,31 @@ func TestAdminAuthority(t *testing.T) {
 	adminFingerprint := "authenticprint"
 	state.NewClient("admin", adminName, adminPass, false)
 	/* Wrong Name */
-	adminAuth := Login(LoginRequest{
+	adminAuth := LoginWithDevice(LoginRequest{
 		User: "wr0ngnam3",
 		Password: adminPass,
 		Fingerprint: adminFingerprint,
-	})
+	}, "")
 	hasAuthority, err = adminAuthority(adminAuth.SessionKey, adminFingerprint)
 	if hasAuthority {
 		t.Errorf("Expected: %v, Got: %v, %v\n", false, hasAuthority, err)
 	}
 	/* Wrong Password */
-	adminAuth = Login(LoginRequest{
+	adminAuth = LoginWithDevice(LoginRequest{
 		User: adminName,
 		Password: "t0ta11ywr0ngpassw0rd",
 		Fingerprint: adminFingerprint,
-	})
+	}, "")
 	hasAuthority, err = adminAuthority(adminAuth.SessionKey, adminFingerprint)
 	if hasAuthority {
 		t.Errorf("Expected: %v, Got: %v, %v\n", false, hasAuthority, err)
 	}
 	/* Correct Request */
-	adminAuth = Login(LoginRequest{
+	adminAuth = LoginWithDevice(LoginRequest{
 		User: adminName,
 		Password: adminPass,
 		Fingerprint: adminFingerprint,
-	})
+	}, "")
 	hasAuthority, err = adminAuthority(adminAuth.SessionKey, adminFingerprint)
 	if !hasAuthority {
 		t.Errorf("Expected: %v, Got: %v, %v\n", true, hasAuthority, err)
@@ -221,11 +221,11 @@ func TestAdminRemoveUser(t *testing.T) {
 	adminPass := crypt.Key("asdfghjk")
 	adminFingerprint := "authenticprint"
 	state.NewClient("admin", adminName, adminPass, false)
-	adminAuth := Login(LoginRequest{
+	adminAuth := LoginWithDevice(LoginRequest{
 		User: adminName,
 		Password: adminPass,
 		Fingerprint: adminFingerprint,
-	})
+	}, "")
 	/* Setup User */
 	user := "remove@example"
 	pass := crypt.Key("12345678")
@@ -248,7 +248,7 @@ func TestAdminRemoveUser(t *testing.T) {
 	if resp.Error == "" || resp.Success {
 		t.Errorf("Expected: %v, Got: %v\n", "error", resp.Error)
 	}
-	auth := Login(LoginRequest{user, pass, fingerprint})
+	auth := LoginWithDevice(LoginRequest{user, pass, fingerprint}, "")
 	if !auth.Authenticated {
 		t.Errorf("Expected: %v, Got: %v\n", true, auth.Authenticated)
 	}
@@ -262,7 +262,7 @@ func TestAdminRemoveUser(t *testing.T) {
 	if resp.Error == "" || resp.Success {
 		t.Errorf("Expected: %v, Got: %v\n", "error", resp.Error)
 	}
-	auth = Login(LoginRequest{user, pass, fingerprint})
+	auth = LoginWithDevice(LoginRequest{user, pass, fingerprint}, "")
 	if !auth.Authenticated {
 		t.Errorf("Expected: %v, Got: %v\n", true, auth.Authenticated)
 	}
@@ -276,7 +276,7 @@ func TestAdminRemoveUser(t *testing.T) {
 	if resp.Error == "" || resp.Success {
 		t.Errorf("Expected: %v, Got: %v\n", "error", resp.Error)
 	}
-	auth = Login(LoginRequest{user, pass, fingerprint})
+	auth = LoginWithDevice(LoginRequest{user, pass, fingerprint}, "")
 	if !auth.Authenticated {
 		t.Errorf("Expected: %v, Got: %v\n", true, auth.Authenticated)
 	}
@@ -290,7 +290,7 @@ func TestAdminRemoveUser(t *testing.T) {
 	if resp.Error != "" {
 		t.Errorf("Expected: %v, Got: %v\n", "''", resp.Error)
 	}
-	auth = Login(LoginRequest{user, pass, fingerprint})
+	auth = LoginWithDevice(LoginRequest{user, pass, fingerprint}, "")
 	if auth.Authenticated {
 		t.Errorf("Expected: %v, Got: %v\n", false, auth.Authenticated)
 	}
@@ -302,11 +302,11 @@ func TestAdminChangeUserRole(t *testing.T) {
 	adminPass := crypt.Key("asdfghjk")
 	adminFingerprint := "authenticprint"
 	state.NewClient("admin", adminName, adminPass, false)
-	adminAuth := Login(LoginRequest{
+	adminAuth := LoginWithDevice(LoginRequest{
 		User: adminName,
 		Password: adminPass,
 		Fingerprint: adminFingerprint,
-	})
+	}, "")
 	/* Setup User */
 	user := "remove@example"
 	pass := crypt.Key("12345678")
@@ -331,7 +331,7 @@ func TestAdminChangeUserRole(t *testing.T) {
 	if resp.Error != "" || !resp.Success {
 		t.Errorf("Expected: %v, Got: %v\n", "''", resp.Error)
 	}
-	auth := Login(LoginRequest{user, pass, fingerprint})
+	auth := LoginWithDevice(LoginRequest{user, pass, fingerprint}, "")
 	if !auth.Authenticated {
 		t.Errorf("Expected: %v, Got: %v\n", true, auth.Authenticated)
 	}
@@ -378,11 +378,11 @@ func TestBadListUserReservations(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Error generating test-admin account:\n%v", err)
 	}
-	var adminAuth = Login(LoginRequest{
+	var adminAuth = LoginWithDevice(LoginRequest{
 		User: adminName,
 		Password: crypt.Key(adminPassword),
 		Fingerprint: adminprint,
-	})
+	}, "")
 	// Test bad user
 	ress := AdminListUserReservatoions(EnhancedUserRequest{
 		User: "",

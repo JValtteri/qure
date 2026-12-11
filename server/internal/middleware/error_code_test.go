@@ -106,7 +106,7 @@ func TestAdminErrorCodesWithAdminSession(t *testing.T) {
 	if _, err := state.NewClient("admin", "admin@codes", adminPass, false); err != nil {
 		t.Fatalf("creating admin: %v", err)
 	}
-	auth := Login(LoginRequest{User: "admin@codes", Password: adminPass, Fingerprint: "admin-print"})
+	auth := LoginWithDevice(LoginRequest{User: "admin@codes", Password: adminPass, Fingerprint: "admin-print"}, "")
 	if !auth.Authenticated {
 		t.Fatalf("admin login failed: %v", auth.Error)
 	}

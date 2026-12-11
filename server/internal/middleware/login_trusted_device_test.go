@@ -264,3 +264,30 @@ func TestFullAccountThrottleTableDoesNotRefuseTrustedDevice(t *testing.T) {
 		t.Errorf("trusted-device login with a full account table = %+v, want success", got)
 	}
 }
+
+// An attacker with an account of their own can fill the device table with
+// fresh tokens that each failed once. A device the table can't track is then
+// treated as if it sent no token: the login takes the account path.
+func TestFullDeviceThrottleTableFallsBackToAccountThrottle(t *testing.T) {
+	clock := useTestLoginThrottle(t)
+	t.Cleanup(SetTrustedDevicesForTest(throttle.New(throttle.Settings{
+		MaxFailures: 2, BaseBackoff: 10 * time.Second, MaxBackoff: 60 * time.Second, MaxEntries: 2,
+	}, clock.Now), clock.Now, deviceTestMaxAge))
+	attacker := "device-filler-attacker@example"
+	registerThrottleTestUser(t, attacker, "attacker-password")
+	for range 2 {
+		token := trustDevice(t, attacker, "attacker-password")
+		loginWithDevice(attacker, "wrong-password", token)
+	}
+	victim := "device-filler-victim@example"
+	registerThrottleTestUser(t, victim, "correct-password")
+	token := trustDevice(t, victim, "correct-password")
+
+	if got := loginWithDevice(victim, "correct-password", token); !got.Authenticated {
+		t.Errorf("trusted-device login with a full device table = %+v, want success", got)
+	}
+	for range 3 {
+		loginWithDevice(victim, "wrong-password", token)
+	}
+	assertThrottled(t, loginWithDevice(victim, "correct-password", ""))
+}

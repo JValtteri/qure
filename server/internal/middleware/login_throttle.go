@@ -39,13 +39,15 @@ func InitLoginThrottle() {
 	trustedDevices.Store(&trustedDeviceSettings{
 		throttle: throttle.New(deviceSettings, time.Now),
 		now:      time.Now,
-		maxAge:   TrustedDeviceMaxAge(),
+		maxAge:   time.Duration(max(cfg.TRUSTED_DEVICE_DAYS, 1)) * 24 * time.Hour,
 	})
 }
 
-// TrustedDeviceMaxAge is how long a trusted-device token stays valid.
+// TrustedDeviceMaxAge is how long a trusted-device token stays valid: the
+// lifetime tokens are verified with, so the cookie carrying one can be given
+// the same Max-Age.
 func TrustedDeviceMaxAge() time.Duration {
-	return time.Duration(max(c.GetConfig().TRUSTED_DEVICE_DAYS, 1)) * 24 * time.Hour
+	return trustedDevices.Load().maxAge
 }
 
 func loginThrottleSettings(cfg c.Config) throttle.Settings {

@@ -11,7 +11,6 @@ import (
 
 	"github.com/JValtteri/qure/server/internal/state"
 	"github.com/JValtteri/qure/server/internal/crypt"
-	"github.com/JValtteri/qure/server/internal/clientip"
 	ware "github.com/JValtteri/qure/server/internal/middleware"
 	c "github.com/JValtteri/qure/server/internal/config"
 	R "github.com/JValtteri/qure/server/internal/server/ratelimiter"
@@ -38,10 +37,7 @@ func Server() {
 // loadConfigAndInitHash is the single startup path for settings. Hash
 // parameters are built from the loaded config before any passwords are hashed.
 func loadConfigAndInitHash(configName string) {
-	c.LoadConfig(configName)
-	if err := clientip.Configure(c.GetConfig().TRUSTED_PROXIES); err != nil {
-		log.Fatalf("Config error: %v", err)
-	}
+	c.LoadConfig(configName)		// Also configures the trusted proxies
 	crypt.InitHashParameters()
 	ware.InitLoginThrottle()
 }

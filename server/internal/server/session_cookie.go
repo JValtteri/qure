@@ -38,37 +38,44 @@ func insecureCookies() bool {
 	return c.GetConfig().INSECURE_SESSION_COOKIE
 }
 
+// modeCookieName picks a cookie's name for the current mode.
+func modeCookieName(secureName, insecureName string) string {
+	if insecureCookies() {
+		return insecureName
+	}
+	return secureName
+}
+
 // sessionCookieName is the session cookie's name in the current mode.
 func sessionCookieName() string {
-	if insecureCookies() {
-		return insecureSessionCookieName
-	}
-	return secureSessionCookieName
+	return modeCookieName(secureSessionCookieName, insecureSessionCookieName)
 }
 
 // trustedDeviceCookieName is the trusted-device cookie's name in the
 // current mode.
 func trustedDeviceCookieName() string {
-	if insecureCookies() {
-		return insecureTrustedDeviceCookieName
-	}
-	return secureTrustedDeviceCookieName
+	return modeCookieName(secureTrustedDeviceCookieName, insecureTrustedDeviceCookieName)
 }
 
-// newSessionCookie builds the session cookie. It is HttpOnly so scripts
-// cannot read it, and Secure unless INSECURE_SESSION_COOKIE is set for local
-// development over plain HTTP. It has Path=/ and no Domain, as __Host-
-// requires. A negative maxAge clears the cookie.
-func newSessionCookie(name string, value crypt.Key, maxAge int) *http.Cookie {
+// newCookie builds a cookie with the attributes all of ours share: HttpOnly
+// so scripts cannot read it, and Secure unless INSECURE_SESSION_COOKIE is set
+// for local development over plain HTTP. A negative maxAge clears it.
+func newCookie(name, value, path string, maxAge int, sameSite http.SameSite) *http.Cookie {
 	return &http.Cookie{
 		Name:     name,
-		Value:    string(value),
-		Path:     "/",
+		Value:    value,
+		Path:     path,
 		MaxAge:   maxAge,
 		HttpOnly: true,
 		Secure:   !insecureCookies(),
-		SameSite: http.SameSiteLaxMode,
+		SameSite: sameSite,
 	}
+}
+
+// newSessionCookie builds the session cookie (see newCookie). It has Path=/
+// and no Domain, as __Host- requires. A negative maxAge clears the cookie.
+func newSessionCookie(name string, value crypt.Key, maxAge int) *http.Cookie {
+	return newCookie(name, string(value), "/", maxAge, http.SameSiteLaxMode)
 }
 
 // setIssuedSessionCookie sets the session cookie when the response carries a
@@ -89,20 +96,14 @@ func setIssuedSessionCookie(w http.ResponseWriter, presented crypt.Key, response
 // setTrustedDeviceCookie sets the trusted-device cookie a successful login
 // issued; it does nothing when token is empty. Like the session cookie it is
 // HttpOnly and Secure unless INSECURE_SESSION_COOKIE is set. It is
-// SameSite=Strict, because only the login form, on this site, needs it.
+// SameSite=Strict, because only the login form, on this site, needs it. Its
+// Max-Age is the lifetime the token is verified with.
 func setTrustedDeviceCookie(w http.ResponseWriter, token string) {
 	if token == "" {
 		return
 	}
-	http.SetCookie(w, &http.Cookie{
-		Name:     trustedDeviceCookieName(),
-		Value:    token,
-		Path:     trustedDeviceCookiePath,
-		MaxAge:   int(ware.TrustedDeviceMaxAge().Seconds()),
-		HttpOnly: true,
-		Secure:   !insecureCookies(),
-		SameSite: http.SameSiteStrictMode,
-	})
+	maxAge := int(ware.TrustedDeviceMaxAge().Seconds())
+	http.SetCookie(w, newCookie(trustedDeviceCookieName(), token, trustedDeviceCookiePath, maxAge, http.SameSiteStrictMode))
 }
 
 // clearSessionCookie tells the browser to drop the session cookie.

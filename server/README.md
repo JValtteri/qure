@@ -64,6 +64,7 @@ If a value is not present in config.json the server uses default value. Default 
 | `RESERVATION_OVERTIME` | `3600` (1h) | How much past reservation start time reservation is kept in system |
 | `EXTRA_STRICT_SESSIONS` | `false` | Detect session key forgery: a session only works from the browser fingerprint it was created with |
 | `INSECURE_SESSION_COOKIE` | `false` | **Local development over plain HTTP only.** Drops the `Secure` flag from the session cookie |
+| `TRUSTED_PROXIES` | `[]` | IP addresses and CIDR ranges of your reverse proxies. Only requests from these take the client IP from `X-Forwarded-For`. See [Trusted Proxies](../doc/configuration.md#trusted-proxies) |
 
 ##### Advanced Server Settings
 

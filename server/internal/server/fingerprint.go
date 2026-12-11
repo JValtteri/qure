@@ -2,8 +2,9 @@ package server
 
 import (
 	"fmt"
-	"net"
 	"net/http"
+
+	"github.com/JValtteri/qure/server/internal/clientip"
 )
 
 func Fingerprint(request *http.Request) string {
@@ -50,7 +51,6 @@ func addTLSheaders(headers string, request *http.Request) string {
 }
 
 func addAddressHeader(headers string, request *http.Request) string {
-	host, _, _ := net.SplitHostPort(request.RemoteAddr)
-	headers = headers + host
+	headers = headers + clientip.ClientIP(request)
 	return headers
 }

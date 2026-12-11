@@ -3,7 +3,9 @@ package config
 import (
 	"log"
 	"runtime"
+	"slices"
 
+	"github.com/JValtteri/qure/server/internal/clientip"
 	"github.com/JValtteri/qure/server/internal/utils"
 )
 
@@ -47,10 +49,12 @@ type Config struct {
 	LOGIN_THROTTLE_MAX_ENTRIES	int				// Most accounts (emails) tracked by the login throttle at once
 	TRUSTED_DEVICE_DAYS			int				// Lifetime in days of the trusted-device cookie set by a successful login
 	TRUSTED_DEVICE_MAX_FAILURES	int				// Consecutive failed logins allowed per trusted-device cookie before its own back-off starts
+	TRUSTED_PROXIES				[]string		// Reverse proxies (IP addresses, CIDR ranges) whose X-Forwarded-For / X-Real-IP headers are trusted. Empty: headers are ignored
 }
 
 // loadedConfig is set by LoadConfig at startup and is read-only afterwards.
-// Config contains only scalar fields, so GetConfig can return a safe value copy.
+// GetConfig returns a value copy; slice fields are cloned so callers can't
+// change the loaded config through them.
 var loadedConfig = Config{
 	ORIGIN_URL:						"localhost",
 	SERVER_PORT:					"5522",
@@ -94,8 +98,21 @@ var loadedConfig = Config{
 // starts handling requests; loaded values are frozen for the rest of the run.
 // There is intentionally no runtime config reload.
 func LoadConfig(configName string) {
+	if err := loadConfig(configName); err != nil {
+		log.Fatalf("Config error: %v", err)
+	}
+}
+
+// loadConfig reads and validates a config file. On a validation error the
+// previously loaded config is kept.
+func loadConfig(configName string) error {
 	raw_config := readConfig(configName)
-	unmarshal(raw_config, &loadedConfig)
+	candidate := GetConfig()
+	unmarshal(raw_config, &candidate)
+	if _, err := clientip.NewResolver(candidate.TRUSTED_PROXIES); err != nil {
+		return err
+	}
+	loadedConfig = candidate
 	log.Printf("Server url/port: %s:%s\n", loadedConfig.ORIGIN_URL, loadedConfig.SERVER_PORT)
 	if loadedConfig.ENABLE_TLS {
 		log.Println("TLS is Enabled")
@@ -118,11 +135,17 @@ func LoadConfig(configName string) {
 	log.Printf("Detected %v available OS Threads\n", osThreads)
 	osThreads = runtime.GOMAXPROCS(loadedConfig.MAX_THREADS)
 	log.Printf("Using %v threads\n", osThreads)
+	if len(loadedConfig.TRUSTED_PROXIES) > 0 {
+		log.Printf("Trusted proxies: %v\n", loadedConfig.TRUSTED_PROXIES)
+	}
+	return nil
 }
 
 // GetConfig returns a copy of the frozen startup configuration.
 func GetConfig() Config {
-	return loadedConfig
+	cfg := loadedConfig
+	cfg.TRUSTED_PROXIES = slices.Clone(loadedConfig.TRUSTED_PROXIES)
+	return cfg
 }
 
 func readConfig(fileName string) []byte {

@@ -4,7 +4,6 @@ import (
 	"io"
 	"fmt"
 	"log"
-	"net"
 	"errors"
 	"strconv"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"unicode/utf8"
 	"encoding/json"
 
+	"github.com/JValtteri/qure/server/internal/clientip"
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/errcode"
 	"github.com/JValtteri/qure/server/internal/utils"
@@ -233,13 +233,7 @@ func logRejectedRequest(
 }
 
 func remoteIP(request *http.Request) string {
-	if request.RemoteAddr == "" {
-		return "-"
-	}
-	host, _, err := net.SplitHostPort(request.RemoteAddr)
-	if err != nil {
-		return request.RemoteAddr
-	}
+	host := clientip.ClientIP(request)
 	if host == "" {
 		return "-"
 	}

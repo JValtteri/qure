@@ -52,6 +52,7 @@ If a value is not present in config.json the server uses default value. Default 
 | `RESERVATION_OVERTIME` | `3600` (1h) | How much past reservation start time reservation is kept in system |
 | `EXTRA_STRICT_SESSIONS` | `false` | Detect session key forgery: a session only works from the browser fingerprint it was created with. See [Sessions](#sessions) |
 | `INSECURE_SESSION_COOKIE` | `false` | **Local development over plain HTTP only.** Drops the `Secure` flag from the session cookie. See [Session Cookie](#session-cookie) |
+| `TRUSTED_PROXIES` | `[]` | IP addresses and CIDR ranges of your reverse proxies, e.g. `["127.0.0.1"]`. Only requests from these take the client IP from `X-Forwarded-For`. Set this when running behind a proxy. See [Trusted Proxies](#trusted-proxies) |
 
 #### Advanced Server Settings
 
@@ -98,6 +99,57 @@ reserve.example.com {
     reverse_proxy localhost:5522
 }
 ```
+
+Behind a reverse proxy, also set [`TRUSTED_PROXIES`](#trusted-proxies) so the server sees each visitor's own IP address instead of the proxy's.
+
+#### Trusted Proxies
+
+Behind a reverse proxy every request reaches the server from the proxy's address. Unless the server is told to trust the proxy, the [Rate Limiter](#rate-limiter) puts the whole site into one bucket (one busy script, or ordinary peak traffic, gets everyone HTTP 429), rate-limit alerts and log lines name the proxy, and the IP part of the session fingerprint is the same for everyone.
+
+`TRUSTED_PROXIES` lists the addresses your proxies connect to the server from: single IP addresses and CIDR ranges, IPv4 or IPv6. It is empty by default.
+
+- When a request comes from an address in the list, the client IP is the right-most `X-Forwarded-For` entry that is not itself in the list. That way a chain of several trusted proxies works, and whatever a client wrote into the header itself (left of the entries your proxies added) is ignored. If the header is missing or has no usable entry, the server uses `X-Real-IP`, and then the proxy's own address.
+- When a request comes from any other address, both headers are ignored and the client IP is the connecting address. A client that connects directly can't fake its IP.
+
+The resolved client IP is used by the rate limiter, the session fingerprint, the rejected-request log line and rate-limit alerts. Login throttling is per account and per trusted device, not per IP, so it is not affected.
+
+A malformed entry (anything that isn't an IP address or a CIDR range, such as a host name) stops the server at startup with an error that names the entry.
+
+**Never list addresses that untrusted clients can connect from.** Anyone connecting from a listed address can set their IP to anything, and so dodge the rate limiter and fake log entries. List only your proxies, never a public range, `0.0.0.0/0` or `::/0`, and make sure the server's port can only be reached through the proxy.
+
+**Caddy on the same host.** Caddy connects from `127.0.0.1` (`::1` if you proxy to `[::1]`). Caddy v2.5 and later sets `X-Forwarded-For` to the client's address and drops any `X-Forwarded-For` the client sent, unless you configure Caddy's own `trusted_proxies`. No change to the Caddyfile above is needed.
+
+```json
+"TRUSTED_PROXIES": ["127.0.0.1", "::1"]
+```
+
+**Docker.** When the server runs in a container, the proxy's requests come from the Docker network: from the network's gateway when a proxy on the host connects to a published port, or from the proxy container's address when the proxy runs in a container on the same network. Trust that network's range. Find it with:
+
+```sh
+docker network ls                       # find the network, e.g. qure_default (Compose names it <project>_default)
+docker network inspect qure_default --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}'
+```
+
+The default `bridge` network is usually `172.17.0.0/16`; Compose networks are usually `172.18.0.0/16` or higher. For example:
+
+```json
+"TRUSTED_PROXIES": ["172.18.0.0/16"]
+```
+
+With a proxy on the host, publish the port on the loopback address only (`ports: ["127.0.0.1:8080:5522"]` in `docker-compose.yml`). If the port is published on all addresses, visitors who connect to it directly also arrive from the gateway address, and could then fake their IP.
+
+**nginx.** nginx doesn't set the header by default. Append the client address to it:
+
+```
+location / {
+    proxy_pass http://127.0.0.1:5522;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+and trust nginx's address, e.g. `"TRUSTED_PROXIES": ["127.0.0.1"]`.
+
+**Sessions.** Turning `TRUSTED_PROXIES` on changes the IP part of the session fingerprint from the proxy's address to the visitor's. With [`EXTRA_STRICT_SESSIONS`](#sessions) on, sessions created before the change no longer match, so everyone logged in behind the proxy has to log in once more. With it off, nothing changes for users.
 
 #### Account Policy
 
@@ -149,7 +201,7 @@ Passwords are hashed with Argon2id, which uses about `HASH_MEMORY` KiB of memory
 
 If the server can't keep up with the incoming requests, it's memory useage will spike rapidly, resulting in eventual crash, unless requests stop. The memory useage is very slow to recover, leaving the server extra vulnerable if a heavy load resumes. For this reason it's important for the rate limiter to be configured correctly.
 
-To protect the server from DoS attacks - intentional or otherwise - the server backend implements an IP based rate limiter. The defaults should be fine for most hardware and use cases, but you should monitor the RAM useage under high load conditions to assess if adjustments are necessary.
+To protect the server from DoS attacks - intentional or otherwise - the server backend implements an IP based rate limiter. Behind a reverse proxy, set [`TRUSTED_PROXIES`](#trusted-proxies), or all visitors share the proxy's limit. The defaults should be fine for most hardware and use cases, but you should monitor the RAM useage under high load conditions to assess if adjustments are necessary.
 
 `RATE_LIMIT_BURST` Sets the maximum allowed initial burst of requests. This needs to be large enough to cover the simultanous requests the frontend may send. The default value should be fine.
 

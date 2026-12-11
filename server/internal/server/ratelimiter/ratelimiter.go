@@ -8,8 +8,9 @@ package ratelimiter
 
 import (
 	"fmt"
-	"net"
 	"net/http"
+
+	"github.com/JValtteri/qure/server/internal/clientip"
 )
 
 
@@ -29,8 +30,8 @@ func RateLimiter(limiter *IPLimiter, handler http.HandlerFunc) http.HandlerFunc 
 }
 
 func getClientIP(r *http.Request, w http.ResponseWriter) (string, bool) {
-	ip, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
+	ip := clientip.ClientIP(r)
+	if ip == "" {
 		http.Error(w, "Invalid IP", http.StatusInternalServerError)
 		return "", false
 	}

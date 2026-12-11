@@ -21,9 +21,11 @@ func authenticateSession(w http.ResponseWriter, request *http.Request) {
 }
 
 // loginUser logs in with the trusted-device cookie the browser sent, if any,
-// and sets a fresh one after a successful login.
+// and sets a fresh one after a successful login. It also expires any
+// session cookie left over under the pre-__Host- name.
 func loginUser(w http.ResponseWriter, request *http.Request) {
-	deviceToken := getCookie(request, trustedDeviceCookieName)
+	clearLegacySessionCookie(w)
+	deviceToken := getCookie(request, trustedDeviceCookieName())
 	login := func(rq ware.LoginRequest) ware.Authentication {
 		auth := ware.LoginWithDevice(rq, deviceToken)
 		setTrustedDeviceCookie(w, auth.DeviceToken)
@@ -34,6 +36,7 @@ func loginUser(w http.ResponseWriter, request *http.Request) {
 
 func logoutUser(w http.ResponseWriter, request *http.Request) {
 	clearSessionCookie(w)
+	clearLegacySessionCookie(w)
 	genericHandler(w, request, ware.AuthenticateRequest{}, ware.Logout, optionalBody)
 }
 
@@ -160,7 +163,7 @@ func genericHandler [R ware.Request, P ware.Response](
 		return
 	}
 	fingerprint := Fingerprint(request)
-	sessionKey := getCookie(request, sessionCookieName)
+	sessionKey := getCookie(request, sessionCookieName())
 	appendFields(&req, fingerprint, sessionKey)
 	convertTo(&requestType, req)
 	if validator, ok := any(&requestType).(requestValidator); ok {

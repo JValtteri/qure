@@ -89,6 +89,7 @@ Together these three layers of security help protect the host system from any fl
 - [x] **Session cookie parameters need to be adjusted to achieve maximum security**
     - [x] `Secure` cookie parameter (can be turned off with `INSECURE_SESSION_COOKIE` for local development only)
     - [x] others [Cookie security](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#cookies): the server sets the cookie `HttpOnly; SameSite=Lax; Path=/` with `Max-Age`, and the key is not in response bodies
+    - [x] **Cookie tossing / session fixation from a sibling subdomain or plain HTTP** (F-16, part): the session cookie is named `__Host-sessionKey`, which browsers only accept when it is `Secure`, has `Path=/` and no `Domain`, so another subdomain or a plain-HTTP page can't set or overwrite it. The trusted-device cookie, scoped to the login path, is `__Secure-trustedDevice` (must be `Secure`). The server reads only the prefixed names; a planted plain `sessionKey` or `trustedDevice` cookie is ignored. With `INSECURE_SESSION_COOKIE` (local development over plain HTTP only) the cookies can't be `Secure`, so the plain names are used and only they are read. Upgrading logs every user out once; login and logout expire the old plain `sessionKey` cookie. See [Session Cookie](./configuration.md#session-cookie)
 - [ ] **Frontend has very little input validation**
     - [ ] Dates
     - [ ] Times

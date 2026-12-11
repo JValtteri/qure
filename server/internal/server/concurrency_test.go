@@ -278,7 +278,7 @@ func postAPISession[R any](t *testing.T, handler http.HandlerFunc, body string) 
 	}
 	var key crypt.Key
 	for _, cookie := range recorder.Result().Cookies() {
-		if cookie.Name == "sessionKey" {
+		if cookie.Name == sessionCookieName() {
 			key = crypt.Key(cookie.Value)
 		}
 	}

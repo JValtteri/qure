@@ -40,7 +40,7 @@ The frontend dev server and backend server are preconfigured to communicate with
 
 Access the app at [`http://localhost:5173/`](http://localhost:5173/)
 
-The session cookie is `Secure` by default. Browsers accept it on `http://localhost`, but if you reach the dev server over plain HTTP from another host name or address (or a browser that does not treat `localhost` as secure), add `"INSECURE_SESSION_COOKIE": true` to your local `config.json`. Never set it on a deployed server; see [Session Cookie](./configuration.md#session-cookie).
+The session cookie is `Secure` by default. Browsers accept it on `http://localhost`, but if you reach the dev server over plain HTTP from another host name or address (or a browser that does not treat `localhost` as secure), add `"INSECURE_SESSION_COOKIE": true` to your local `config.json` (the cookie is then named plain `sessionKey` instead of `__Host-sessionKey`). Never set it on a deployed server; see [Session Cookie](./configuration.md#session-cookie).
 
 **See also detailed documentation:**
 - [**Frontend Documentation**](../client/README.md)

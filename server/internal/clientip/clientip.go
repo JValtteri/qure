@@ -1,9 +1,18 @@
 // Package clientip resolves the address of the client behind a request.
 //
 // Without trusted proxies the client is the TCP peer. When the peer is a
-// trusted reverse proxy, the client is the right-most X-Forwarded-For entry
-// that is not itself a trusted proxy, then X-Real-IP, then the peer. Headers
-// from any other peer are ignored, so a direct client can't spoof its address.
+// trusted reverse proxy:
+//
+//   - If X-Forwarded-For is present, the client is its right-most entry that
+//     is not itself a trusted proxy. If every entry is a trusted proxy, the
+//     right-most entry (the one the peer itself appended) is used. If the
+//     header is unusable (too long, or an entry that can't be parsed before an
+//     untrusted one is found), the peer is used. X-Real-IP is then ignored:
+//     a client can set it, and some proxies pass it through unchanged.
+//   - Only if X-Forwarded-For is absent is X-Real-IP used, then the peer.
+//
+// Headers from any other peer are ignored, so a direct client can't spoof its
+// address.
 package clientip
 
 import (
@@ -86,8 +95,11 @@ func (r *Resolver) ClientIP(request *http.Request) string {
 	if !r.isTrusted(peer) {
 		return peer.String()
 	}
-	if addr, ok := r.fromForwardedFor(request.Header.Values("X-Forwarded-For")); ok {
-		return addr.String()
+	if forwarded := request.Header.Values("X-Forwarded-For"); len(forwarded) > 0 {
+		if addr, ok := r.fromForwardedFor(forwarded); ok {
+			return addr.String()
+		}
+		return peer.String()
 	}
 	if addr, ok := parseEntry(request.Header.Get("X-Real-IP")); ok {
 		return addr.String()
@@ -97,13 +109,16 @@ func (r *Resolver) ClientIP(request *http.Request) string {
 
 // fromForwardedFor walks the entries from the right, skipping trusted
 // proxies. A malformed entry stops the walk: entries left of it can't be
-// attributed to a trusted proxy.
+// attributed to a trusted proxy. If every entry is trusted, the right-most
+// one is returned: it was appended by the peer, so the client can't choose
+// it, whereas a client can prepend any entries it likes.
 func (r *Resolver) fromForwardedFor(values []string) (netip.Addr, bool) {
 	joined := strings.Join(values, ",")
 	if len(joined) > maxHeaderLength {
 		return netip.Addr{}, false
 	}
 	entries := strings.Split(joined, ",")
+	var nearest netip.Addr
 	for i := len(entries) - 1; i >= 0; i-- {
 		addr, ok := parseEntry(entries[i])
 		if !ok {
@@ -112,8 +127,11 @@ func (r *Resolver) fromForwardedFor(values []string) (netip.Addr, bool) {
 		if !r.isTrusted(addr) {
 			return addr, true
 		}
+		if !nearest.IsValid() {
+			nearest = addr
+		}
 	}
-	return netip.Addr{}, false
+	return nearest, nearest.IsValid()
 }
 
 func parseEntry(entry string) (netip.Addr, bool) {

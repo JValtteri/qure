@@ -95,7 +95,7 @@ Together these three layers of security help protect the host system from any fl
     - [ ] Times
     - [ ] Reservation sizes
 DoS attacks.
-- [x] **Behind a reverse proxy every visitor had the proxy's IP** (F-03): the whole site shared one rate-limit bucket, so one script or peak traffic got everyone HTTP 429, alerts named the proxy, and the fingerprint's IP part was the same for everyone. Fixed by `TRUSTED_PROXIES`: only requests from a listed proxy take the client IP from `X-Forwarded-For` (right-most entry that isn't a trusted proxy, then `X-Real-IP`), and headers from any other peer are ignored, so direct clients can't spoof their IP. It is empty by default and must be set when running behind a proxy. See [Trusted Proxies](./configuration.md#trusted-proxies)
+- [x] **Behind a reverse proxy every visitor had the proxy's IP** (F-03): the whole site shared one rate-limit bucket, so one script or peak traffic got everyone HTTP 429, alerts named the proxy, and the fingerprint's IP part was the same for everyone. Fixed by `TRUSTED_PROXIES`: only requests from a listed proxy take the client IP from `X-Forwarded-For` (right-most entry that isn't a trusted proxy; `X-Real-IP` only when `X-Forwarded-For` is absent), and headers from any other peer are ignored, so direct clients can't spoof their IP. It is empty by default and must be set when running behind a proxy. See [Trusted Proxies](./configuration.md#trusted-proxies)
 - [ ] Number of sessions is unlimited (Risk: out of memory crash)
 - [ ] Number of users is unlimited (Risk: out of memory crash)
 - [ ] Request performance is low (Risk: DoS)

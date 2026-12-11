@@ -42,7 +42,7 @@ func callLogin(email, password string, deviceCookie *http.Cookie) *httptest.Resp
 
 func trustedDeviceCookieOf(response *httptest.ResponseRecorder) *http.Cookie {
 	for _, cookie := range response.Result().Cookies() {
-		if cookie.Name == "trustedDevice" {
+		if cookie.Name == trustedDeviceCookieName() {
 			return cookie
 		}
 	}

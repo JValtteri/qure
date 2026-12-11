@@ -12,13 +12,17 @@
 
 **Blocked by:** 12 (kept sequential for a linear history).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] In default mode, every session-setting response sets `__Host-sessionKey` with `Secure`, `Path=/`, no `Domain`, `HttpOnly`, `SameSite=Lax` and the session `Max-Age`. Logout and self-deletion clear `__Host-sessionKey`.
-- [ ] In default mode, a request carrying only a plain `sessionKey` cookie is not authenticated.
-- [ ] With `INSECURE_SESSION_COOKIE` on, the cookie is the plain `sessionKey` without `Secure`, and a request carrying `__Host-sessionKey` is not authenticated by it.
-- [ ] In default mode, login and logout responses also expire any plain `sessionKey` cookie.
-- [ ] The trusted-device cookie is `__Secure-trustedDevice` in default mode and `trustedDevice` in insecure mode, and the server reads only the name for the current mode.
-- [ ] The cookie names live in one place on the server. The client doesn't depend on the cookie name (confirm, and fix any test or code that does).
-- [ ] doc/configuration.md (Session Cookie, Trusted Devices) and doc/security.md describe the names, why they matter, the local-development fallback and the one-time logout on upgrade. doc/maintanance.md's "Before updating" notes the one-time logout.
-- [ ] Server tests cover both modes.
+- [x] In default mode, every session-setting response sets `__Host-sessionKey` with `Secure`, `Path=/`, no `Domain`, `HttpOnly`, `SameSite=Lax` and the session `Max-Age`. Logout and self-deletion clear `__Host-sessionKey`.
+- [x] In default mode, a request carrying only a plain `sessionKey` cookie is not authenticated.
+- [x] With `INSECURE_SESSION_COOKIE` on, the cookie is the plain `sessionKey` without `Secure`, and a request carrying `__Host-sessionKey` is not authenticated by it.
+- [x] In default mode, login and logout responses also expire any plain `sessionKey` cookie.
+- [x] The trusted-device cookie is `__Secure-trustedDevice` in default mode and `trustedDevice` in insecure mode, and the server reads only the name for the current mode.
+- [x] The cookie names live in one place on the server. The client doesn't depend on the cookie name (confirm, and fix any test or code that does).
+- [x] doc/configuration.md (Session Cookie, Trusted Devices) and doc/security.md describe the names, why they matter, the local-development fallback and the one-time logout on upgrade. doc/maintanance.md's "Before updating" notes the one-time logout.
+- [x] Server tests cover both modes.
+
+## Comments
+
+- Resolved: cookie names and mode selection live in server/internal/server/session_cookie.go (sessionCookieName/trustedDeviceCookieName, clearLegacySessionCookie on login/logout in secure mode); tests in cookie_prefix_test.go cover both modes; the client never names the cookie, so it needed no change.

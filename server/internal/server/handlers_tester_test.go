@@ -352,7 +352,7 @@ func eventTester[R ware.Request](d TestData[R], keyName ...string) (string, erro
 		// Session keys travel only in the sessionKey cookie
 		sessionKey = ""
 		for _, cookie := range rr.Result().Cookies() {
-			if cookie.Name == "sessionKey" {
+			if cookie.Name == sessionCookieName() {
 				sessionKey = cookie.Value
 			}
 		}

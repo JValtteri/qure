@@ -51,7 +51,7 @@ If a value is not present in config.json the server uses default value. Default 
 | `MAX_PENDIG_RESERVATION_TIME` | `600` (10 min) | Seconds to wait for reservation confirmation |
 | `RESERVATION_OVERTIME` | `3600` (1h) | How much past reservation start time reservation is kept in system |
 | `EXTRA_STRICT_SESSIONS` | `false` | Detect session key forgery: a session only works from the browser fingerprint it was created with. See [Sessions](#sessions) |
-| `INSECURE_SESSION_COOKIE` | `false` | **Local development over plain HTTP only.** Drops the `Secure` flag from the session cookie. See [Session Cookie](#session-cookie) |
+| `INSECURE_SESSION_COOKIE` | `false` | **Local development over plain HTTP only.** Drops the `Secure` flag from the session and trusted-device cookies, and with it their `__Host-`/`__Secure-` name prefixes. See [Session Cookie](#session-cookie) |
 | `TRUSTED_PROXIES` | `[]` | IP addresses and CIDR ranges of your reverse proxies, e.g. `["127.0.0.1"]`. Only requests from these take the client IP from `X-Forwarded-For`. Set this when running behind a proxy. See [Trusted Proxies](#trusted-proxies) |
 
 #### Advanced Server Settings
@@ -161,9 +161,13 @@ and trust nginx's address, e.g. `"TRUSTED_PROXIES": ["127.0.0.1"]`.
 
 #### Session Cookie
 
-The server sets the session cookie itself when a session is created or rotated (login, registration, a reservation made without an account, and password change), and clears it on logout. The cookie is `HttpOnly; Secure; SameSite=Lax; Path=/`, and its `Max-Age` is `MAX_SESSION_AGE`. Scripts in the page cannot read it, and the session key never appears in API response bodies.
+The server sets the session cookie itself when a session is created or rotated (login, registration, a reservation made without an account, and password change), and clears it on logout and when the user deletes their account. The cookie is named `__Host-sessionKey` and is `HttpOnly; Secure; SameSite=Lax; Path=/` with no `Domain`, and its `Max-Age` is `MAX_SESSION_AGE`. Scripts in the page cannot read it, and the session key never appears in API response bodies.
 
-Browsers only send a `Secure` cookie over HTTPS (and to `http://localhost`). If you develop against the server over plain HTTP on another host name or address, set `INSECURE_SESSION_COOKIE` to `true` so logging in works there.
+The `__Host-` prefix matters: browsers only accept a cookie with that name if it is `Secure`, has `Path=/` and has no `Domain`. So a page on a sibling subdomain, or anything served over plain HTTP, cannot set or overwrite the session cookie (cookie tossing, session fixation). The server reads only `__Host-sessionKey`; a cookie named plain `sessionKey` is ignored, because accepting it would let an attacker who can plant one get around the protection.
+
+Browsers only send a `Secure` cookie over HTTPS (and to `http://localhost`). If you develop against the server over plain HTTP on another host name or address, set `INSECURE_SESSION_COOKIE` to `true` so logging in works there. A `__Host-` cookie must be `Secure`, so in that mode, and only then, the cookie is named plain `sessionKey` (without `Secure`), and the server reads only that name.
+
+**Upgrading:** earlier versions named the cookie `sessionKey` in every mode. After upgrading, users who were logged in are logged out once and have to log in again. Login and logout responses also expire any leftover plain `sessionKey` cookie, so it doesn't linger in the browser.
 
 **Never set `INSECURE_SESSION_COOKIE` on a deployed server.** Without `Secure`, the session cookie can be sent, and stolen, over an unencrypted connection. Use TLS, either directly or through a reverse proxy, and leave this setting at its default `false`.
 
@@ -181,7 +185,7 @@ Logins to other accounts are not affected. A login with an unknown email does th
 
 Anyone who knows an email can lock that account out by failing logins to it. So that the real user can still log in, a successful login also sets a trusted-device cookie in that browser (the OWASP "device cookie" defence). A later login from that browser with a valid cookie for the account being logged into skips the account's throttle: neither a lockout nor a full table refuses it, and its failures don't count against the account. Instead each cookie has its own allowance of `TRUSTED_DEVICE_MAX_FAILURES` consecutive failures, after which the same doubling back-off applies to that cookie only, so a stolen cookie gives very few guesses. A successful login from a trusted device doesn't reset the account's counter, so it doesn't give an attacker fresh guesses either. Per-cookie failures are kept in a separate table of the same size and windows. A login without a valid cookie (none, expired, tampered with, or for another account) is throttled exactly as described above.
 
-The cookie is `HttpOnly; Secure; SameSite=Strict` and only sent to the login endpoint (`Path=/api/user/login`). It is `Secure` unless `INSECURE_SESSION_COOKIE` is set, like the session cookie. Its `Max-Age` is `TRUSTED_DEVICE_DAYS` days. It names the account by its internal ID, never its email, and carries a random value and its issue time, signed with the server's persisted secret. Every successful login replaces it with a fresh one.
+The cookie is named `__Secure-trustedDevice`, is `HttpOnly; Secure; SameSite=Strict` and is only sent to the login endpoint (`Path=/api/user/login`). Being scoped to that path, it can't use the `__Host-` prefix (which requires `Path=/`); the `__Secure-` prefix still makes browsers refuse it unless it is `Secure`, so it can't be planted over plain HTTP. The server reads only that name. With `INSECURE_SESSION_COOKIE` set it is named plain `trustedDevice` and is not `Secure`, like the session cookie, and the server reads only that name. Trusted-device cookies issued by earlier versions under the plain name stop working once after upgrading; the next successful login issues a new one. Its `Max-Age` is `TRUSTED_DEVICE_DAYS` days. It names the account by its internal ID, never its email, and carries a random value and its issue time, signed with the server's persisted secret. Every successful login replaces it with a fresh one.
 
 Changing the password (by the user or an admin reset) and deleting the account invalidate every trusted-device cookie issued for it before: the signature covers the account's stored password hash, which changes with every new password. The cookie is checked against the secret saved with the server state, so cookies stay valid across restarts.
 

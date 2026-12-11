@@ -39,7 +39,7 @@ func sessionCookieOf(t *testing.T, response *httptest.ResponseRecorder) *http.Co
 	t.Helper()
 	var found *http.Cookie
 	for _, cookie := range response.Result().Cookies() {
-		if cookie.Name != "sessionKey" {
+		if cookie.Name != sessionCookieName() {
 			continue
 		}
 		if found != nil {
@@ -56,7 +56,7 @@ func sessionCookieOf(t *testing.T, response *httptest.ResponseRecorder) *http.Co
 func assertNoSessionCookie(t *testing.T, response *httptest.ResponseRecorder) {
 	t.Helper()
 	for _, cookie := range response.Result().Cookies() {
-		if cookie.Name == "sessionKey" {
+		if cookie.Name == sessionCookieName() {
 			t.Errorf("unexpected sessionKey cookie: %v", response.Header().Values("Set-Cookie"))
 		}
 	}
@@ -187,7 +187,7 @@ func TestLogoutClearsSessionCookieAndEndsSession(t *testing.T) {
 	resetCookieTestState(t)
 	key := cookieTestUser(t, "cookie-logout@example.com")
 	request := httptest.NewRequest(http.MethodPost, "/api/user/logout", nil)
-	request.AddCookie(&http.Cookie{Name: "sessionKey", Value: string(key)})
+	request.AddCookie(&http.Cookie{Name: sessionCookieName(), Value: string(key)})
 	response := httptest.NewRecorder()
 
 	logoutUser(response, request)

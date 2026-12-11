@@ -38,7 +38,7 @@ func setupAdminReservation(t *testing.T) adminReservationFixture {
 		if _, err := state.NewClient(role, email, crypt.Key("password1"), false); err != nil {
 			t.Fatalf("NewClient: %v", err)
 		}
-		auth := Login(LoginRequest{User: email, Password: "password1", Fingerprint: arFingerprint})
+		auth := LoginWithDevice(LoginRequest{User: email, Password: "password1", Fingerprint: arFingerprint}, "")
 		if !auth.Authenticated {
 			t.Fatalf("login failed for %s: %v", email, auth.Error)
 		}

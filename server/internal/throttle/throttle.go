@@ -83,13 +83,27 @@ func (t *Throttle) Allow(key string) bool {
 // the table is full, the time until the oldest tracked entry is forgotten
 // and makes room. retryAfter is zero when the attempt is allowed.
 func (t *Throttle) Reserve(key string) (retryAfter time.Duration, ok bool) {
+	retryAfter, ok, _ = t.ReserveTracked(key)
+	return retryAfter, ok
+}
+
+// ReserveTracked is Reserve that also says whether the key could be
+// tracked: tracked is false (and ok false) only when the key is untracked
+// and the table is full. A caller with another way to throttle the attempt
+// can then fall back to it instead of refusing.
+func (t *Throttle) ReserveTracked(key string) (retryAfter time.Duration, ok, tracked bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	now := t.now()
 	e := t.entryForLocked(key, now)
 	if e == nil {
-		return t.untilRoomLocked(now), false
+		return t.untilRoomLocked(now), false, false
 	}
+	retryAfter, ok = t.reserveLocked(e, now)
+	return retryAfter, ok, true
+}
+
+func (t *Throttle) reserveLocked(e *entry, now time.Time) (retryAfter time.Duration, ok bool) {
 	if now.Before(e.blockedTill) {
 		return e.blockedTill.Sub(now), false
 	}

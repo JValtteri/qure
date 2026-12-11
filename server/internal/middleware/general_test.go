@@ -31,11 +31,11 @@ func TestEventLifesycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Error generating test-admin account:\n%v", err)
 	}
-	var adminAuth = Login(LoginRequest{
+	var adminAuth = LoginWithDevice(LoginRequest{
 		User: adminName,
 		Password: crypt.Key(adminPassword),
 		Fingerprint: adminprint,
-	})
+	}, "")
 	// Make events
 	newEvent := state.EventFromJson(testjson.EventJson)
 	resp := MakeEvent(EventManipulationRequest{adminAuth.SessionKey, adminprint, newEvent})

@@ -24,11 +24,11 @@ func TestEnhancedAdminActionRejectsWrongFingerprint(t *testing.T) {
 	if _, err := state.NewClient("admin", adminEmail, crypt.Key(password), false); err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	auth := Login(LoginRequest{
+	auth := LoginWithDevice(LoginRequest{
 		User:      adminEmail,
 		Password:  crypt.Key(password),
 		Fingerprint: fingerprint,
-	})
+	}, "")
 	if !auth.Authenticated {
 		t.Fatalf("admin login failed: %v", auth.Error)
 	}
@@ -151,11 +151,11 @@ func TestEnhancedAdminActionsUseSameGdprIdentity(t *testing.T) {
 			if _, err := state.NewClient("admin", adminEmail, crypt.Key(password), false); err != nil {
 				t.Fatalf("NewClient: %v", err)
 			}
-			auth := Login(LoginRequest{
+			auth := LoginWithDevice(LoginRequest{
 				User:      adminEmail,
 				Password:  crypt.Key(password),
 				Fingerprint: fingerprint,
-			})
+			}, "")
 			if !auth.Authenticated {
 				t.Fatalf("admin login failed: %v", auth.Error)
 			}

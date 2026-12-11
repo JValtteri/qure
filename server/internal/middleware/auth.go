@@ -16,11 +16,6 @@ import (
 )
 
 
-// Login with a regular account, without a trusted-device token.
-func Login(rq LoginRequest) Authentication {
-    return LoginWithDevice(rq, "")
-}
-
 // LoginWithDevice logs in with a regular account. deviceToken is the
 // trusted-device token the browser sent, if any.
 //
@@ -37,22 +32,35 @@ func Login(rq LoginRequest) Authentication {
 // A valid, unexpired device token for the account being logged into moves
 // the attempt from the account's throttle to the token's own: a lockout or a
 // full table caused by guesses from elsewhere doesn't refuse it, and its
-// failures don't count against the account. Any other token is ignored. A
-// successful login returns a fresh token in DeviceToken.
+// failures don't count against the account. If the per-device table is full
+// and can't track the token, the login is treated as if no token was sent,
+// so a table filled by someone else never refuses a login on its own. Any
+// other token is ignored. A successful login returns a fresh token in
+// DeviceToken.
 func LoginWithDevice(rq LoginRequest, deviceToken string) Authentication {
     client, found := state.GetClientByEmail(rq.User)
     devices := trustedDevices.Load()
-    limiter, key, source := loginThrottle.Load(), rq.User, ""
+    limiter, key, logSuffix := loginThrottle.Load(), rq.User, ""
+    var retryAfter time.Duration
+    reserved, tracked := false, false
     if found {
         device, ok := trusteddevice.Verify(
             deviceToken, client.Id, string(client.Password), devices.now(), devices.maxAge,
         )
         if ok {
-            limiter, key, source = devices.throttle, device, " from a trusted device"
+            retryAfter, reserved, tracked = devices.throttle.ReserveTracked(device)
+            if tracked {
+                limiter, key, logSuffix = devices.throttle, device, " from a trusted device"
+            }
         }
     }
-    if retryAfter, ok := limiter.Reserve(key); !ok {
-        log.Printf("Login for '%v'%v refused: too many failed attempts\n", rq.User, source)
+    if !tracked {
+        // No usable token, or the device table is full: throttle the
+        // account, as if no token had been sent.
+        retryAfter, reserved = limiter.Reserve(key)
+    }
+    if !reserved {
+        log.Printf("Login for '%v'%v refused: too many failed attempts\n", rq.User, logSuffix)
         return tooManyAttemptsAuthentication(retryAfter)
     }
     auth := checkLogin(client, found, rq, devices)

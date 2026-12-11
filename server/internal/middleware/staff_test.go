@@ -15,7 +15,7 @@ func loginAs(t *testing.T, role string, name string, fingerprint string) crypt.K
 	if _, err := state.NewClient(role, name, password, false); err != nil {
 		t.Fatalf("NewClient: %v", err)
 	}
-	auth := Login(LoginRequest{User: name, Password: password, Fingerprint: fingerprint})
+	auth := LoginWithDevice(LoginRequest{User: name, Password: password, Fingerprint: fingerprint}, "")
 	return auth.SessionKey
 }
 

@@ -62,16 +62,17 @@ func EditEvent(updatedEvent model.Event) (crypt.ID, error) {
 	// Staff sign-ups are made only through the staff endpoints.
 	updatedEvent.StaffMembers = existing.StaffMembers
 	updatedEvent.Staff = existing.Staff
-	updatedEvent.Timeslots = keepTimeslotBookings(updatedEvent.Timeslots, existing.Timeslots)
+	updatedEvent.Timeslots = mergeSizesKeepBookings(updatedEvent.Timeslots, existing.Timeslots)
 	events[updatedEvent.ID] = updatedEvent
 	return updatedEvent.ID, nil
 }
 
-// keepTimeslotBookings takes only the sizes from an edit. The reservations
-// and queue of a timeslot are server-owned: a timeslot that already existed
-// keeps them, even when its size is lowered (to 0 it is closed), and a new
-// timeslot starts empty.
-func keepTimeslotBookings(updated, existing map[utils.Epoch]model.Timeslot) map[utils.Epoch]model.Timeslot {
+// mergeSizesKeepBookings merges the sizes from an edit into the stored
+// timeslots and keeps their bookings. The reservations and queue of a
+// timeslot are server-owned: a timeslot that already existed keeps them, even
+// when its size is lowered (to 0 it is closed), and a new timeslot starts
+// empty.
+func mergeSizesKeepBookings(updated, existing map[utils.Epoch]model.Timeslot) map[utils.Epoch]model.Timeslot {
 	kept := make(map[utils.Epoch]model.Timeslot, len(updated))
 	for time, slot := range updated {
 		stored := existing[time]

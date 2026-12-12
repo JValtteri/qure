@@ -66,11 +66,11 @@ func (t *Timeslot) removeNfromReservations(targetID crypt.ID, count int) {
 // Elements are removed in REVERSE ORDER, from back of the queue
 func (t *Timeslot) removeNfromQueue(targetID crypt.ID, count int) {
 	var filtered = []crypt.ID{}
-	for i := len(t.Queue) - 1; i >= 0 && count > 0; i-- {
-		if t.Queue[i] != targetID {
-			filtered = append(filtered, t.Queue[i])
-		} else {
+	for i := len(t.Queue) - 1; i >= 0; i-- {
+		if count > 0 && t.Queue[i] == targetID {
 			count--
+		} else {
+			filtered = append(filtered, t.Queue[i])
 		}
 	}
 	slices.Reverse(filtered)

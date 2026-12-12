@@ -46,6 +46,7 @@
         "hide email": "Hide email",
         "modify reservation": "Modify reservation",
         "confirm changes": "Confirm changes",
+        "cancel reservation": "Cancel reservation",
         "your reservation": "Your reservation",
         "seat limit": "You can hold at most {max} seats in total across your reservations."
     },
@@ -105,6 +106,7 @@
         "in queue": "and **{size}** place(s) are in queue.",
         "your id": "Your reservation ID",
         "reservation modified": "Reservation modified",
+        "reservation cancelled": "Reservation cancelled",
         "modified places": "Your reservation for **{time}** is now **{size}** places.",
         "modified queue": "Reservation modified. You are in queue.",
         "modified partial": "Your reservation for **{time}** now has **{confirmed}** confirmed place(s)"

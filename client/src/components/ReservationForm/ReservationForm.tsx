@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { signal, Signal } from '@preact/signals-react';
 import { useSignals } from "@preact/signals-react/runtime";
 
-import { amendReservation, fetchPublicSettings, makeReservation, type ReservationResponse, type Timeslot } from '../../api/api';
+import { amendReservation, cancelReservation, fetchPublicSettings, makeReservation, type ReservationResponse, type Timeslot } from '../../api/api';
 import { validEmail } from '../../utils/utils';
 import { requestRefresh, type AuthState } from '../../state/appState';
 import { clearValidationFields, handleRequestError, markFields } from '../../api/fieldErrors';
@@ -68,15 +68,17 @@ interface Props {
     timeslots:        Map<number, Timeslot>;
     // The user's own reservations in this event. Any of them switches the form to modify mode.
     reservations?:    ReservationResponse[];
+    // The seats the user holds over all their reservations, in every event.
+    heldSeats?:       number;
     user:             Signal<AuthState>;
     onClose:          () => void;
 }
 
-function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESERVATIONS, user, onClose}: Props) {
+function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESERVATIONS, heldSeats = 0, user, onClose}: Props) {
     useSignals();
     const { t } = useTranslation();
     const emailInput = useRef<HTMLInputElement>(null);
-    const cancelButton = useRef<HTMLButtonElement>(null);
+    const closeButton = useRef<HTMLButtonElement>(null);
     const [groupSize, setGroupSize] = useState(0);
     const [reservationConfirmationVisible, setReservationConfirmationVisible] = useState(false);
     const [reservationConfiramtion, setReservationConfiramtion] = useState<React.ReactNode>(null);
@@ -86,15 +88,18 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
     const [showBookerPassword, setShowBookerPassword] = useState(false);
     const seatLimit = useSeatLimit(showDialog);
 
-    // The reservation being modified, or null for a new booking.
+    // The reservation being modified, or null for a new booking. In modify mode
+    // a slot without one of the user's reservations takes a new booking.
     const [editingID, setEditingID] = useState<string | null>(null);
     const prefilled = useRef(false);
 
     const authKey = `${user.value.loggedIn}:${user.value.username}`;
-    const mode: "new" | "modify" = reservations.length > 0 ? "modify" : "new";
-    const editing = mode === "modify"
-        ? reservations.find(item => item.Id === editingID) ?? reservations[0]
-        : null;
+    const editing = reservations.find(item => item.Id === editingID) ?? null;
+    // The most seats this booking may have: the user's seat allowance less the
+    // seats held in their other reservations. The server enforces the limit too.
+    const maxSize = seatLimit > 0
+        ? Math.max(0, Math.min(MAX_PARTY_SIZE, seatLimit - (heldSeats - (editing?.Size ?? 0))))
+        : MAX_PARTY_SIZE;
     const ownSlots = useMemo(() => new Set(reservations.map(item => item.Timeslot)), [reservations]);
     const reservationsKey = reservations.map(item => `${item.Id}:${item.Timeslot}:${item.Size}`).join(",");
 
@@ -126,20 +131,22 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [showDialog, reservationsKey]);
 
-    // Picking another of the user's own slots switches the form to that reservation.
+    // Picking one of the user's own slots switches the form to that reservation.
+    // Picking another slot starts a new booking there, beside the existing ones.
     const selectSlot = (time: number) => {
-        const picked = reservations.find(item => item.Timeslot === time);
-        if (picked !== undefined && picked.Id !== editing?.Id) {
-            clearValidationFields(["group-size"]);
-            setEditingID(picked.Id);
-            setGroupSize(picked.Size);
+        const picked = reservations.find(item => item.Timeslot === time) ?? null;
+        if (picked?.Id === editing?.Id) {
+            return;
         }
+        clearValidationFields(["group-size"]);
+        setEditingID(picked?.Id ?? null);
+        setGroupSize(picked?.Size ?? 0);
     };
 
     // Focus the dialog's first control when it opens, so it is announced and on screen.
     useEffect(() => {
         if (showDialog) {
-            cancelButton.current?.focus();
+            closeButton.current?.focus();
         }
     }, [showDialog]);
 
@@ -182,6 +189,10 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
             showConfirmation(<>
                 <MarkdownRenderer content={t("error.missing size")} />
             </>);
+            return;
+        } else if ( groupSize > maxSize && groupSize > (editing?.Size ?? 0) ) {
+            markFields(["group-size"]);
+            showConfirmation(<ReserveFailed message={t("event.seat limit", { max: String(seatLimit) })} />);
             return;
         } else if ( !validEmail(email) ) {
             markFields(["reserve-email"]);
@@ -236,6 +247,26 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
         }
     };
 
+    const cancelHandler = async () => {
+        if (editing === null) {
+            return;
+        }
+        try {
+            const reservation = await cancelReservation(editing.Id, user.value.username, eventID, editing.Timeslot);
+            if (reservation.Error !== "") {
+                showConfirmation(<ReserveFailed message={serverErrorText(t, reservation)} />);
+                return;
+            }
+            setEditingID(null);
+            setGroupSize(0);
+            selectedSlot.value = -1;
+            showConfirmation(<p className='centered'>{t("notification.reservation cancelled")}</p>);
+            requestRefresh();
+        } catch (error: unknown) {
+            showConfirmation(<ReserveFailed message={requestErrorText(t, error)} />);
+        }
+    };
+
     const handleClose = () => {
         onClose();
         requestRefresh();
@@ -245,8 +276,8 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
         <>
             <Dialog className='reservation' hidden={ !showDialog }>
                 <div className="header-container">
-                    <h3>{mode === "modify" ? t("event.modify reservation") : t("event.reservation")}</h3>
-                    <button ref={cancelButton} onClick={ handleClose }>{t("common.cancel")}</button>
+                    <h3>{editing !== null ? t("event.modify reservation") : t("event.reservation")}</h3>
+                    <button ref={closeButton} onClick={ handleClose }>{t("common.close")}</button>
                 </div>
                 <div></div>
 
@@ -272,7 +303,7 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
                     type="number"
                     value={groupSize}
                     min={MIN_PARTY_SIZE}
-                    max={MAX_PARTY_SIZE}
+                    max={maxSize}
                     onChange={e => {
                         clearValidationFields(["group-size"]);
                         setGroupSize(Number(e.target.value));
@@ -287,8 +318,13 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
                 <hr></hr>
                 <div className='buttons 2'>
                     <button className='selected' onClick={ reserveHandler }>
-                        {mode === "modify" ? t("event.confirm changes") : t("event.reserve")}
+                        {editing !== null ? t("event.confirm changes") : t("event.reserve")}
                     </button>
+                    {editing !== null && (
+                        <button className='red-button' onClick={ () => void cancelHandler() }>
+                            {t("event.cancel reservation")}
+                        </button>
+                    )}
                 </div>
             </Dialog>
             <Popup show={reservationConfirmationVisible} onHide={hideConfirmation}>

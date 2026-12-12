@@ -46,6 +46,7 @@
         "hide email": "Piilota sähköposti",
         "modify reservation": "Muokkaa varausta",
         "confirm changes": "Vahvista muutokset",
+        "cancel reservation": "Peru varaus",
         "your reservation": "Sinun varauksesi",
         "seat limit": "Sinulla voi olla varauksissasi yhteensä enintään {max} paikkaa."
     },
@@ -105,6 +106,7 @@
         "in queue": "ja **{size}** paikkaa on jonossa.",
         "your id": "Varaustunnuksesi",
         "reservation modified": "Varaus muutettu",
+        "reservation cancelled": "Varaus peruttu",
         "modified places": "Varauksesi ajalle **{time}** on nyt **{size}** paikkaa.",
         "modified queue": "Varaus muutettu. Olet jonossa.",
         "modified partial": "Varauksessasi ajalle **{time}** on nyt **{confirmed}** vahvistettua paikkaa"

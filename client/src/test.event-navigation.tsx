@@ -140,7 +140,7 @@ describe('event navigation and detail loading', () => {
     test('closing the detail view returns to the event list', async () => {
         await openEvent();
 
-        fireEvent.click(screen.getByText('common.close'));
+        fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
 
         await waitFor(() => {
             expect(screen.queryByText('Detailed description')).not.toBeInTheDocument();

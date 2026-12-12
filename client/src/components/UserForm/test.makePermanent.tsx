@@ -80,6 +80,20 @@ describe('UserForm temporary account', () => {
         expect(makePermanentButton()).toBeInTheDocument();
     });
 
+    test('the user menu shows the box once, on every tab', () => {
+        logInTemporary(true);
+        const show = signal({ eventID: 'none', view: 'account' });
+        render(<UserForm user={user} show={show} />);
+
+        // The menu opens on the Reservations tab.
+        expect(screen.getByText(expiryLine())).toBeVisible();
+        expect(makePermanentButton()).toBeVisible();
+
+        fireEvent.click(screen.getByText('tools.edit account'));
+        expect(screen.getAllByText(expiryLine())).toHaveLength(1);
+        expect(screen.getAllByRole('button', { name: 'user.make permanent' })).toHaveLength(1);
+    });
+
     test('a normal user sees neither the expiry line nor the button', () => {
         act(() => loginSucceeded('member@example.com', 'guest'));
         renderAccount();

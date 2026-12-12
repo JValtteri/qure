@@ -64,7 +64,7 @@ A new state-owned `SystemSettings` record, separate from the frozen `Config`:
 - `Client` gains `PasswordChosen bool`: set by any password change or admin reset, false at temporary account creation. A temporary account has a *generated password* while `PasswordChosen` is false. Accounts from older DB files decode as false, which is the safe default.
 - New endpoint `POST /api/user/convert` (session). With a generated password it also requires `NewPassword` (at least `MIN_PASSWORD_LENGTH`), and the conversion and the password change happen in one transaction. With a self-chosen password no password change is needed.
 - State: `ConvertTemporaryClient` sets `IsTemporary = false` and `ExpiresDt = calculateExpiration(false)` (never expires, the same as registration), with session ownership re-checked under the client lock.
-- UI: in the **Edit account** tab of `UserForm`, temporary users see the line "This is a temporary account. It expires on {date}." and a **Make permanent account** button. It asks for a new password only when the account still has its generated password, and otherwise asks for a simple confirmation.
+- UI: in the user menu (`UserForm`, between its header and the tabs, so on every tab), temporary users see the line "This is a temporary account. It expires on {date}." and a **Make permanent account** button. It asks for a new password only when the account still has its generated password, and otherwise asks for a simple confirmation.
 
 ### Zero-seat timeslots
 

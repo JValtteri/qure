@@ -12,7 +12,9 @@ import (
 
 // heldSeatsLocked sums the seats, confirmed plus queued, over the client's
 // unexpired reservations, leaving out the reservation `except` (empty for
-// none). It requires the reservation and client locks.
+// none). Expiry follows the current retention setting (see
+// reservationExpiry), not the stored Expiration, and matches what
+// RemoveExpired removes. It requires the reservation and client locks.
 func heldSeatsLocked(client *model.Client, except crypt.ID) int {
 	if client == nil {
 		return 0
@@ -24,7 +26,7 @@ func heldSeatsLocked(client *model.Client, except crypt.ID) int {
 			continue
 		}
 		stored, found := reservations.ByID[owned.Id]
-		if !found || stored.Expiration < now {
+		if !found || reservationExpiry(stored.Timeslot) < now {
 			continue
 		}
 		held += stored.Size

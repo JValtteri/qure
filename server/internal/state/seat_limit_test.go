@@ -131,6 +131,46 @@ func TestExpiredReservationsDoNotCountTowardTheSeatLimit(t *testing.T) {
 	}
 }
 
+// Whether a reservation still holds seats follows the current retention
+// setting (timeslot start + RetentionSeconds), not the Expiration stored when
+// it was made.
+func TestSeatLimitFollowsTheCurrentRetention(t *testing.T) {
+	resetReservationState(t)
+	ResetSettings()
+	t.Cleanup(ResetSettings)
+	setSeatLimit(2)
+	setRetention := func(seconds utils.Epoch) {
+		current := GetSettings()
+		current.RetentionSeconds = seconds
+		UpdateSettings(current)
+	}
+	setRetention(3600)
+	started := utils.EpochNow() - 2*3600 // started two hours ago
+	future := utils.EpochNow() + 86400
+	event := EventFromJson(testjson.EventJson)
+	event.Timeslots[started] = model.Timeslot{Size: 10}
+	event.Timeslots[future] = model.Timeslot{Size: 10}
+	eventID, err := CreateEvent(event)
+	if err != nil {
+		t.Fatalf("CreateEvent: %v", err)
+	}
+	session := setupReservationClient(t, "limit-retention@example.com")
+	if got := book(session, "limit-retention@example.com", 2, eventID, started, ""); got.ErrorCode != "" {
+		t.Fatalf("booking a started timeslot: %s", got.Error)
+	}
+
+	// The stored expiry has passed, but with a day's retention the
+	// reservation is unexpired and holds its seats.
+	setRetention(86400)
+	expectSeatLimit(t, "after a longer retention", book(session, "limit-retention@example.com", 1, eventID, future, ""), "2")
+
+	// Back to an hour, it has expired and holds none.
+	setRetention(3600)
+	if got := book(session, "limit-retention@example.com", 2, eventID, future, ""); got.ErrorCode != "" {
+		t.Fatalf("an expired reservation counted toward the limit: %s", got.Error)
+	}
+}
+
 func TestZeroSeatLimitIsUnlimited(t *testing.T) {
 	eventID, first, _ := seatLimitEvent(t, 0)
 	session := setupReservationClient(t, "limit-none@example.com")

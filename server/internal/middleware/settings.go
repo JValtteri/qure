@@ -14,10 +14,10 @@ import (
 const (
 	minTimeslotIncrementMinutes = 1
 	maxTimeslotIncrementMinutes = 720
-	minRetentionSeconds			= 0
-	maxRetentionSeconds			= 365 * 24 * 60 * 60
-	minSeatLimit				= 0	// 0 = unlimited
-	maxSeatLimit				= 10000
+	minRetentionSeconds         = 0
+	maxRetentionSeconds         = 365 * 24 * 60 * 60
+	minSeatLimit                = 0 // 0 = unlimited
+	maxSeatLimit                = 10000
 )
 
 // Validate caps the settings an administrator may store.
@@ -53,10 +53,10 @@ func UpdateSystemSettings(rq SettingsUpdateRequest) SystemSettingsResponse {
 	}
 	updated := state.ModifySettings(func(stored *model.SystemSettings) {
 		stored.TimeslotIncrementMinutes = rq.TimeslotIncrementMinutes
-		if rq.RetentionSeconds != nil {		// Absent keeps the stored retention
+		if rq.RetentionSeconds != nil { // Absent keeps the stored retention
 			stored.RetentionSeconds = utils.Epoch(*rq.RetentionSeconds)
 		}
-		if rq.MaxSeatsPerUser != nil {		// Absent keeps the stored seat limit
+		if rq.MaxSeatsPerUser != nil { // Absent keeps the stored seat limit
 			stored.MaxSeatsPerUser = *rq.MaxSeatsPerUser
 		}
 	})
@@ -69,15 +69,15 @@ func UpdateSystemSettings(rq SettingsUpdateRequest) SystemSettingsResponse {
 func GetPublicSettings(rq AuthenticateRequest) PublicSettingsResponse {
 	current := state.GetSettings()
 	return PublicSettingsResponse{
-		TimeslotIncrementMinutes:	current.TimeslotIncrementMinutes,
-		MaxSeatsPerUser:			current.MaxSeatsPerUser,
+		TimeslotIncrementMinutes: current.TimeslotIncrementMinutes,
+		MaxSeatsPerUser:          current.MaxSeatsPerUser,
 	}
 }
 
 func systemSettingsResponse(current model.SystemSettings) SystemSettingsResponse {
 	return SystemSettingsResponse{
-		RetentionSeconds:			int(current.RetentionSeconds),
-		TimeslotIncrementMinutes:	current.TimeslotIncrementMinutes,
-		MaxSeatsPerUser:			current.MaxSeatsPerUser,
+		RetentionSeconds:         int(current.RetentionSeconds),
+		TimeslotIncrementMinutes: current.TimeslotIncrementMinutes,
+		MaxSeatsPerUser:          current.MaxSeatsPerUser,
 	}
 }

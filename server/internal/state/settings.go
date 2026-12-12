@@ -22,8 +22,8 @@ var settings = defaultSettings()
 // RESERVATION_OVERTIME.
 func defaultSettings() model.SystemSettings {
 	return model.SystemSettings{
-		RetentionSeconds:			c.GetConfig().RESERVATION_OVERTIME,
-		TimeslotIncrementMinutes:	DefaultTimeslotIncrementMinutes,
+		RetentionSeconds:         c.GetConfig().RESERVATION_OVERTIME,
+		TimeslotIncrementMinutes: DefaultTimeslotIncrementMinutes,
 	}
 }
 

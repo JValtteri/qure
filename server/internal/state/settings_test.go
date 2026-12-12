@@ -50,10 +50,10 @@ func TestSavedSettingsSurviveReload(t *testing.T) {
 // preSettingsStore has the fields of a DB file written before settings existed.
 // GOB matches fields by name, so this encodes exactly such a file.
 type preSettingsStore struct {
-	Clients				map[crypt.ID]*model.Client
-	Events				map[crypt.ID]model.Event
-	Reservations		map[crypt.ID]model.Reservation
-	FingerprintSecret	[]byte
+	Clients           map[crypt.ID]*model.Client
+	Events            map[crypt.ID]model.Event
+	Reservations      map[crypt.ID]model.Reservation
+	FingerprintSecret []byte
 }
 
 func TestFileSavedBeforeSettingsLoadsWithDefaults(t *testing.T) {
@@ -63,9 +63,9 @@ func TestFileSavedBeforeSettingsLoadsWithDefaults(t *testing.T) {
 
 	var encoded bytes.Buffer
 	legacy := preSettingsStore{
-		Clients:		map[crypt.ID]*model.Client{},
-		Events:			map[crypt.ID]model.Event{},
-		Reservations:	map[crypt.ID]model.Reservation{},
+		Clients:      map[crypt.ID]*model.Client{},
+		Events:       map[crypt.ID]model.Event{},
+		Reservations: map[crypt.ID]model.Reservation{},
 	}
 	if err := gob.NewEncoder(&encoded).Encode(legacy); err != nil {
 		t.Fatalf("encode legacy store: %v", err)

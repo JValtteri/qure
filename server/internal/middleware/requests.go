@@ -137,11 +137,13 @@ type UniversalRequest struct {
 	Event			model.Event
 	Id				crypt.ID
 	Role			string
-	TimeslotIncrementMinutes	int
-	RetentionSeconds	*int
-	MaxSeatsPerUser	*int
 	Fingerprint		string		// This is sensed by server. It is hashed only where it is stored
 	SessionKey		crypt.Key	// This comes from the cookie
+
+	// System settings
+	TimeslotIncrementMinutes	int
+	RetentionSeconds			*int
+	MaxSeatsPerUser				*int
 }
 
 

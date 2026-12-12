@@ -8,9 +8,9 @@ import (
 
 // RemovedCounts reports what one cleanup pass removed.
 type RemovedCounts struct {
-	Reservations	int
-	Events			int
-	Clients			int
+	Reservations int
+	Events       int
+	Clients      int
 }
 
 // Any reports whether the pass removed something.

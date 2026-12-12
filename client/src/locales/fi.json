@@ -67,7 +67,7 @@
         "change password": "Vaihda salasana",
         "change password for": "Uusi salasana käyttäjälle '{name}'",
         "set password title": "Aseta salasana varaukselle",
-        "set password info": "Jos et aseta salasanaa, varaustunnuksesi on salasanasi. Kirjaudu sähköpostiosoitteellasi ja salasanalla nähdäksesi, muuttaaksesi tai peruaksesi varauksesi.",
+        "set password info": "Jos et aseta salasanaa, varaustunnuksesi on salasanasi.",
         "skip": "Ohita",
         "password set": "Salasana asetettu. Kirjaudu sähköpostiosoitteellasi ja uudella salasanallasi.",
         "temporary account": "Tämä on väliaikainen tili. Se vanhenee {date}.",
@@ -90,7 +90,7 @@
         "system settings": "Järjestelmäasetukset"
     },
     "settings": {
-        "timeslot-increment": "Aikavälien väli (minuuttia)",
+        "timeslot-increment": "Ryhmien aikaväli (minuuttia)",
         "retention": "Säilytä vanhentuneet varaukset ja tapahtumat",
         "retention-unit": "Säilytysajan yksikkö",
         "hours": "tuntia",

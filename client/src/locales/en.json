@@ -42,7 +42,10 @@
         "created": "Event created.",
         "saved": "Changes saved.",
         "show email": "Show email",
-        "hide email": "Hide email"
+        "hide email": "Hide email",
+        "modify reservation": "Modify reservation",
+        "confirm changes": "Confirm changes",
+        "your reservation": "Your reservation"
     },
     "login": {
         "login": "Sign In",
@@ -83,7 +86,11 @@
         "queue": "You are in queue.",
         "reserved partial": "Reserved **{confirmed}** place(s) for **{time}**",
         "in queue": "and **{size}** place(s) are in queue.",
-        "your id": "Your reservation ID"
+        "your id": "Your reservation ID",
+        "reservation modified": "Reservation modified",
+        "modified places": "Your reservation for **{time}** is now **{size}** places.",
+        "modified queue": "Reservation modified. You are in queue.",
+        "modified partial": "Your reservation for **{time}** now has **{confirmed}** confirmed place(s)"
     },
     "error": {
         "missing group": "Please select a **timeslot** and try again.",

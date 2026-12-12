@@ -10,6 +10,7 @@ jest.mock('./api/api', () => ({
     authenticate: jest.fn(),
     fetchEvents: jest.fn(),
     fetchEvent: jest.fn(),
+    listReservations: jest.fn(() => Promise.resolve([])),
     deleteEvent: jest.fn(),
     makeEvent: jest.fn(),
     editEvent: jest.fn(),

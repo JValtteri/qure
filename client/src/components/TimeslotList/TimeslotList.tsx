@@ -13,12 +13,31 @@ import { useTranslation } from '../../context/useTranslation';
 interface Props {
     timeslots:     Map<number, Timeslot>;
     selectedSlot:  Signal<number>;
+    // Timeslots that hold one of the user's own reservations.
+    ownSlots?:     ReadonlySet<number>;
+    onSelect?:     (time: number) => void;
 }
 
-function TimeslotList({timeslots, selectedSlot}: Props) {
+interface CardOptions {
+    selectedSlot:  Signal<number>;
+    freeLabel:     string;
+    ownLabel:      string;
+    ownSlots:      ReadonlySet<number>;
+    onSelect?:     (time: number) => void;
+}
+
+const NO_SLOTS: ReadonlySet<number> = new Set();
+
+function TimeslotList({timeslots, selectedSlot, ownSlots = NO_SLOTS, onSelect}: Props) {
     useSignals();
     const { t } = useTranslation();
-    const children = makeChildren(timeslots, selectedSlot, t("event.free"));
+    const children = makeChildren(timeslots, {
+        selectedSlot,
+        freeLabel: t("event.free"),
+        ownLabel: t("event.your reservation"),
+        ownSlots,
+        onSelect,
+    });
     return (
         <div>
             {timeslots.size === 0 && <p>{t("tools.no-matches")}</p>}
@@ -30,41 +49,40 @@ function TimeslotList({timeslots, selectedSlot}: Props) {
 export default TimeslotList;
 
 
-function makeChildren(timeslots: Map<number, Timeslot>, selectedSlot: Signal<number>, freeLabel: string): ReactNode[] {
+function makeChildren(timeslots: Map<number, Timeslot>, options: CardOptions): ReactNode[] {
     const children: ReactNode[] = [];
     for (const [time, timeslot] of timeslots) {
-        children.push(makeListElement(timeslot, time.valueOf(), selectedSlot, freeLabel));
+        children.push(makeListElement(timeslot, time.valueOf(), options));
     }
     return children;
 }
 
-function makeListElement(
-    timeslot:       Timeslot,
-    index:          number,
-    selectedSlot:   Signal<number>,
-    freeLabel:      string,
-) {
+function makeListElement(timeslot: Timeslot, index: number, options: CardOptions) {
     try {
-        return makeCard(index, timeslot.Size, timeslot.Size - timeslot.Reserved, selectedSlot, freeLabel);
+        return makeCard(index, timeslot.Size, timeslot.Size - timeslot.Reserved, options);
     } catch {
-        return makeCard(index, -1, -1, selectedSlot, freeLabel);
+        return makeCard(index, -1, -1, options);
     }
 };
 
-const makeCard = (time: number, slots: number, free: number, selectedSlot: Signal<number>, freeLabel: string) => (
-    <ListCard
-        title={posixToTime(time)}
-        startTime={""}
-        desc={posixToDateAndTime(time)}
-        slots={slots}
-        occupied={free}
-        countLabel={`${freeLabel}:`}
-        countClassName={freeCountClass(slots, free)}
-        key={time}
-        onClick={ () => {
-            selectedSlot.value = time;
-        } }
-        selected={ selectedSlot.value == time }
-        className="timeslot-list-card"
-    />
-)
+const makeCard = (time: number, slots: number, free: number, options: CardOptions) => {
+    const own = options.ownSlots.has(time);
+    return (
+        <ListCard
+            title={posixToTime(time)}
+            startTime={own ? options.ownLabel : ""}
+            desc={posixToDateAndTime(time)}
+            slots={slots}
+            occupied={free}
+            countLabel={`${options.freeLabel}:`}
+            countClassName={freeCountClass(slots, free)}
+            key={time}
+            onClick={ () => {
+                options.selectedSlot.value = time;
+                options.onSelect?.(time);
+            } }
+            selected={ options.selectedSlot.value == time }
+            className={own ? "timeslot-list-card own-reservation" : "timeslot-list-card"}
+        />
+    );
+};

@@ -14,6 +14,7 @@ jest.mock('@preact/signals-react/runtime', () => jest.requireActual('../node_mod
 jest.mock('./api/api', () => ({
     deleteEvent: jest.fn(),
     fetchEvent: jest.fn(),
+    listReservations: jest.fn(() => Promise.resolve([])),
     makeReservation: jest.fn(),
 }));
 

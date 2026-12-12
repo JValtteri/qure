@@ -42,7 +42,10 @@
         "created": "Evenemanget har skapats.",
         "saved": "Ändringarna har sparats.",
         "show email": "Visa e-post",
-        "hide email": "Dölj e-post"
+        "hide email": "Dölj e-post",
+        "modify reservation": "Ändra bokning",
+        "confirm changes": "Bekräfta ändringar",
+        "your reservation": "Din bokning"
     },
     "login": {
         "login": "Logga In",
@@ -83,7 +86,11 @@
         "queue": "Du väntar i kö.",
         "reserved partial": "Bokade **{confirmed}** platser för en händelse som börjar **{time}**.",
         "in queue": "och **{size}** platser i kö.",
-        "your id": "Din boknings-ID"
+        "your id": "Din boknings-ID",
+        "reservation modified": "Bokningen ändrad",
+        "modified places": "Din bokning för **{time}** är nu **{size}** platser.",
+        "modified queue": "Bokningen ändrad. Du väntar i kö.",
+        "modified partial": "Din bokning för **{time}** har nu **{confirmed}** bekräftade plats(er)"
     },
     "error": {
         "missing group": "Välj **grupp** och försök igen",

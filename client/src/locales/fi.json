@@ -78,7 +78,11 @@
         "no-matches": "tyhjä",
         "select-event": "Valitse tapahtuma tarkasteltavaksi",
         "search": "Etsi {name}",
-        "admin password": "Ylläpitäjän salasanasi"
+        "admin password": "Ylläpitäjän salasanasi",
+        "system settings": "Järjestelmäasetukset"
+    },
+    "settings": {
+        "timeslot-increment": "Aikavälien väli (minuuttia)"
     },
     "notification": {
         "success": "Onnistui",
@@ -106,6 +110,7 @@
         "reservation failed": "Varaus epäonnistui",
         "reservation failed anonymous": "Varausta ei voitu tehdä. Jos sinulla on jo tili, kirjaudu sisään ja yritä uudelleen.",
         "invalid size": "Ryhmän koon on oltava {min}–{max}.",
+        "invalid increment": "Aikavälien välin on oltava {min}–{max} minuuttia.",
         "too many timeslots": "Liikaa aikavälejä. Enimmäismäärä on {max}."
     },
     "warning": {

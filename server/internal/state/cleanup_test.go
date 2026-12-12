@@ -169,7 +169,7 @@ func TestLoadRemovesReservationsForDeletedClient(t *testing.T) {
 	delete(store.Clients, client.Id)
 
 	var encoded bytes.Buffer
-	if err := saveload.EncodeGob(&encoded, store.Clients, store.Events, store.Reservations, store.FingerprintSecret); err != nil {
+	if err := saveload.EncodeGob(&encoded, store.Clients, store.Events, store.Reservations, store.FingerprintSecret, store.Settings); err != nil {
 		t.Fatalf("EncodeGob: %v", err)
 	}
 	second := filepath.Join(t.TempDir(), "db-deleted-client.gob")

@@ -20,7 +20,8 @@ type Request interface {
 	PasswordChangeRequest |
 	EnhancedUserRequest |
 	RoleChangeRequest |
-	AdminReservationRequest
+	AdminReservationRequest |
+	SettingsUpdateRequest
 }
 
 type EventRequest struct {
@@ -106,6 +107,13 @@ type AdminReservationRequest struct {
 	Fingerprint	string
 }
 
+// SettingsUpdateRequest replaces the system settings. Admin only.
+type SettingsUpdateRequest struct {
+	SessionKey					crypt.Key
+	Fingerprint					string
+	TimeslotIncrementMinutes	int
+}
+
 type UniversalRequest struct {
 	User			string
 	Password		crypt.Key
@@ -117,6 +125,7 @@ type UniversalRequest struct {
 	Event			model.Event
 	Id				crypt.ID
 	Role			string
+	TimeslotIncrementMinutes	int
 	Fingerprint		string		// This is sensed by server. It is hashed only where it is stored
 	SessionKey		crypt.Key	// This comes from the cookie
 }

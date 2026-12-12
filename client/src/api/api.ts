@@ -446,3 +446,37 @@ export async function adminRevealReservationEmail(reservationID: string): Promis
     const respBody = await response.json() as ReservationEmailResponse;
     return respBody;
 }
+
+//* System Settings *//
+
+/** The system settings any visitor may read. */
+export interface PublicSettingsResponse {
+    TimeslotIncrementMinutes: number;
+}
+
+/** Every system setting. Only a full administrator may read or change them. */
+export interface SystemSettingsResponse {
+    TimeslotIncrementMinutes: number;
+    Error:          string;
+    ErrorCode?:     string;
+    ErrorParams?:   Record<string, string>;
+}
+
+export async function fetchPublicSettings(): Promise<PublicSettingsResponse> {
+    const response = await generalRequest("/api/settings", "POST");
+    const respBody = await response.json() as PublicSettingsResponse;
+    return respBody;
+}
+
+export async function fetchSystemSettings(): Promise<SystemSettingsResponse> {
+    const response = await generalRequest("/api/admin/settings", "POST");
+    const respBody = await response.json() as SystemSettingsResponse;
+    return respBody;
+}
+
+export async function updateSystemSettings(timeslotIncrementMinutes: number): Promise<SystemSettingsResponse> {
+    const body = { TimeslotIncrementMinutes: timeslotIncrementMinutes };
+    const response = await generalRequest("/api/admin/settings", "PUT", body);
+    const respBody = await response.json() as SystemSettingsResponse;
+    return respBody;
+}

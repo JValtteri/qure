@@ -94,7 +94,7 @@ func TestSaveAndLoad(t *testing.T) {
 	clients, events, reservations := initState()
 	var buffer bytes.Buffer
 	secret := []byte("0123456789abcdef0123456789abcdef")
-	if err := EncodeGob(&buffer, clients.ByID, events, reservations.ByID, secret); err != nil {
+	if err := EncodeGob(&buffer, clients.ByID, events, reservations.ByID, secret, nil); err != nil {
 		t.Fatal(err)
 	}
 	filename := filepath.Join(t.TempDir(), testFileName)

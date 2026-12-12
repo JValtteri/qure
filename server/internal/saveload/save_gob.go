@@ -15,6 +15,7 @@ type PersistedStore struct {
 	Events				map[crypt.ID]model.Event			// events
 	Reservations		map[crypt.ID]model.Reservation		// reservations.byID
 	FingerprintSecret	[]byte								// Keys fingerprint hashes. Empty in files saved before it was persisted
+	Settings			*model.SystemSettings				// Runtime system settings. Nil in files saved before they were persisted
 }
 
 // EncodeGob writes one snapshot into w. It is not thread-safe and takes no
@@ -26,12 +27,14 @@ func EncodeGob(
 	events map[crypt.ID]model.Event,
 	reservations map[crypt.ID]model.Reservation,
 	fingerprintSecret []byte,
+	settings *model.SystemSettings,
 ) error {
 	store := PersistedStore{
 		Clients:			clients,
 		Events:				events,
 		Reservations:		reservations,
 		FingerprintSecret:	fingerprintSecret,
+		Settings:			settings,
 	}
 	return gob.NewEncoder(w).Encode(store)
 }

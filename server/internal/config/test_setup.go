@@ -25,3 +25,11 @@ func SetInsecureSessionCookieForTest(enabled bool) func() {
 	loadedConfig.INSECURE_SESSION_COOKIE = enabled
 	return func() { loadedConfig.INSECURE_SESSION_COOKIE = original }
 }
+
+// SetDBFileNameForTest is a test-only setup hook with the same contract as
+// SetExtraStrictSessionsForTest.
+func SetDBFileNameForTest(name string) func() {
+	original := loadedConfig.DB_FILE_NAME
+	loadedConfig.DB_FILE_NAME = name
+	return func() { loadedConfig.DB_FILE_NAME = original }
+}

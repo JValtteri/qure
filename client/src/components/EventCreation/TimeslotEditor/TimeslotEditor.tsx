@@ -1,19 +1,46 @@
 import "./TimeslotEditor.css";
 
+import { useEffect, useState } from "react";
+
 import { useTranslation } from "../../../context/useTranslation";
-import { MAX_SLOT_SIZE, MAX_TIMESLOTS, MIN_SLOT_SIZE } from "../../../api/inputLimits";
+import { fetchPublicSettings } from "../../../api/api";
+import {
+    DEFAULT_TIMESLOT_INCREMENT_MINUTES, MAX_SLOT_SIZE, MAX_TIMESLOTS, MIN_SLOT_SIZE,
+} from "../../../api/inputLimits";
 import TimeInput from "../../TimeInput/TimeInput";
 import { normalizeTimeInput, stepTimeInput } from "../../TimeInput/timeInput";
 
-const NEW_SLOT_OFFSET_MINUTES = 20;
+/*
+ * The default time for a slot added after `previousTime`: `increment` minutes
+ * later, wrapping past midnight. Empty when the previous time is not a valid time.
+ */
+function nextSlotTime(previousTime: string, increment: number): string {
+    if (normalizeTimeInput(previousTime) === null) return "";
+    return stepTimeInput(previousTime, increment);
+}
 
 /*
- * The default time for a slot added after `previousTime`: 20 minutes later,
- * wrapping past midnight. Empty when the previous time is not a valid time.
+ * The timeslot increment from the system settings. It is the default while
+ * the settings load, and stays the default if they cannot be read.
  */
-function nextSlotTime(previousTime: string): string {
-    if (normalizeTimeInput(previousTime) === null) return "";
-    return stepTimeInput(previousTime, NEW_SLOT_OFFSET_MINUTES);
+function useTimeslotIncrement(): number {
+    const [increment, setIncrement] = useState(DEFAULT_TIMESLOT_INCREMENT_MINUTES);
+    useEffect(() => {
+        let current = true;
+        const load = async () => {
+            try {
+                const settings = await fetchPublicSettings();
+                if (current && settings.TimeslotIncrementMinutes > 0) {
+                    setIncrement(settings.TimeslotIncrementMinutes);
+                }
+            } catch (error: unknown) {
+                console.warn(error instanceof Error ? error.message : String(error));
+            }
+        };
+        void load();
+        return () => { current = false; };
+    }, []);
+    return increment;
 }
 
 export interface TimeslotRow {
@@ -29,6 +56,7 @@ interface Props {
 
 function TimeslotEditor({ startTime, rows, onChange }: Props) {
     const { t } = useTranslation();
+    const increment = useTimeslotIncrement();
 
     const handleTimeChange = (index: number, newTime: string) => {
         onChange(rows.map((row, i) => (i === index ? { ...row, time: newTime } : row)));
@@ -44,7 +72,7 @@ function TimeslotEditor({ startTime, rows, onChange }: Props) {
     const addTimeslot = () => {
         const lastIndex = rows.length - 1;
         const lastRow = rows[lastIndex];
-        const time = lastRow ? nextSlotTime(displayTimeOf(lastRow, lastIndex)) : "";
+        const time = lastRow ? nextSlotTime(displayTimeOf(lastRow, lastIndex), increment) : "";
         const groupSize = lastRow ? lastRow.groupSize : 0;
         onChange([...rows, { time, groupSize }]);
     };

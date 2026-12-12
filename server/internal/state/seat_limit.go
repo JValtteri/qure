@@ -50,3 +50,16 @@ func seatLimitErrorLocked(client *model.Client, except crypt.ID, size int) *mode
 	view.ErrorParams = map[string]string{"max": strconv.Itoa(limit)}
 	return &view
 }
+
+// seatLimitOnIncreaseLocked checks the seat limit for changing the client's
+// stored reservation to `size` seats, whether it stays in its timeslot or
+// moves. Only an increase is checked: reducing is always allowed, even over a
+// limit that was lowered after the booking. The stored seats are left out of
+// the count, since the change replaces them. It requires the same locks as
+// seatLimitErrorLocked.
+func seatLimitOnIncreaseLocked(client *model.Client, stored model.Reservation, size int) *model.ReservationView {
+	if size <= stored.Size {
+		return nil
+	}
+	return seatLimitErrorLocked(client, stored.Id, size)
+}

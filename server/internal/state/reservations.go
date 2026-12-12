@@ -172,12 +172,8 @@ func amendOwnReservationLocked(
 	if err != nil {
 		return createReservationErrorResponse(err)
 	}
-	// Only an increase is checked: reducing is always allowed, even over a
-	// limit that was lowered after the booking.
-	if size > reservations.ByID[reservationID].Size {
-		if refused := seatLimitErrorLocked(client, reservationID, size); refused != nil {
-			return *refused
-		}
+	if refused := seatLimitOnIncreaseLocked(client, stored, size); refused != nil {
+		return *refused
 	}
 	var errorCode string
 	if err := reservation.AmendLocked(&reservations, &clients); err != nil {
@@ -203,12 +199,8 @@ func moveOwnReservationLocked(
 	timeslot utils.Epoch,
 	size int,
 ) model.ReservationView {
-	// Like an amend, only an increase is checked, and the moved seats are
-	// left out of the count: they leave the old timeslot.
-	if size > stored.Size {
-		if refused := seatLimitErrorLocked(client, reservationID, size); refused != nil {
-			return *refused
-		}
+	if refused := seatLimitOnIncreaseLocked(client, stored, size); refused != nil {
+		return *refused
 	}
 	reservation, err := storedReservationObjectLocked(client, reservationID, stored, size)
 	if err != nil {

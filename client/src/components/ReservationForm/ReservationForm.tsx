@@ -311,7 +311,7 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
                     required
                 />
                 {seatLimit > 0 && (
-                    <p className="small-label">{t("event.seat limit", { max: String(seatLimit) })}</p>
+                    <p className="small-label reservation-note">{t("event.seat limit", { max: String(seatLimit) })}</p>
                 )}
                 <PolicyAccept className="form-label" hidden={user.value.loggedIn} onChange={setPolicyAccepted} />
 

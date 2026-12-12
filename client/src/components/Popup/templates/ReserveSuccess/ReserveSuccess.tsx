@@ -6,17 +6,19 @@ interface Props {
     size: number;
     time: number;
     code: string;
+    // Word the popup as a change to an existing reservation.
+    modified?: boolean;
 }
 
-function ReserveSuccess({size, time, code}: Props) {
+function ReserveSuccess({size, time, code, modified = false}: Props) {
     const {t} = useTranslation();
     return (
         <>
             <h3 className='centered'>
-                {t("notification.reservation successfull")}
+                {modified ? t("notification.reservation modified") : t("notification.reservation successfull")}
             </h3>
             <p className='centered'>
-                <MarkdownRenderer content={t("notification.reserved places", {size: String(size), time: posixToDateAndTime(time)})} />
+                <MarkdownRenderer content={t(modified ? "notification.modified places" : "notification.reserved places", {size: String(size), time: posixToDateAndTime(time)})} />
             </p>
             <label className="small-label">{t("notification.your id")}:</label>
             <p className="centered reservation-code">

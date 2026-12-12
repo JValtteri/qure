@@ -42,7 +42,10 @@
         "created": "Tapahtuma luotu.",
         "saved": "Muutokset tallennettu.",
         "show email": "Näytä sähköposti",
-        "hide email": "Piilota sähköposti"
+        "hide email": "Piilota sähköposti",
+        "modify reservation": "Muokkaa varausta",
+        "confirm changes": "Vahvista muutokset",
+        "your reservation": "Sinun varauksesi"
     },
     "login": {
         "login": "Kirjaudu",
@@ -83,7 +86,11 @@
         "queue": "Olet jonossa.",
         "reserved partial": "Varattiin **{confirmed}** paikkaa **{time}** alkavaan tapahtumaan",
         "in queue": "ja **{size}** paikkaa on jonossa.",
-        "your id": "Varaustunnuksesi"
+        "your id": "Varaustunnuksesi",
+        "reservation modified": "Varaus muutettu",
+        "modified places": "Varauksesi ajalle **{time}** on nyt **{size}** paikkaa.",
+        "modified queue": "Varaus muutettu. Olet jonossa.",
+        "modified partial": "Varauksessasi ajalle **{time}** on nyt **{confirmed}** vahvistettua paikkaa"
     },
     "error": {
         "missing group": "Valitse **ryhmä** ja yritä uudelleen",

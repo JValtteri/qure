@@ -2,3 +2,12 @@
 .timeslot-list-card {
     width: 270px;
 }
+
+/* The user's own reservation: an inner accent bar, distinct from the selection border. */
+.timeslot-list-card.own-reservation {
+    box-shadow: inset 4px 0 0 var(--soft-active-color);
+}
+
+.timeslot-list-card.own-reservation > .list-card-right:nth-child(2) {
+    color: var(--soft-active-color);
+}

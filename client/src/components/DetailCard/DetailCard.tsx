@@ -7,9 +7,11 @@ import { useSignals } from "@preact/signals-react/runtime";
 import {
     deleteEvent,
     fetchEvent,
+    listReservations,
     staffCancel,
     staffSignup,
     type EventResponse,
+    type ReservationResponse,
     type Timeslot,
 } from "../../api/api";
 import { requestErrorText, serverErrorText } from '../../api/serverError';
@@ -45,6 +47,9 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
     // The error is kept with its event so it is not shown on another event.
     const [staffError, setStaffError] = useState({eventID: "", message: ""});
     const detailsGeneration = useRef(0);
+    // The user's own reservations, kept with the event and identity they were loaded for.
+    const [ownReservations, setOwnReservations] = useState({key: "", reservations: [] as ReservationResponse[]});
+    const reservationsGeneration = useRef(0);
 
     const eventID = show.value.eventID;
     const refreshToken = requestedUpdate.value;
@@ -77,6 +82,33 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
     useEffect(() => {
         void loadDetails();
     }, [loadDetails, refreshToken]);
+
+    const loggedIn = user.value.loggedIn;
+    const username = user.value.username;
+    const reservationsKey = `${eventID}:${loggedIn}:${username}`;
+
+    useEffect(() => {
+        const request = ++reservationsGeneration.current;
+        if (eventID === "none" || !loggedIn) {
+            return;
+        }
+        listReservations()
+            .then(list => {
+                if (request === reservationsGeneration.current) {
+                    const forEvent = list.filter(item => String(item.EventID) === eventID);
+                    setOwnReservations({key: reservationsKey, reservations: forEvent});
+                }
+            })
+            .catch((error: unknown) => {
+                const message = error instanceof Error ? error.message : String(error);
+                console.warn(message);
+            });
+    }, [eventID, loggedIn, username, reservationsKey, refreshToken]);
+
+    const eventReservations = loggedIn && ownReservations.key === reservationsKey
+        ? ownReservations.reservations
+        : [];
+    const modifying = eventReservations.length > 0;
 
     const handleClose = () => closeEvent();
 
@@ -154,7 +186,9 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
             </div>
             <hr />
             <div className="detail-footer">
-                <button className='selected' onClick={ openReservationDialog } >{t("event.reserve")}</button>
+                <button className='selected' onClick={ openReservationDialog } >
+                    {modifying ? t("event.modify reservation") : t("event.reserve")}
+                </button>
                 <div className="footer-text">
                     {t("event.free")}:
                 </div>
@@ -190,6 +224,7 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
                 showDialog={showReservationDialog}
                 eventID={eventID}
                 timeslots={timeslots}
+                reservations={eventReservations}
                 user={user}
                 onClose={closeReservationDialog}
             />

@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Button label switches correctly on load, after booking, after cancelling, and on login/logout
-- [ ] Pre-selection, highlight and pre-filled size are correct, including the multi-reservation case
-- [ ] Confirming sends an amend of the existing reservation, never a new booking
-- [ ] Users without a reservation in the event get the unchanged Reserve flow
-- [ ] Translations for en/fi/sv; client tests pass under `TZ=UTC` and `TZ=America/Los_Angeles`
+- [x] Button label switches correctly on load, after booking, after cancelling, and on login/logout
+- [x] Pre-selection, highlight and pre-filled size are correct, including the multi-reservation case
+- [x] Confirming sends an amend of the existing reservation, never a new booking
+- [x] Users without a reservation in the event get the unchanged Reserve flow
+- [x] Translations for en/fi/sv; client tests pass under `TZ=UTC` and `TZ=America/Los_Angeles`

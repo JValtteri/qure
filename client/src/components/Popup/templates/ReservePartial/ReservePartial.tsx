@@ -7,18 +7,20 @@ interface Props {
     confirmed: number
     time: number;
     code: string;
+    // Word the popup as a change to an existing reservation.
+    modified?: boolean;
 }
 
-function ReservePartial({size, confirmed, time, code}: Props) {
+function ReservePartial({size, confirmed, time, code, modified = false}: Props) {
     const {t} = useTranslation();
     return (
         <>
             <h3 className='centered'>
-                {t("notification.queue")}
+                {modified ? t("notification.modified queue") : t("notification.queue")}
             </h3>
             <p className='centered'>
                 <MarkdownRenderer content={
-                    t("notification.reserved partial", {confirmed: String(confirmed), time: posixToDateAndTime(time)})
+                    t(modified ? "notification.modified partial" : "notification.reserved partial", {confirmed: String(confirmed), time: posixToDateAndTime(time)})
                 } />
             </p>
             <p className='centered'>

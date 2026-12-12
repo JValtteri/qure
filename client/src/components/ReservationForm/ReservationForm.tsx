@@ -1,10 +1,10 @@
 import './ReservationForm.css';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { signal, Signal } from '@preact/signals-react';
 import { useSignals } from "@preact/signals-react/runtime";
 
-import { makeReservation, type Timeslot } from '../../api/api';
+import { amendReservation, makeReservation, type ReservationResponse, type Timeslot } from '../../api/api';
 import { validEmail } from '../../utils/utils';
 import { requestRefresh, type AuthState } from '../../state/appState';
 import { clearValidationFields, handleRequestError, markFields } from '../../api/fieldErrors';
@@ -32,15 +32,19 @@ interface AnonymousBooking {
     reservationID: string;
 }
 
+const NO_RESERVATIONS: ReservationResponse[] = [];
+
 interface Props {
     showDialog:       boolean;
     eventID:          string;
     timeslots:        Map<number, Timeslot>;
+    // The user's own reservations in this event. Any of them switches the form to modify mode.
+    reservations?:    ReservationResponse[];
     user:             Signal<AuthState>;
     onClose:          () => void;
 }
 
-function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props) {
+function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESERVATIONS, user, onClose}: Props) {
     useSignals();
     const { t } = useTranslation();
     const emailInput = useRef<HTMLInputElement>(null);
@@ -53,11 +57,55 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
     const [anonymousBooking, setAnonymousBooking] = useState<AnonymousBooking | null>(null);
     const [showBookerPassword, setShowBookerPassword] = useState(false);
 
+    // The reservation being modified, or null for a new booking.
+    const [editingID, setEditingID] = useState<string | null>(null);
+    const prefilled = useRef(false);
+
     const authKey = `${user.value.loggedIn}:${user.value.username}`;
+    const mode: "new" | "modify" = reservations.length > 0 ? "modify" : "new";
+    const editing = mode === "modify"
+        ? reservations.find(item => item.Id === editingID) ?? reservations[0]
+        : null;
+    const ownSlots = useMemo(() => new Set(reservations.map(item => item.Timeslot)), [reservations]);
+    const reservationsKey = reservations.map(item => `${item.Id}:${item.Timeslot}:${item.Size}`).join(",");
 
     useEffect(() => {
         selectedSlot.value = -1;
     }, [eventID]);
+
+    // Opening the form in modify mode starts from the first reservation.
+    // Leaving modify mode (the reservation was cancelled) starts a fresh booking.
+    useEffect(() => {
+        if (!showDialog) {
+            return;
+        }
+        const first = reservations[0];
+        if (first === undefined) {
+            if (prefilled.current) {
+                prefilled.current = false;
+                setEditingID(null);
+                selectedSlot.value = -1;
+                setGroupSize(0);
+            }
+            return;
+        }
+        prefilled.current = true;
+        setEditingID(first.Id);
+        selectedSlot.value = first.Timeslot;
+        setGroupSize(first.Size);
+        // reservationsKey stands for the reservations' content.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [showDialog, reservationsKey]);
+
+    // Picking another of the user's own slots switches the form to that reservation.
+    const selectSlot = (time: number) => {
+        const picked = reservations.find(item => item.Timeslot === time);
+        if (picked !== undefined && picked.Id !== editing?.Id) {
+            clearValidationFields(["group-size"]);
+            setEditingID(picked.Id);
+            setGroupSize(picked.Size);
+        }
+    };
 
     // Focus the dialog's first control when it opens, so it is announced and on screen.
     useEffect(() => {
@@ -114,8 +162,11 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
             return;
         }
 
+        const modified = editing !== null;
         try {
-            const reservation = await makeReservation(email, groupSize, eventID, selectedSlot.value);
+            const reservation = editing !== null
+                ? await amendReservation(editing.Id, email, groupSize, eventID, selectedSlot.value)
+                : await makeReservation(email, groupSize, eventID, selectedSlot.value);
             if (reservation.Error === "" && anonymous) {
                 setAnonymousBooking({ email, reservationID: reservation.Id });
             }
@@ -132,6 +183,7 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                     size={reservation.Size}
                     time={reservation.Timeslot}
                     code={reservation.Id}
+                    modified={modified}
                 />);
                 onClose();
                 requestRefresh();
@@ -140,6 +192,7 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
                     size={reservation.Size}
                     time={reservation.Timeslot}
                     code={reservation.Id}
+                    modified={modified}
                 />);
                 onClose();
                 requestRefresh();
@@ -163,13 +216,13 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
         <>
             <Dialog className='reservation' hidden={ !showDialog }>
                 <div className="header-container">
-                    <h3>{t("event.reservation")}</h3>
+                    <h3>{mode === "modify" ? t("event.modify reservation") : t("event.reservation")}</h3>
                     <button ref={cancelButton} onClick={ handleClose }>{t("common.cancel")}</button>
                 </div>
                 <div></div>
 
                 <label>{t("event.select timeslot")}</label>
-                <TimeslotList timeslots={timeslots} selectedSlot={selectedSlot} />
+                <TimeslotList timeslots={timeslots} selectedSlot={selectedSlot} ownSlots={ownSlots} onSelect={selectSlot} />
 
                 <label className="form-label" htmlFor="reserve-email">{t("user.email")}</label>
                 <input
@@ -201,7 +254,9 @@ function ReservationForm({showDialog, eventID, timeslots, user, onClose}: Props)
 
                 <hr></hr>
                 <div className='buttons 2'>
-                    <button className='selected' onClick={ reserveHandler }>{t("event.reserve")}</button>
+                    <button className='selected' onClick={ reserveHandler }>
+                        {mode === "modify" ? t("event.confirm changes") : t("event.reserve")}
+                    </button>
                 </div>
             </Dialog>
             <Popup show={reservationConfirmationVisible} onHide={hideConfirmation}>

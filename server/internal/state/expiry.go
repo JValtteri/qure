@@ -33,6 +33,14 @@ func newReservationView(res model.Reservation) model.ReservationView {
 	return view
 }
 
+// reservationViewWithError is the reply for a change that may have failed:
+// errorCode is the failure's errcode, or empty on success.
+func reservationViewWithError(res model.Reservation, errorCode string) model.ReservationView {
+	view := newReservationView(res)
+	view.ErrorCode = errorCode
+	return view
+}
+
 // eventEnd is the later of the event end and the start of its last timeslot.
 func eventEnd(event model.Event) utils.Epoch {
 	end := event.DtEnd

@@ -142,7 +142,7 @@ func GetEventReservations(id crypt.ID) ([]model.ReservationView, error) {
 	views := make([]model.ReservationView, 0, len(reservationIDs))
 	for _, reservationID := range reservationIDs {
 		if res, found := getReservationByIDLocked(reservationID); found {
-			views = append(views, model.NewReservationView(res))
+			views = append(views, newReservationView(res))
 		}
 	}
 	return views, nil

@@ -108,3 +108,13 @@
         padding: 1px !important;
     }
 }
+
+#system-settings .retention-input {
+    display: flex;
+    gap: 0.5em;
+}
+
+#system-settings .retention-input input {
+    flex: 1;
+    min-width: 0;
+}

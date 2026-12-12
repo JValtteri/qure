@@ -47,6 +47,7 @@ type ReservationEmailResponse struct {
 
 // SystemSettingsResponse carries every system setting. Admin only.
 type SystemSettingsResponse struct {
+	RetentionSeconds			int
 	TimeslotIncrementMinutes	int
 	Error						string
 	ErrorCode					string				`json:",omitempty"` // errcode constant; see package errcode

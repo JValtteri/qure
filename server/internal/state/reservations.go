@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 
-	c "github.com/JValtteri/qure/server/internal/config"
 	"github.com/JValtteri/qure/server/internal/crypt"
 	"github.com/JValtteri/qure/server/internal/errcode"
 	"github.com/JValtteri/qure/server/internal/state/model"
@@ -109,7 +108,7 @@ func MakeReservation(
 		errorCode = reservationErrorCode(err)
 		if createdTempClient {
 			discardTempClient()
-			view := model.NewReservationView(reservation)
+			view := newReservationView(reservation)
 			view.ErrorCode = errorCode
 			return view // no Session: it belonged to the removed client
 		}
@@ -131,7 +130,7 @@ func MakeReservation(
 	}
 
 	reservation.Session = sessionKey // Sent when a session is created simultaneously
-	view := model.NewReservationView(reservation)
+	view := newReservationView(reservation)
 	view.ErrorCode = errorCode
 	return view
 }
@@ -162,7 +161,7 @@ func amendOwnReservationLocked(
 		errorCode = reservationErrorCode(err)
 	}
 	reservation.Session = sessionKey
-	view := model.NewReservationView(reservation)
+	view := newReservationView(reservation)
 	view.ErrorCode = errorCode
 	return view
 }
@@ -193,7 +192,7 @@ func CancelReservation(sessionKey crypt.Key,
 		errorCode = reservationErrorCode(err)
 	}
 	reservation.Session = sessionKey
-	view := model.NewReservationView(reservation)
+	view := newReservationView(reservation)
 	view.ErrorCode = errorCode
 	return view
 }
@@ -286,7 +285,7 @@ func newReservationObjectLocked(
 		Confirmed:  0,
 		Event:      &event,
 		Timeslot:   timeslot,
-		Expiration: timeslot + c.GetConfig().RESERVATION_OVERTIME,
+		Expiration: reservationExpiry(timeslot),
 	}, nil
 }
 
@@ -377,7 +376,7 @@ func getClientReservationViewsLocked(clientID crypt.ID) []model.ReservationView 
 			continue
 		}
 		if current, found := reservations.ByID[stored.Id]; found {
-			views = append(views, model.NewReservationView(current))
+			views = append(views, newReservationView(current))
 		}
 	}
 	return views
@@ -410,7 +409,7 @@ func GetReservationView(reservationID crypt.ID) (model.ReservationView, bool) {
 	if !ok {
 		return model.ReservationView{}, false
 	}
-	return model.NewReservationView(res), true
+	return newReservationView(res), true
 }
 
 // AdminAmendReservation is an ADMIN operation. Middleware must authenticate
@@ -432,7 +431,7 @@ func AdminAmendReservation(reservationID crypt.ID, size int) model.ReservationVi
 		reservation.Error = fmt.Sprint(err)
 		errorCode = reservationErrorCode(err)
 	}
-	view := model.NewReservationView(reservation)
+	view := newReservationView(reservation)
 	view.ErrorCode = errorCode
 	return view
 }
@@ -453,7 +452,7 @@ func AdminCancelReservation(reservationID crypt.ID) model.ReservationView {
 		reservation.Error = fmt.Sprint(err)
 		errorCode = reservationErrorCode(err)
 	}
-	view := model.NewReservationView(reservation)
+	view := newReservationView(reservation)
 	view.ErrorCode = errorCode
 	return view
 }

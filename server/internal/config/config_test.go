@@ -194,3 +194,20 @@ func TestLoadingConfigConfiguresTrustedProxies(t *testing.T) {
         t.Errorf("after a rejected config, TRUSTED_PROXIES = %q, want the previous list kept", got)
     }
 }
+
+func TestCleanupIntervalDefaultsToTenMinutes(t *testing.T) {
+    if got := GetConfig().CLEANUP_INTERVAL_MINUTES; got != 10 {
+        t.Errorf("CLEANUP_INTERVAL_MINUTES = %d, want 10", got)
+    }
+}
+
+func TestCleanupIntervalBelowOneMinuteIsRaised(t *testing.T) {
+    original := GetConfig()
+    t.Cleanup(func() { loadedConfig = original })
+    if err := loadConfig(writeConfig(t, `{"CLEANUP_INTERVAL_MINUTES": 0}`)); err != nil {
+        t.Fatalf("loadConfig: %v", err)
+    }
+    if got := GetConfig().CLEANUP_INTERVAL_MINUTES; got != 1 {
+        t.Errorf("CLEANUP_INTERVAL_MINUTES = %d, want 1", got)
+    }
+}

@@ -7,12 +7,15 @@ import (
 	"github.com/JValtteri/qure/server/internal/errcode"
 	"github.com/JValtteri/qure/server/internal/state"
 	"github.com/JValtteri/qure/server/internal/state/model"
+	"github.com/JValtteri/qure/server/internal/utils"
 )
 
 // Range caps for the system settings.
 const (
 	minTimeslotIncrementMinutes = 1
 	maxTimeslotIncrementMinutes = 720
+	minRetentionSeconds			= 0
+	maxRetentionSeconds			= 365 * 24 * 60 * 60
 )
 
 // Validate caps the settings an administrator may store.
@@ -20,6 +23,10 @@ func (r *SettingsUpdateRequest) Validate(path string) FieldErrors {
 	fields := FieldErrors{}
 	checkRange(fields, "TimeslotIncrementMinutes", r.TimeslotIncrementMinutes,
 		minTimeslotIncrementMinutes, maxTimeslotIncrementMinutes)
+	if r.RetentionSeconds != nil {
+		checkRange(fields, "RetentionSeconds", *r.RetentionSeconds,
+			minRetentionSeconds, maxRetentionSeconds)
+	}
 	return fields
 }
 
@@ -39,9 +46,12 @@ func UpdateSystemSettings(rq SettingsUpdateRequest) SystemSettingsResponse {
 	if !authorized {
 		return SystemSettingsResponse{Error: fmt.Sprintf("%v", err), ErrorCode: errcode.AuthFailed}
 	}
-	state.UpdateSettings(model.SystemSettings{
-		TimeslotIncrementMinutes:	rq.TimeslotIncrementMinutes,
-	})
+	updated := state.GetSettings()
+	updated.TimeslotIncrementMinutes = rq.TimeslotIncrementMinutes
+	if rq.RetentionSeconds != nil {		// Absent keeps the stored retention
+		updated.RetentionSeconds = utils.Epoch(*rq.RetentionSeconds)
+	}
+	state.UpdateSettings(updated)
 	state.Save(c.GetConfig().DB_FILE_NAME)
 	return systemSettingsResponse(state.GetSettings())
 }
@@ -57,6 +67,7 @@ func GetPublicSettings(rq AuthenticateRequest) PublicSettingsResponse {
 
 func systemSettingsResponse(current model.SystemSettings) SystemSettingsResponse {
 	return SystemSettingsResponse{
+		RetentionSeconds:			int(current.RetentionSeconds),
 		TimeslotIncrementMinutes:	current.TimeslotIncrementMinutes,
 	}
 }

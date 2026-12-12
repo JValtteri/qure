@@ -25,7 +25,8 @@ type Config struct {
 	MAX_SESSION_AGE				utils.Epoch
 	MAX_SESSIONS_PER_CLIENT		int				// Most sessions one account can have; a new session over the cap drops the oldest
 	MAX_PENDIG_RESERVATION_TIME	utils.Epoch
-	RESERVATION_OVERTIME		utils.Epoch
+	RESERVATION_OVERTIME		utils.Epoch		// Seeds the retention system setting on first boot
+	CLEANUP_INTERVAL_MINUTES	int				// Minutes between passes that remove expired reservations and events
 	TEMP_CLIENT_AGE				utils.Epoch		// undocumented
 	FIRST_PASSWORD_LENGTH		int				// undocumented
 	SESSION_KEY_LENGTH			int
@@ -69,6 +70,7 @@ var loadedConfig = Config{
 	MAX_SESSIONS_PER_CLIENT:		10,
 	MAX_PENDIG_RESERVATION_TIME:	60*10,			// seconds
 	RESERVATION_OVERTIME:			60*60,			// seconds a reservation is kept past reservation start time
+	CLEANUP_INTERVAL_MINUTES:		10,
 	TEMP_CLIENT_AGE: 				60*60*24*30,	// max age in seconds
 	SESSION_KEY_LENGTH:				20,				// Length of the session key stored in the session cookie
 	INSECURE_SESSION_COOKIE:		false,			// Session cookie is Secure unless this is set (local development only)
@@ -129,6 +131,9 @@ func loadConfig(configName string) error {
 	}
 	if loadedConfig.MAX_SESSIONS_PER_CLIENT < 1 {			// Every account needs room for at least one session
 		loadedConfig.MAX_SESSIONS_PER_CLIENT = 1
+	}
+	if loadedConfig.CLEANUP_INTERVAL_MINUTES < 1 {			// The cleanup ticker needs a positive interval
+		loadedConfig.CLEANUP_INTERVAL_MINUTES = 1
 	}
 	if loadedConfig.HASH_MAX_CONCURRENT < 0 {
 		loadedConfig.HASH_MAX_CONCURRENT = 0

@@ -63,7 +63,7 @@ var knownRequestFields = []string{
 	"Timeslot", "Event", "Id", "Role", "Fingerprint",
 	"SessionKey", "ID", "Name", "ShortDescription", "LongDescription",
 	"Draft", "DtStart", "DtEnd", "StaffSlots", "Staff", "Timeslots",
-	"TimeslotIncrementMinutes",
+	"TimeslotIncrementMinutes", "RetentionSeconds",
 }
 
 // loadRequestBody strictly decodes the request body into the endpoint's own

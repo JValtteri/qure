@@ -88,7 +88,11 @@
         "system settings": "System Settings"
     },
     "settings": {
-        "timeslot-increment": "Timeslot increment (minutes)"
+        "timeslot-increment": "Timeslot increment (minutes)",
+        "retention": "Keep expired reservations and events for",
+        "retention-unit": "Retention unit",
+        "hours": "hours",
+        "days": "days"
     },
     "notification": {
         "success": "Success",
@@ -117,6 +121,7 @@
         "reservation failed anonymous": "Couldn't make the reservation. If you already have an account, log in and try again.",
         "invalid size": "Group size must be between {min} and {max}.",
         "invalid increment": "Timeslot increment must be between {min} and {max} minutes.",
+        "invalid retention": "Retention must be a whole number between 0 and {max} days.",
         "too many timeslots": "Too many timeslots. The maximum is {max}."
     },
     "warning": {

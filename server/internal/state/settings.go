@@ -3,6 +3,7 @@ package state
 import (
 	"sync"
 
+	c "github.com/JValtteri/qure/server/internal/config"
 	"github.com/JValtteri/qure/server/internal/state/model"
 )
 
@@ -17,9 +18,11 @@ var settingsMu sync.RWMutex
 var settings = defaultSettings()
 
 // defaultSettings seeds the settings on first boot, and for a DB file saved
-// before settings existed.
+// before settings existed. Retention starts from the config's
+// RESERVATION_OVERTIME.
 func defaultSettings() model.SystemSettings {
 	return model.SystemSettings{
+		RetentionSeconds:			c.GetConfig().RESERVATION_OVERTIME,
 		TimeslotIncrementMinutes:	DefaultTimeslotIncrementMinutes,
 	}
 }

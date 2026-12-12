@@ -22,6 +22,7 @@ var reservations model.Reservations = model.Reservations{
 
 
 func Initialize() {
+	ResetSettings()							// Seeds the defaults from the loaded config for a first boot
 	Load(c.GetConfig().DB_FILE_NAME)		// Resumes previously saved state
 }
 

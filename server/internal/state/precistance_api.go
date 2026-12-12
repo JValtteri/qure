@@ -29,17 +29,32 @@ var (
 )
 
 // saveMu is held for a whole save. TryLock makes a second concurrent save a
-// no-op; WaitForSave can lock it to wait for an in-progress save at shutdown.
+// no-op; SaveAndWait and WaitForSave lock it to wait for a save in progress.
 var saveMu sync.Mutex
 
 // Save writes one consistent snapshot to filename. A save that is already
 // running makes this call return at once without touching the GOB file.
+// Use it where a later save will catch up, such as the janitor.
 func Save(filename string) {
 	if !saveMu.TryLock() {
 		return
 	}
 	defer saveMu.Unlock()
+	saveLocked(filename)
+}
 
+// SaveAndWait writes a snapshot even when another save is running: it waits
+// for that save to finish, then saves again. A running save may have read
+// the state before the caller's change, so a change that must survive a
+// crash, such as a settings update, is saved with this.
+func SaveAndWait(filename string) {
+	saveMu.Lock()
+	defer saveMu.Unlock()
+	saveLocked(filename)
+}
+
+// saveLocked encodes and writes one snapshot. The caller holds saveMu.
+func saveLocked(filename string) {
 	var buffer bytes.Buffer
 	// Save owns the locks: encoding reads live state, then the locks are
 	// released before the buffer is written to disk.

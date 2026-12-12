@@ -60,7 +60,7 @@ func UpdateSystemSettings(rq SettingsUpdateRequest) SystemSettingsResponse {
 		updated.MaxSeatsPerUser = *rq.MaxSeatsPerUser
 	}
 	state.UpdateSettings(updated)
-	state.Save(c.GetConfig().DB_FILE_NAME)
+	state.SaveAndWait(c.GetConfig().DB_FILE_NAME)
 	return systemSettingsResponse(state.GetSettings())
 }
 

@@ -47,8 +47,9 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
     // The error is kept with its event so it is not shown on another event.
     const [staffError, setStaffError] = useState({eventID: "", message: ""});
     const detailsGeneration = useRef(0);
-    // The user's own reservations, kept with the event and identity they were loaded for.
-    const [ownReservations, setOwnReservations] = useState({key: "", reservations: [] as ReservationResponse[]});
+    // The user's own reservations in this event and the seats they hold in all
+    // events, kept with the event and identity they were loaded for.
+    const [ownReservations, setOwnReservations] = useState({key: "", reservations: [] as ReservationResponse[], heldSeats: 0});
     const reservationsGeneration = useRef(0);
 
     const eventID = show.value.eventID;
@@ -96,7 +97,8 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
             .then(list => {
                 if (request === reservationsGeneration.current) {
                     const forEvent = list.filter(item => String(item.EventID) === eventID);
-                    setOwnReservations({key: reservationsKey, reservations: forEvent});
+                    const heldSeats = list.reduce((sum, item) => sum + item.Size, 0);
+                    setOwnReservations({key: reservationsKey, reservations: forEvent, heldSeats});
                 }
             })
             .catch((error: unknown) => {
@@ -105,9 +107,9 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
             });
     }, [eventID, loggedIn, username, reservationsKey, refreshToken]);
 
-    const eventReservations = loggedIn && ownReservations.key === reservationsKey
-        ? ownReservations.reservations
-        : [];
+    const loaded = loggedIn && ownReservations.key === reservationsKey;
+    const eventReservations = loaded ? ownReservations.reservations : [];
+    const heldSeats = loaded ? ownReservations.heldSeats : 0;
     const modifying = eventReservations.length > 0;
 
     const handleClose = () => closeEvent();
@@ -225,6 +227,7 @@ function DetailCard( {show, user, requestedUpdate}: Props ) {
                 eventID={eventID}
                 timeslots={timeslots}
                 reservations={eventReservations}
+                heldSeats={heldSeats}
                 user={user}
                 onClose={closeReservationDialog}
             />

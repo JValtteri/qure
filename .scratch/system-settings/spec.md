@@ -91,7 +91,9 @@ A new state-owned `SystemSettings` record, separate from the frozen `Config`:
   - The size field is pre-filled with that reservation's `Size`.
   - The confirm button reads **Confirm changes**.
 - Server: `/api/user/amend` (and `amendOwnReservationLocked`) accepts a **different timeslot in the same event**. When the timeslot changes, the reservation moves in one locked transaction: it is cancelled in the old slot (advancing that queue) and registered again in the new slot under the same ID. If the new slot cannot hold even a queue entry (it is closed or over the seat limit), the whole move is rolled back. Moving to another event stays rejected.
-- When the user picks a slot that has no reservation of theirs, it is a move of the pre-selected reservation, not a new booking. When the event has several reservations, picking one of the user's other highlighted slots switches the form to editing that reservation.
+- A user may hold reservations in several timeslots, so the form never moves seats between slots. Picking a slot that has no reservation of theirs starts a new booking there, within their seat allowance; picking one of their highlighted slots switches the form to editing that reservation. (The server still accepts a timeslot change on amend; the form no longer sends one.)
+- While a reservation is being edited, the form shows a red **Cancel reservation** button. The button that closes the form reads **Close**.
+- The size field's maximum is the seats left in the user's allowance: the limit less the seats held in their other reservations, in every event.
 
 ## Ticket order
 

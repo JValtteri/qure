@@ -142,11 +142,11 @@ describe('reservation dialog flow', () => {
         expect(requestedUpdate.value).toBe(!refreshBefore);
     });
 
-    test('cancelling the dialog closes it and requests a slot refresh', () => {
+    test('closing the dialog closes it and requests a slot refresh', () => {
         const { onClose } = renderReservationForm(true);
         const refreshBefore = requestedUpdate.value;
 
-        fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
+        fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
 
         expect(onClose).toHaveBeenCalledTimes(1);
         expect(requestedUpdate.value).toBe(!refreshBefore);
@@ -158,13 +158,13 @@ describe('reservation dialog flow', () => {
         const { rerender } = render(
             <ReservationForm showDialog={false} eventID="1" timeslots={timeslots} user={user} onClose={onClose} />
         );
-        expect(screen.getByRole('button', { name: 'common.cancel', hidden: true })).not.toHaveFocus();
+        expect(screen.getByRole('button', { name: 'common.close', hidden: true })).not.toHaveFocus();
 
         rerender(
             <ReservationForm showDialog={true} eventID="1" timeslots={timeslots} user={user} onClose={onClose} />
         );
 
-        expect(screen.getByRole('button', { name: 'common.cancel' })).toHaveFocus();
+        expect(screen.getByRole('button', { name: 'common.close' })).toHaveFocus();
     });
 
     test('auth identity changes reset the email draft but keep size, policy and confirmation', () => {

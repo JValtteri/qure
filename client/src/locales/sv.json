@@ -46,6 +46,7 @@
         "hide email": "Dölj e-post",
         "modify reservation": "Ändra bokning",
         "confirm changes": "Bekräfta ändringar",
+        "cancel reservation": "Avboka",
         "your reservation": "Din bokning",
         "seat limit": "Du kan ha högst {max} platser totalt i dina bokningar."
     },
@@ -105,6 +106,7 @@
         "in queue": "och **{size}** platser i kö.",
         "your id": "Din boknings-ID",
         "reservation modified": "Bokningen ändrad",
+        "reservation cancelled": "Bokningen avbokad",
         "modified places": "Din bokning för **{time}** är nu **{size}** platser.",
         "modified queue": "Bokningen ändrad. Du väntar i kö.",
         "modified partial": "Din bokning för **{time}** har nu **{confirmed}** bekräftade plats(er)"

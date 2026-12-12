@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	c "github.com/JValtteri/qure/server/internal/config"
@@ -240,5 +241,45 @@ func TestSeatLimitIsStoredAndPublic(t *testing.T) {
 	})
 	if got := state.GetSettings().MaxSeatsPerUser; got != 8 {
 		t.Fatalf("seat limit after an update without it: got %d, want 8", got)
+	}
+}
+
+// Two administrators who change different settings at the same time both
+// keep their change: neither update writes back a stale copy of the other.
+func TestConcurrentPartialUpdatesKeepBothChanges(t *testing.T) {
+	resetSettingsTest(t)
+	t.Cleanup(c.SetDBFileNameForTest(filepath.Join(t.TempDir(), "db.gob")))
+	seatAdmin := settingsSession(t, "admin", "settings-race-seats@example.com")
+	retentionAdmin := settingsSession(t, "admin", "settings-race-retention@example.com")
+
+	for round := 1; round <= 20; round++ {
+		limit := round
+		retention := round * 60
+		var wg sync.WaitGroup
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			UpdateSystemSettings(SettingsUpdateRequest{
+				SessionKey:               seatAdmin.SessionKey,
+				Fingerprint:              seatAdmin.Fingerprint,
+				TimeslotIncrementMinutes: 20,
+				MaxSeatsPerUser:          &limit,
+			})
+		}()
+		go func() {
+			defer wg.Done()
+			UpdateSystemSettings(SettingsUpdateRequest{
+				SessionKey:               retentionAdmin.SessionKey,
+				Fingerprint:              retentionAdmin.Fingerprint,
+				TimeslotIncrementMinutes: 20,
+				RetentionSeconds:         &retention,
+			})
+		}()
+		wg.Wait()
+		got := state.GetSettings()
+		if got.MaxSeatsPerUser != limit || int(got.RetentionSeconds) != retention {
+			t.Fatalf("round %d: got seat limit %d and retention %d, want %d and %d",
+				round, got.MaxSeatsPerUser, got.RetentionSeconds, limit, retention)
+		}
 	}
 }

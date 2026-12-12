@@ -51,17 +51,17 @@ func UpdateSystemSettings(rq SettingsUpdateRequest) SystemSettingsResponse {
 	if !authorized {
 		return SystemSettingsResponse{Error: fmt.Sprintf("%v", err), ErrorCode: errcode.AuthFailed}
 	}
-	updated := state.GetSettings()
-	updated.TimeslotIncrementMinutes = rq.TimeslotIncrementMinutes
-	if rq.RetentionSeconds != nil {		// Absent keeps the stored retention
-		updated.RetentionSeconds = utils.Epoch(*rq.RetentionSeconds)
-	}
-	if rq.MaxSeatsPerUser != nil {		// Absent keeps the stored seat limit
-		updated.MaxSeatsPerUser = *rq.MaxSeatsPerUser
-	}
-	state.UpdateSettings(updated)
+	updated := state.ModifySettings(func(stored *model.SystemSettings) {
+		stored.TimeslotIncrementMinutes = rq.TimeslotIncrementMinutes
+		if rq.RetentionSeconds != nil {		// Absent keeps the stored retention
+			stored.RetentionSeconds = utils.Epoch(*rq.RetentionSeconds)
+		}
+		if rq.MaxSeatsPerUser != nil {		// Absent keeps the stored seat limit
+			stored.MaxSeatsPerUser = *rq.MaxSeatsPerUser
+		}
+	})
 	state.SaveAndWait(c.GetConfig().DB_FILE_NAME)
-	return systemSettingsResponse(state.GetSettings())
+	return systemSettingsResponse(updated)
 }
 
 // GetPublicSettings returns the settings every visitor may read, such as

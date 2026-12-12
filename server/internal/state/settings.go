@@ -42,6 +42,16 @@ func UpdateSettings(updated model.SystemSettings) {
 	settings = updated
 }
 
+// ModifySettings applies a partial update to the system settings under one
+// lock and returns the stored result, so concurrent updates that change
+// different fields cannot undo each other. apply must not take other locks.
+func ModifySettings(apply func(*model.SystemSettings)) model.SystemSettings {
+	settingsMu.Lock()
+	defer settingsMu.Unlock()
+	apply(&settings)
+	return settings
+}
+
 // ResetSettings is a startup/test operation, not a request path.
 func ResetSettings() {
 	UpdateSettings(defaultSettings())

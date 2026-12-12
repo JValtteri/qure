@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/gob"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/JValtteri/qure/server/internal/crypt"
@@ -78,5 +79,32 @@ func TestFileSavedBeforeSettingsLoadsWithDefaults(t *testing.T) {
 
 	if got := GetSettings().TimeslotIncrementMinutes; got != 20 {
 		t.Fatalf("increment after legacy load: got %d, want default 20", got)
+	}
+}
+
+// Concurrent partial updates must not undo each other: each one reads and
+// writes the settings under one lock.
+func TestModifySettingsIsAtomic(t *testing.T) {
+	resetSettingsState(t)
+	const updates = 200
+	var wg sync.WaitGroup
+	for i := 0; i < updates; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ModifySettings(func(s *model.SystemSettings) { s.MaxSeatsPerUser++ })
+		}()
+	}
+	wg.Wait()
+	if got := GetSettings().MaxSeatsPerUser; got != updates {
+		t.Fatalf("seat limit after %d increments: got %d", updates, got)
+	}
+}
+
+func TestModifySettingsReturnsTheStoredSettings(t *testing.T) {
+	resetSettingsState(t)
+	got := ModifySettings(func(s *model.SystemSettings) { s.TimeslotIncrementMinutes = 15 })
+	if got != GetSettings() || got.TimeslotIncrementMinutes != 15 {
+		t.Fatalf("returned %+v, stored %+v", got, GetSettings())
 	}
 }

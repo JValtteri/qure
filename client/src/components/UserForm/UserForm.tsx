@@ -21,6 +21,7 @@ import ConfirmDeleteDialog from '../ConfirmDeleteDialog/ConfirmDeleteDialog';
 import Spinner from '../Spinner/Spinner';
 const Inspector = lazy( () => import('../Inspector/Inspector'));
 const UserListView = lazy( () => import('../UserListView/UserListView'));
+const SystemSettings = lazy( () => import('../SystemSettings/SystemSettings'));
 
 
 
@@ -220,6 +221,11 @@ function UserForm({user, show}: Props) {
         setAdminMode(2);
     };
 
+    const handleSystemSettings = () => {
+        selectEvent("none", "account");
+        setAdminMode(3);
+    };
+
     const isVisible = (show: Signal) => {
         const visible = ["account", "inspect"].includes(show.value.view);
         return visible;
@@ -331,6 +337,15 @@ function UserForm({user, show}: Props) {
                             onClick={ handleUserList }
                             className={adminMode==2 ? 'selected' : ''}
                             >{t("tools.all users")}</button>
+                        {user.value.role == "admin" &&
+                        <button
+                            id={"system-settings-tab"}
+                            role='tab'
+                            aria-selected={adminMode==3}
+                            onClick={ handleSystemSettings }
+                            className={adminMode==3 ? 'selected' : ''}
+                            >{t("tools.system settings")}</button>
+                        }
                     </div>
 
                     <div hidden={adminMode != 1}>
@@ -340,6 +355,12 @@ function UserForm({user, show}: Props) {
                     <div hidden={adminMode != 2}>
                         <UserListView active={adminMode === 2} setShowPopup={setShowPopup} setPopupMessage={setPopupMessage} />
                     </div>
+
+                    {user.value.role == "admin" &&
+                    <div hidden={adminMode != 3}>
+                        <SystemSettings active={adminMode === 3} setShowPopup={setShowPopup} setPopupMessage={setPopupMessage} />
+                    </div>
+                    }
                 </Frame>
                 }
             </Suspense>

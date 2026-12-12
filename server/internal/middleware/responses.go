@@ -20,7 +20,9 @@ type Response interface {
 	[]model.Event |
 	[]ReservationResponse |
 	[]model.Client |
-	ReservationEmailResponse
+	ReservationEmailResponse |
+	SystemSettingsResponse |
+	PublicSettingsResponse
 }
 
 // SessionIssuer is a response that may carry a session key. The key is never
@@ -41,6 +43,19 @@ type ReservationEmailResponse struct {
 	Email		string
 	Error		string
 	ErrorCode	string				`json:",omitempty"` // errcode constant; see package errcode
+}
+
+// SystemSettingsResponse carries every system setting. Admin only.
+type SystemSettingsResponse struct {
+	TimeslotIncrementMinutes	int
+	Error						string
+	ErrorCode					string				`json:",omitempty"` // errcode constant; see package errcode
+	ErrorParams					map[string]string	`json:",omitempty"` // values for the translated message
+}
+
+// PublicSettingsResponse is the subset of the system settings anyone may read.
+type PublicSettingsResponse struct {
+	TimeslotIncrementMinutes	int
 }
 
 type RegistrationResponse struct {

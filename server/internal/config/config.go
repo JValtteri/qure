@@ -96,7 +96,9 @@ var loadedConfig = Config{
 
 // LoadConfig reads startup settings. It must be called before the server
 // starts handling requests; loaded values are frozen for the rest of the run.
-// There is intentionally no runtime config reload.
+// There is intentionally no runtime reload of this deployment config.
+// Operational settings an administrator changes at runtime are state, not
+// config: see state.GetSettings and docs/adr/0001-runtime-system-settings.md.
 func LoadConfig(configName string) {
 	if err := loadConfig(configName); err != nil {
 		log.Fatalf("Config error: %v", err)

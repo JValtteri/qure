@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The System settings tab is shown only to users with the `admin` role; staff and guests never see it
-- [ ] Admin settings endpoints reject staff, guests and anonymous callers
-- [ ] The increment is validated (sensible range) on the server with field errors highlighted in the UI
-- [ ] The event editor uses the configured increment and falls back to 20 minutes while settings load or on error
-- [ ] A saved value survives a server restart; a database file saved before settings existed loads with defaults
-- [ ] ADR recorded and the config comment updated to match
-- [ ] Translations for en/fi/sv
-- [ ] Client tests involving times pass under `TZ=UTC` and `TZ=America/Los_Angeles`
+- [x] The System settings tab is shown only to users with the `admin` role; staff and guests never see it
+- [x] Admin settings endpoints reject staff, guests and anonymous callers
+- [x] The increment is validated (sensible range) on the server with field errors highlighted in the UI
+- [x] The event editor uses the configured increment and falls back to 20 minutes while settings load or on error
+- [x] A saved value survives a server restart; a database file saved before settings existed loads with defaults
+- [x] ADR recorded and the config comment updated to match
+- [x] Translations for en/fi/sv
+- [x] Client tests involving times pass under `TZ=UTC` and `TZ=America/Los_Angeles`

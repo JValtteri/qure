@@ -78,7 +78,11 @@
         "no-matches": "Inga träffar",
         "select-event": "Välj händelse att granska",
         "search": "Sök {name}",
-        "admin password": "Ditt administratörslösenord"
+        "admin password": "Ditt administratörslösenord",
+        "system settings": "Systeminställningar"
+    },
+    "settings": {
+        "timeslot-increment": "Intervall mellan tidsluckor (minuter)"
     },
     "notification": {
         "success": "Lyckades",
@@ -106,6 +110,7 @@
         "reservation failed": "Bokning misslyckades",
         "reservation failed anonymous": "Bokningen kunde inte göras. Om du redan har ett konto, logga in och försök igen.",
         "invalid size": "Gruppstorleken måste vara mellan {min} och {max}.",
+        "invalid increment": "Intervallet mellan tidsluckor måste vara mellan {min} och {max} minuter.",
         "too many timeslots": "För många tidsluckor. Högst {max} tillåts."
     },
     "warning": {

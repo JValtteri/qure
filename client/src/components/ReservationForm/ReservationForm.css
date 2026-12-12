@@ -33,3 +33,9 @@
     gap: 0.6em 1.3em;
     contain: inline-size;
 }
+
+/* A note wraps at the form's width instead of setting it. */
+.reservation-note {
+    contain: inline-size;
+    overflow-wrap: anywhere;
+}

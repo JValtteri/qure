@@ -92,6 +92,9 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
     // a slot without one of the user's reservations takes a new booking.
     const [editingID, setEditingID] = useState<string | null>(null);
     const prefilled = useRef(false);
+    // The reservation just made or changed; the form stays on it once the
+    // refreshed reservations arrive.
+    const lastBooked = useRef<string | null>(null);
 
     const authKey = `${user.value.loggedIn}:${user.value.username}`;
     const editing = reservations.find(item => item.Id === editingID) ?? null;
@@ -107,8 +110,9 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
         selectedSlot.value = -1;
     }, [eventID]);
 
-    // Opening the form in modify mode starts from the first reservation.
-    // Leaving modify mode (the reservation was cancelled) starts a fresh booking.
+    // Opening the form in modify mode starts from the first reservation, or
+    // from the one just booked. Leaving modify mode (the reservation was
+    // cancelled) starts a fresh booking.
     useEffect(() => {
         if (!showDialog) {
             return;
@@ -123,10 +127,11 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
             }
             return;
         }
+        const target = reservations.find(item => item.Id === lastBooked.current) ?? first;
         prefilled.current = true;
-        setEditingID(first.Id);
-        selectedSlot.value = first.Timeslot;
-        setGroupSize(first.Size);
+        setEditingID(target.Id);
+        selectedSlot.value = target.Timeslot;
+        setGroupSize(target.Size);
         // reservationsKey stands for the reservations' content.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [showDialog, reservationsKey]);
@@ -225,7 +230,7 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
                     code={reservation.Id}
                     modified={modified}
                 />);
-                onClose();
+                lastBooked.current = reservation.Id;
                 requestRefresh();
             } else {
                 showConfirmation(<ReserveSuccess
@@ -234,7 +239,7 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
                     code={reservation.Id}
                     modified={modified}
                 />);
-                onClose();
+                lastBooked.current = reservation.Id;
                 requestRefresh();
             }
             if (anonymous) {
@@ -268,13 +273,14 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
     };
 
     const handleClose = () => {
+        lastBooked.current = null;
         onClose();
         requestRefresh();
     }
 
     return(
         <>
-            <Dialog className='reservation' hidden={ !showDialog }>
+            <Dialog className='reservation' hidden={ !showDialog } onEscape={ handleClose }>
                 <div className="header-container">
                     <h3>{editing !== null ? t("event.modify reservation") : t("event.reservation")}</h3>
                     <button ref={closeButton} onClick={ handleClose }>{t("common.close")}</button>

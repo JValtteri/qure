@@ -118,7 +118,7 @@ describe('reservation dialog flow', () => {
         resetAppState();
     });
 
-    test('submitting a reservation closes the dialog and requests a slot refresh', async () => {
+    test('submitting a reservation keeps the dialog open and requests a slot refresh', async () => {
         makeReservationMock.mockResolvedValue(reservation());
         const { onClose } = renderReservationForm(true);
         const refreshBefore = requestedUpdate.value;
@@ -138,8 +138,38 @@ describe('reservation dialog flow', () => {
             );
         });
         expect(await screen.findByText('notification.reservation successfull')).toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(screen.getByRole('button', { name: 'event.reserve' })).toBeVisible();
+        expect(requestedUpdate.value).toBe(!refreshBefore);
+    });
+
+    test('Esc closes the dialog and requests a slot refresh', () => {
+        const { onClose } = renderReservationForm(true);
+        const refreshBefore = requestedUpdate.value;
+
+        fireEvent.keyDown(document, { key: 'Escape' });
+
         expect(onClose).toHaveBeenCalledTimes(1);
         expect(requestedUpdate.value).toBe(!refreshBefore);
+    });
+
+    test('Esc closes a confirmation over the dialog before the dialog itself', async () => {
+        makeReservationMock.mockResolvedValue(reservation());
+        const { onClose } = renderReservationForm(true);
+
+        selectFirstSlot();
+        fireEvent.change(screen.getByLabelText('event.reservation size'), {
+            target: { value: '2' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'event.reserve' }));
+        expect(await screen.findByText('notification.reservation successfull')).toBeVisible();
+
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(screen.queryByText('notification.reservation successfull')).not.toBeVisible();
+        expect(onClose).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(onClose).toHaveBeenCalledTimes(1);
     });
 
     test('closing the dialog closes it and requests a slot refresh', () => {

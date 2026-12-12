@@ -282,6 +282,30 @@ describe('EventCreation save result dialog', () => {
         appView.value = { eventID: 'none', view: 'editor' };
     });
 
+    test('Esc closes the editor without saving', () => {
+        renderEditor();
+        fillRequiredFields();
+
+        fireEvent.keyDown(document, { key: 'Escape' });
+
+        expect(appView.value.view).toBe('');
+        expect(makeEventMock).not.toHaveBeenCalled();
+        expect(editEventMock).not.toHaveBeenCalled();
+    });
+
+    test('Esc on a save error closes the error but keeps the editor open', async () => {
+        makeEventMock.mockResolvedValue({ EventID: 0, Error: 'failed', ErrorCode: '' } as never);
+        renderEditor();
+        fillRequiredFields();
+        fireEvent.click(screen.getByText('event.publish'));
+        await waitFor(() => expect(document.querySelector('.dialog:not([hidden])')).not.toBeNull());
+
+        fireEvent.keyDown(document, { key: 'Escape' });
+
+        expect(document.querySelector('.dialog:not([hidden])')).toBeNull();
+        expect(appView.value.view).toBe('editor');
+    });
+
     test('creating an event confirms it and closes the editor on Ok', async () => {
         makeEventMock.mockResolvedValue({ EventID: 7, Error: '' } as never);
         const { update } = renderEditor();

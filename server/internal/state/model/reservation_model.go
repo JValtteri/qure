@@ -75,6 +75,31 @@ func (r *Reservation) AmendLocked(reservations *Reservations, clients *Clients) 
 	return reservations.UpdateLocked(*r, clients)
 }
 
+// MoveLocked moves an existing reservation to the timeslot in r.Timeslot,
+// under the same ID and with the size in r.Size. It leaves the old timeslot
+// `from` (advancing that queue) and registers again in the new one, confirmed
+// or queued as a new booking would be. The target is checked before anything
+// changes, so a refused move leaves both timeslots as they were. It takes no
+// locks; see RegisterLocked.
+func (r *Reservation) MoveLocked(from utils.Epoch, reservations *Reservations, clients *Clients) error {
+	if err := r.checkBasicValidity(); err != nil {
+		return ErrInvalidReservation
+	}
+	if _, err := r.getOldReservationLocked(reservations); err != nil {
+		return ErrInvalidReservation
+	}
+	target, found := r.Event.Timeslots[r.Timeslot]
+	if !found {
+		return fmt.Errorf("%w: no such timeslot", ErrInvalidReservation)
+	}
+	if target.isClosed() {
+		return ErrTimeslotClosed
+	}
+	old := r.Event.Timeslots[from]
+	r.releaseSeatsLocked(from, &old, reservations, clients)
+	return r.RegisterLocked(reservations, clients)
+}
+
 // CancelLocked removes a reservation and advances the queue. It takes no locks;
 // see RegisterLocked.
 func (r *Reservation) CancelLocked(reservations *Reservations, clients *Clients) error {
@@ -91,7 +116,7 @@ func (r *Reservation) CancelLocked(reservations *Reservations, clients *Clients)
 	// Remove the reservation from the event, the client and the indexes, then
 	// advance the queue into the freed slots.
 	timeslot := r.getTimeslot()
-	r.removeFromReservationsAndQueueLocked(&timeslot, reservations, clients)
+	r.releaseSeatsLocked(r.Timeslot, &timeslot, reservations, clients)
 	r.Confirmed = 0
 	return reservations.UpdateLocked(*r, clients)
 }
@@ -168,14 +193,16 @@ func (r *Reservation) updateTimeslotReservationsAndQueueLocked(
 	r.Event.Timeslots[r.Timeslot] = *timeslot
 }
 
-func (r *Reservation) removeFromReservationsAndQueueLocked(
-	timeslot *Timeslot,		reservations *Reservations,		clients *Clients,
+// releaseSeatsLocked removes every seat of the reservation from the timeslot
+// at `at`, confirmed and queued, and advances that queue.
+func (r *Reservation) releaseSeatsLocked(
+	at utils.Epoch,		timeslot *Timeslot,		reservations *Reservations,		clients *Clients,
 ) {
 	timeslot.purgeFromQueue(r.Id)
 	timeslot.purgeFromReservations(r.Id)
 	promoteFromQueueLocked(timeslot, reservations, clients)
 	timeslot.Reserved = len(timeslot.Reservations)
-	r.Event.Timeslots[r.Timeslot] = *timeslot
+	r.Event.Timeslots[at] = *timeslot
 }
 
 // promoteFromQueueLocked progresses the queue: top off reserve slots with

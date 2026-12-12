@@ -67,7 +67,13 @@
         "set password title": "Set a password for your booking",
         "set password info": "If you don't set a password, your reservation ID is your password. Log in with your email and password to view, change or cancel your booking.",
         "skip": "Skip",
-        "password set": "Password set. Log in with your email and your new password."
+        "password set": "Password set. Log in with your email and your new password.",
+        "temporary account": "This is a temporary account. It expires on {date}.",
+        "make permanent": "Make permanent account",
+        "make permanent title": "Make this account permanent",
+        "make permanent info": "Your account still uses your reservation ID as its password. Choose a new password to keep the account.",
+        "make permanent confirm": "Make this account permanent? It will no longer expire.",
+        "made permanent": "Your account is now permanent."
     },
     "tools": {
         "reservations": "Reservations",
@@ -150,7 +156,8 @@
         },
         "rate_limited": "Too many requests. Please wait a moment and try again.",
         "network_error": "Could not reach the server. Check your connection and try again.",
-        "unknown": "Something went wrong. Please try again."
+        "unknown": "Something went wrong. Please try again.",
+        "not_temporary": "This account is already permanent."
     },
     "policy": {
         "name": "privacy policy",

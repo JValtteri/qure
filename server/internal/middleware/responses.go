@@ -77,6 +77,11 @@ type Authentication struct {
 	User			string
 	Authenticated	bool
 	Role			string
+	// The account fields below are sent only for a temporary (guest) account,
+	// the kind an anonymous booking makes; a normal account omits them.
+	IsTemporary		bool				`json:",omitempty"`
+	ExpiresDt		utils.Epoch			`json:",omitempty"` // when the temporary account expires
+	GeneratedPassword	bool			`json:",omitempty"` // it still has its generated password (the reservation ID)
 	SessionKey		crypt.Key			`json:"-"` // set as a cookie by the HTTP layer, never in the body
 	DeviceToken		string				`json:"-"` // trusted-device token; set as a cookie by the HTTP layer, never in the body
 	Error			string

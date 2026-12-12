@@ -120,11 +120,28 @@ func testResumeSession(sessionKey crypt.Key) (string, error) {
 }
 
 func testLoginUser(name string, password crypt.Key) (string, error) {
+	return testLoginWithBody(name, password,
+		fmt.Sprintf(`{"User":"%s","Authenticated":true,"Role":"guest","Error":""}`, name))
+}
+
+// testLoginTempUser logs in to a temporary account that still has its
+// generated password; the reply describes the account.
+func testLoginTempUser(name string, password crypt.Key) (string, error) {
+	client, found := state.GetClientByEmail(name)
+	if !found {
+		return "", fmt.Errorf("loginUser(): no temporary client %q", name)
+	}
+	return testLoginWithBody(name, password, fmt.Sprintf(
+		`{"User":"%s","Authenticated":true,"Role":"guest","IsTemporary":true,"ExpiresDt":%d,"GeneratedPassword":true,"Error":""}`,
+		name, client.ExpiresDt))
+}
+
+func testLoginWithBody(name string, password crypt.Key, body string) (string, error) {
 	data := TestData[ware.LoginRequest] {
 		handler: loginUser,
 		expected: TExpected{
 			status: http.StatusOK,
-			body: fmt.Sprintf(`{"User":"%s","Authenticated":true,"Role":"guest","Error":""}`, name),
+			body: body,
 		},
 		request: TRequest[ware.LoginRequest] {
 			rtype: "POST",

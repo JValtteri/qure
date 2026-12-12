@@ -39,6 +39,18 @@ func (r *PasswordChangeRequest) Validate(_ string) FieldErrors {
 	return fields
 }
 
+// Validate applies cheap, DoS-justified caps for account conversion. The new
+// password is optional: it is needed only while the account has its
+// generated password, which the state decides.
+func (r *ConvertAccountRequest) Validate(_ string) FieldErrors {
+	fields := FieldErrors{}
+	checkUser(fields, &r.User, required)
+	if r.NewPassword != "" {
+		checkPassword(fields, "NewPassword", r.NewPassword)
+	}
+	return fields
+}
+
 // Validate applies cheap, DoS-justified caps for password-protected user
 // management requests. All endpoints using EnhancedUserRequest share the same
 // rules. It runs on a pointer so trimmed fields are seen by the middleware.

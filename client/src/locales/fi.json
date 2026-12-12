@@ -67,7 +67,13 @@
         "set password title": "Aseta salasana varaukselle",
         "set password info": "Jos et aseta salasanaa, varaustunnuksesi on salasanasi. Kirjaudu sähköpostiosoitteellasi ja salasanalla nähdäksesi, muuttaaksesi tai peruaksesi varauksesi.",
         "skip": "Ohita",
-        "password set": "Salasana asetettu. Kirjaudu sähköpostiosoitteellasi ja uudella salasanallasi."
+        "password set": "Salasana asetettu. Kirjaudu sähköpostiosoitteellasi ja uudella salasanallasi.",
+        "temporary account": "Tämä on väliaikainen tili. Se vanhenee {date}.",
+        "make permanent": "Tee tilistä pysyvä",
+        "make permanent title": "Tee tästä tilistä pysyvä",
+        "make permanent info": "Tilisi salasana on yhä varaustunnuksesi. Valitse uusi salasana säilyttääksesi tilin.",
+        "make permanent confirm": "Tehdäänkö tilistä pysyvä? Se ei enää vanhene.",
+        "made permanent": "Tilisi on nyt pysyvä."
     },
     "tools": {
         "reservations": "Varaukset",
@@ -150,7 +156,8 @@
         },
         "rate_limited": "Liian monta pyyntöä. Odota hetki ja yritä uudelleen.",
         "network_error": "Palvelimeen ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.",
-        "unknown": "Jokin meni vikaan. Yritä uudelleen."
+        "unknown": "Jokin meni vikaan. Yritä uudelleen.",
+        "not_temporary": "Tämä tili on jo pysyvä."
     },
     "policy": {
         "name": "käyttöehdot",

@@ -123,6 +123,7 @@ func ChangeClientPassword(clientID crypt.ID, password crypt.Key) error {
 		return fmt.Errorf("client not found: %v", clientID)
 	}
 	client.Password = newHash
+	client.PasswordChosen = true
 	return nil
 }
 
@@ -140,6 +141,7 @@ func ResetClientPassword(clientID crypt.ID, password crypt.Key) error {
 		return ErrClientNotFound
 	}
 	client.Password = newHash
+	client.PasswordChosen = true
 	clearSessionsLocked(client)
 	return nil
 }

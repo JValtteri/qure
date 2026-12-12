@@ -14,6 +14,10 @@ type Client struct {
 	CreatedDt		utils.Epoch		// Unix timestamp
 	ExpiresDt		utils.Epoch		// Unix timestamp, 0 = expire now, 0-- = keep indefinately
 	IsTemporary		bool
+	// PasswordChosen is set by any password change or admin reset. While it
+	// is false, a temporary client still has its generated password (its
+	// first reservation ID). Clients from older files decode as false.
+	PasswordChosen	bool
 	Email			string
 	Phone			string
 	Role			string

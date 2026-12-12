@@ -116,7 +116,7 @@ func TestEventLifesycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Response handler:\n%v\n", err)
 	}
-	tempSessionKey, err := testLoginUser("anonymous@account.not", crypt.Key(tempResID))
+	tempSessionKey, err := testLoginTempUser("anonymous@account.not", crypt.Key(tempResID))
 	if err != nil {
 		t.Fatalf("Response handler:\n%v\n", err)
 	}

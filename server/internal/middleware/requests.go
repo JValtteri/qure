@@ -18,6 +18,7 @@ type Request interface {
 	EventManipulationRequest |
 	UserEventRequest |
 	PasswordChangeRequest |
+	ConvertAccountRequest |
 	EnhancedUserRequest |
 	RoleChangeRequest |
 	AdminReservationRequest |
@@ -80,6 +81,15 @@ type PasswordChangeRequest struct {
 	SessionKey	crypt.Key
 	Fingerprint	string
 	Password	crypt.Key
+	NewPassword	crypt.Key
+}
+
+// ConvertAccountRequest makes the session's temporary account permanent.
+// NewPassword is required only while the account has its generated password.
+type ConvertAccountRequest struct {
+	User		string
+	SessionKey	crypt.Key
+	Fingerprint	string
 	NewPassword	crypt.Key
 }
 

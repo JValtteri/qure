@@ -47,9 +47,9 @@ func TestAdminReadsAndUpdatesSystemSettings(t *testing.T) {
 	}
 
 	updated := UpdateSystemSettings(SettingsUpdateRequest{
-		SessionKey:					admin.SessionKey,
-		Fingerprint:				admin.Fingerprint,
-		TimeslotIncrementMinutes:	30,
+		SessionKey:               admin.SessionKey,
+		Fingerprint:              admin.Fingerprint,
+		TimeslotIncrementMinutes: 30,
 	})
 	if updated.ErrorCode != "" || updated.TimeslotIncrementMinutes != 30 {
 		t.Fatalf("update: %+v", updated)
@@ -66,9 +66,9 @@ func TestSettingsUpdateIsSaved(t *testing.T) {
 	admin := settingsSession(t, "admin", "settings-save@example.com")
 
 	UpdateSystemSettings(SettingsUpdateRequest{
-		SessionKey:					admin.SessionKey,
-		Fingerprint:				admin.Fingerprint,
-		TimeslotIncrementMinutes:	40,
+		SessionKey:               admin.SessionKey,
+		Fingerprint:              admin.Fingerprint,
+		TimeslotIncrementMinutes: 40,
 	})
 	state.ResetSettings()
 	state.Load(filename)
@@ -83,9 +83,9 @@ func TestSystemSettingsRejectNonAdmins(t *testing.T) {
 	staff := settingsSession(t, "staff", "settings-staff@example.com")
 	guest := settingsSession(t, "guest", "settings-guest@example.com")
 	callers := map[string]AuthenticateRequest{
-		"staff":		staff,
-		"guest":		guest,
-		"anonymous":	{},
+		"staff":     staff,
+		"guest":     guest,
+		"anonymous": {},
 	}
 	for name, caller := range callers {
 		t.Run(name, func(t *testing.T) {
@@ -94,9 +94,9 @@ func TestSystemSettingsRejectNonAdmins(t *testing.T) {
 				t.Errorf("read: %+v", read)
 			}
 			update := UpdateSystemSettings(SettingsUpdateRequest{
-				SessionKey:					caller.SessionKey,
-				Fingerprint:				caller.Fingerprint,
-				TimeslotIncrementMinutes:	45,
+				SessionKey:               caller.SessionKey,
+				Fingerprint:              caller.Fingerprint,
+				TimeslotIncrementMinutes: 45,
 			})
 			if update.ErrorCode != errcode.AuthFailed {
 				t.Errorf("update: %+v", update)
@@ -118,8 +118,8 @@ func TestPublicSettingsNeedNoSession(t *testing.T) {
 
 func TestSettingsUpdateValidation(t *testing.T) {
 	cases := []struct {
-		value	int
-		valid	bool
+		value int
+		valid bool
 	}{
 		{0, false}, {1, true}, {720, true}, {721, false}, {-5, false},
 	}
@@ -136,8 +136,8 @@ func TestSettingsUpdateValidation(t *testing.T) {
 func TestSettingsRetentionValidation(t *testing.T) {
 	const day = 24 * 60 * 60
 	cases := []struct {
-		value	int
-		valid	bool
+		value int
+		valid bool
 	}{
 		{-1, false}, {0, true}, {3600, true}, {365 * day, true}, {365*day + 1, false},
 	}
@@ -154,8 +154,8 @@ func TestSettingsRetentionValidation(t *testing.T) {
 
 func TestSeatLimitUpdateValidation(t *testing.T) {
 	cases := []struct {
-		value	int
-		valid	bool
+		value int
+		valid bool
 	}{
 		{-1, false}, {0, true}, {1, true}, {10000, true}, {10001, false},
 	}
@@ -180,10 +180,10 @@ func TestAdminUpdatesRetention(t *testing.T) {
 
 	retention := 7 * 24 * 60 * 60
 	updated := UpdateSystemSettings(SettingsUpdateRequest{
-		SessionKey:					admin.SessionKey,
-		Fingerprint:				admin.Fingerprint,
-		TimeslotIncrementMinutes:	20,
-		RetentionSeconds:			&retention,
+		SessionKey:               admin.SessionKey,
+		Fingerprint:              admin.Fingerprint,
+		TimeslotIncrementMinutes: 20,
+		RetentionSeconds:         &retention,
 	})
 	if updated.ErrorCode != "" || updated.RetentionSeconds != retention {
 		t.Fatalf("update: %+v", updated)
@@ -194,9 +194,9 @@ func TestAdminUpdatesRetention(t *testing.T) {
 
 	// An update without the field keeps the stored retention.
 	UpdateSystemSettings(SettingsUpdateRequest{
-		SessionKey:					admin.SessionKey,
-		Fingerprint:				admin.Fingerprint,
-		TimeslotIncrementMinutes:	30,
+		SessionKey:               admin.SessionKey,
+		Fingerprint:              admin.Fingerprint,
+		TimeslotIncrementMinutes: 30,
 	})
 	if got := state.GetSettings().RetentionSeconds; int(got) != retention {
 		t.Fatalf("retention after an update without it: got %d, want %d", got, retention)
@@ -218,10 +218,10 @@ func TestSeatLimitIsStoredAndPublic(t *testing.T) {
 
 	limit := 8
 	updated := UpdateSystemSettings(SettingsUpdateRequest{
-		SessionKey:					admin.SessionKey,
-		Fingerprint:				admin.Fingerprint,
-		TimeslotIncrementMinutes:	20,
-		MaxSeatsPerUser:			&limit,
+		SessionKey:               admin.SessionKey,
+		Fingerprint:              admin.Fingerprint,
+		TimeslotIncrementMinutes: 20,
+		MaxSeatsPerUser:          &limit,
 	})
 	if updated.ErrorCode != "" || updated.MaxSeatsPerUser != 8 {
 		t.Fatalf("update: %+v", updated)
@@ -235,9 +235,9 @@ func TestSeatLimitIsStoredAndPublic(t *testing.T) {
 
 	// An update without the field keeps the stored seat limit.
 	UpdateSystemSettings(SettingsUpdateRequest{
-		SessionKey:					admin.SessionKey,
-		Fingerprint:				admin.Fingerprint,
-		TimeslotIncrementMinutes:	30,
+		SessionKey:               admin.SessionKey,
+		Fingerprint:              admin.Fingerprint,
+		TimeslotIncrementMinutes: 30,
 	})
 	if got := state.GetSettings().MaxSeatsPerUser; got != 8 {
 		t.Fatalf("seat limit after an update without it: got %d, want 8", got)

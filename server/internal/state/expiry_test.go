@@ -27,10 +27,10 @@ func resetExpiryState(t *testing.T, retention utils.Epoch) {
 func setupExpiryEvent(t *testing.T, name string, start, end utils.Epoch, slots ...utils.Epoch) crypt.ID {
 	t.Helper()
 	event := model.Event{
-		Name:		name,
-		DtStart:	start,
-		DtEnd:		end,
-		Timeslots:	map[utils.Epoch]model.Timeslot{},
+		Name:      name,
+		DtStart:   start,
+		DtEnd:     end,
+		Timeslots: map[utils.Epoch]model.Timeslot{},
 	}
 	for _, slot := range slots {
 		event.Timeslots[slot] = model.Timeslot{Size: 2}

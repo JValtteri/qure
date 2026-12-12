@@ -116,9 +116,7 @@ func MakeReservation(
 		errorCode = reservationErrorCode(err)
 		if createdTempClient {
 			discardTempClient()
-			view := newReservationView(reservation)
-			view.ErrorCode = errorCode
-			return view // no Session: it belonged to the removed client
+			return reservationViewWithError(reservation, errorCode) // no Session: it belonged to the removed client
 		}
 	}
 
@@ -138,9 +136,7 @@ func MakeReservation(
 	}
 
 	reservation.Session = sessionKey // Sent when a session is created simultaneously
-	view := newReservationView(reservation)
-	view.ErrorCode = errorCode
-	return view
+	return reservationViewWithError(reservation, errorCode)
 }
 
 // amendOwnReservationLocked changes the session client's own reservation. It
@@ -181,9 +177,7 @@ func amendOwnReservationLocked(
 		errorCode = reservationErrorCode(err)
 	}
 	reservation.Session = sessionKey
-	view := newReservationView(reservation)
-	view.ErrorCode = errorCode
-	return view
+	return reservationViewWithError(reservation, errorCode)
 }
 
 // moveOwnReservationLocked moves the client's reservation `stored` to another
@@ -241,9 +235,7 @@ func CancelReservation(sessionKey crypt.Key,
 		errorCode = reservationErrorCode(err)
 	}
 	reservation.Session = sessionKey
-	view := newReservationView(reservation)
-	view.ErrorCode = errorCode
-	return view
+	return reservationViewWithError(reservation, errorCode)
 }
 
 func isValidSize(size int) bool {
@@ -481,9 +473,7 @@ func AdminAmendReservation(reservationID crypt.ID, size int) model.ReservationVi
 		reservation.Error = fmt.Sprint(err)
 		errorCode = reservationErrorCode(err)
 	}
-	view := newReservationView(reservation)
-	view.ErrorCode = errorCode
-	return view
+	return reservationViewWithError(reservation, errorCode)
 }
 
 // AdminCancelReservation is an ADMIN operation. Middleware must authenticate
@@ -502,9 +492,7 @@ func AdminCancelReservation(reservationID crypt.ID) model.ReservationView {
 		reservation.Error = fmt.Sprint(err)
 		errorCode = reservationErrorCode(err)
 	}
-	view := newReservationView(reservation)
-	view.ErrorCode = errorCode
-	return view
+	return reservationViewWithError(reservation, errorCode)
 }
 
 // GetReservationOwnerEmail is an ADMIN operation. Middleware must authenticate

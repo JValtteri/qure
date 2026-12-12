@@ -55,10 +55,14 @@ export interface ClientResponse {
 
 export type ClientListResponse = Array<ClientResponse>;
 
-interface AuthResponse {
+export interface AuthResponse {
     User:           string;
     Authenticated:  boolean;
     Role:           string;
+    // Sent only for a temporary account.
+    IsTemporary?:       boolean;
+    ExpiresDt?:         number;
+    GeneratedPassword?: boolean;
     Error:          string;
     ErrorCode?:     string;
     ErrorParams?:   Record<string, string>;
@@ -174,6 +178,23 @@ export async function editPassword(
     const response = await generalRequest("/api/user/change", "POST", body);
     // On success the server invalidates all existing sessions and sets a new
     // session cookie itself (HttpOnly, so the client never sees the key).
+    const respBody = await response.json() as SuccessResponse;
+    return respBody;
+}
+
+/**
+ * Makes the user's temporary account permanent. `newPassword` is needed only
+ * while the account has its generated password; the server then sets it and
+ * rotates the session cookie, as in a password change.
+ */
+export async function convertAccount(
+    username: string,
+    newPassword?: string,
+): Promise<SuccessResponse> {
+    const body = newPassword === undefined
+        ? { User: username }
+        : { User: username, NewPassword: newPassword };
+    const response = await generalRequest("/api/user/convert", "POST", body);
     const respBody = await response.json() as SuccessResponse;
     return respBody;
 }

@@ -47,6 +47,18 @@ export function posixToTime(posix: number): string {
     }
 }
 
+// Produces a long, localised date such as "June 15, 2026" in the local timezone
+export function posixToLongDate(posix: number, language: string): string {
+    if (typeof posix !== "number" || !Number.isFinite(posix) || posix <= 0) {
+        return "";
+    }
+    try {
+        return new Intl.DateTimeFormat(language, { dateStyle: "long" }).format(new Date(posix * 1000));
+    } catch {
+        return "";
+    }
+}
+
 // Produces a date compatible with date input field value
 export function posixToDate(posix: number): string {
     if (typeof posix !== "number" || !Number.isFinite(posix) || posix <= 0) {

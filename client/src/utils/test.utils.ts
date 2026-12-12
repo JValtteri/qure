@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { dateAndTimeToPosix, posixToDate, posixToDateAndTime, posixToTime, staffCountClass, validEmail, freeCountClass, countSlots } from '../utils/utils';
+import { dateAndTimeToPosix, posixToDate, posixToDateAndTime, posixToLongDate, posixToTime, staffCountClass, validEmail, freeCountClass, countSlots } from '../utils/utils';
 
 describe("dateAndTimeToPosix", () => {
     test("make date", () => {
@@ -103,5 +103,20 @@ describe("countSlots", () => {
         const { totalSlots, totalReservedSlots } = countSlots(timeslots);
         expect(totalSlots).toBe(4);
         expect(totalSlots - totalReservedSlots).toBe(3);
+    });
+});
+
+describe("posixToLongDate", () => {
+    // Noon UTC is the same calendar day from UTC-11 to UTC+11.
+    const noonUtc = Date.UTC(2026, 5, 15, 12) / 1000;
+
+    test("formats the date in the given language", () => {
+        expect(posixToLongDate(noonUtc, "en")).toEqual("June 15, 2026");
+        expect(posixToLongDate(noonUtc, "fi")).toEqual("15. kesäkuuta 2026");
+        expect(posixToLongDate(noonUtc, "sv")).toEqual("15 juni 2026");
+    });
+
+    test("returns nothing for a missing time", () => {
+        expect(posixToLongDate(0, "en")).toEqual("");
     });
 });

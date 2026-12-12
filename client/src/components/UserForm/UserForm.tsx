@@ -6,7 +6,7 @@ import { useSignals } from '@preact/signals-react/runtime';
 
 import { deleteUser, editPassword, listReservations, amendReservation, cancelReservation } from '../../api/api';
 import type { ReservationResponse } from '../../api/api';
-import { closeView, loggedOut, requestRefresh, selectEvent } from '../../state/appState';
+import { closeView, loggedOut, passwordChosen, requestRefresh, selectEvent, type AuthState } from '../../state/appState';
 import { useTranslation } from '../../context/useTranslation';
 import { MAX_PARTY_SIZE, MIN_PARTY_SIZE, MAX_PASSWORD_LENGTH } from '../../api/inputLimits';
 import { clearValidationFields, handleRequestError, markFields, requestErrorMessage } from '../../api/fieldErrors';
@@ -17,6 +17,7 @@ import Popup from '../Popup/Popup';
 import ReservationsList from '../ReservationsList/ReservationsList';
 import ReservationCard from '../ReservationCard/ReservationCard';
 import ConfirmDeleteDialog from '../ConfirmDeleteDialog/ConfirmDeleteDialog';
+import MakePermanentAccount from '../MakePermanentAccount/MakePermanentAccount';
 
 import Spinner from '../Spinner/Spinner';
 const Inspector = lazy( () => import('../Inspector/Inspector'));
@@ -29,7 +30,7 @@ const selectedReservation = signal("none");
 const passwordFields = ["current-password", "new-password", "new-password2"];
 
 interface Props {
-    user: Signal<{username: string, loggedIn: boolean, role: string}>;
+    user: Signal<AuthState>;
     show: Signal<{eventID: string, view: string}>;
 }
 
@@ -198,6 +199,7 @@ function UserForm({user, show}: Props) {
         try {
             const resp = await editPassword(user.value.username, password, newPassword);
             if (resp.Success) {
+                passwordChosen();
                 setPassword("");
                 setNewPassword("");
                 setNewPassword2("");
@@ -277,6 +279,13 @@ function UserForm({user, show}: Props) {
                         update={updateReservationsHandler} />
                 </div>
 
+                { mode == 1 && user.value.temporary &&
+                <MakePermanentAccount
+                    username={user.value.username}
+                    temporary={user.value.temporary}
+                    onMessage={showError}
+                />
+                }
                 <div hidden={mode != 1} id='account-editor' className='grid account-tab'>
                     <label id='password-label' htmlFor="password">{t("user.current-password")}:</label>
                     <input

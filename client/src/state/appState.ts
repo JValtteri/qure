@@ -5,10 +5,19 @@ export interface AppView {
     view: string;
 }
 
+/** A temporary (guest) account, made by an anonymous booking. */
+export interface TemporaryAccount {
+    expiresDt: number;
+    /** The password is still the generated one (the reservation ID). */
+    generatedPassword: boolean;
+}
+
 export interface AuthState {
     username: string;
     loggedIn: boolean;
     role: string;
+    /** Present only for a temporary account. */
+    temporary?: TemporaryAccount;
 }
 
 export const initialView: AppView = { eventID: 'none', view: '' };
@@ -29,14 +38,32 @@ export function closeLoginDialog(): void {
     showLogin.value = false;
 }
 
-export function loginSucceeded(username: string, role: string): void {
+export function loginSucceeded(username: string, role: string, temporary?: TemporaryAccount): void {
     showLogin.value = false;
-    user.value = { username, loggedIn: true, role };
+    user.value = authenticatedUser(username, role, temporary);
 }
 
-export function sessionRestored(username: string, role: string): void {
+export function sessionRestored(username: string, role: string, temporary?: TemporaryAccount): void {
     showLogin.value = false;
-    user.value = { username, loggedIn: true, role };
+    user.value = authenticatedUser(username, role, temporary);
+}
+
+function authenticatedUser(username: string, role: string, temporary?: TemporaryAccount): AuthState {
+    return temporary ? { username, loggedIn: true, role, temporary } : { username, loggedIn: true, role };
+}
+
+/** The user chose their own password, so it is no longer the generated one. */
+export function passwordChosen(): void {
+    const { temporary } = user.value;
+    if (temporary) {
+        user.value = { ...user.value, temporary: { ...temporary, generatedPassword: false } };
+    }
+}
+
+/** The temporary account was made a normal account. */
+export function accountMadePermanent(): void {
+    const { username, loggedIn, role } = user.value;
+    user.value = { username, loggedIn, role };
 }
 
 export function loggedOut(): void {

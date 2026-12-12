@@ -4,6 +4,7 @@ import { editPassword } from '../../api/api';
 import { handleRequestError, markFields } from '../../api/fieldErrors';
 import { requestErrorText, serverErrorText } from '../../api/serverError';
 import { useTranslation } from '../../context/useTranslation';
+import { passwordChosen } from '../../state/appState';
 
 import NewPasswordDialog from '../NewPasswordDialog/NewPasswordDialog';
 import { newPasswordFieldIds } from '../NewPasswordDialog/fieldIds';
@@ -39,6 +40,7 @@ function BookerPasswordDialog({hidden, email, reservationID, onClose}: Props) {
         try {
             const resp = await editPassword(email, reservationID, newPassword);
             if (resp.Success) {
+                passwordChosen();
                 close(true);
                 return;
             }

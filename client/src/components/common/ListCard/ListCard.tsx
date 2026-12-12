@@ -14,13 +14,19 @@ interface Props {
     onClick: ()=>void;
     selected: boolean;
     className?: string;
+    disabled?: boolean;
 }
 
-function ListCard({startTime, desc, title, slots, occupied, countLabel, countClassName, onClick, selected, className}: Props) {
+function ListCard({startTime, desc, title, slots, occupied, countLabel, countClassName, onClick, selected, className, disabled}: Props) {
     const baseClasses = selected ? "list-card selected" : "list-card";
     const additionalClasses = className==undefined ? "" : className;
     return(
-        <Frame reactive={true} className={`${ baseClasses } ${ additionalClasses }`} onClick={onClick}>
+        <Frame
+            reactive={!disabled}
+            className={`${ baseClasses } ${ additionalClasses }`}
+            onClick={disabled ? undefined : onClick}
+            disabled={disabled}
+        >
             <div className="list-card-title">{title}</div>
             <div className="list-card-meta list-card-right">{startTime ?? ""}</div>
             <div className="list-card-meta">{desc}</div>

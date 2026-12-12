@@ -23,8 +23,16 @@ func (t *Timeslot) isFull() bool {
 	return len(t.Reservations) == t.Size
 }
 
+// isClosed reports a timeslot with 0 seats. It takes no new bookings, but
+// reservations made before it was closed stay in it.
+func (t *Timeslot) isClosed() bool {
+	return t.Size == 0
+}
+
+// hasFree never goes below 0: an admin can lower the size of a timeslot below
+// the seats already reserved in it.
 func (t *Timeslot) hasFree() int {
-	return t.Size - len(t.Reservations)
+	return max(0, t.Size-len(t.Reservations))
 }
 
 func (t *Timeslot) addToReservations(number int, targetID crypt.ID) {

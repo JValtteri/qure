@@ -7,13 +7,14 @@ interface Props {
     reactive?: boolean;
     onClick?: MouseEventHandler;
     hidden?: boolean;
+    disabled?: boolean;
 }
 
-function Frame( {children, reactive, className, onClick, hidden}: Props) {
+function Frame( {children, reactive, className, onClick, hidden, disabled}: Props) {
     const frameType = reactive ? "reactive" : "frame";
     const additionalClasses = className==undefined ? "" : className;
     return (
-        <div className={`${frameType} ${additionalClasses}`} onClick={onClick ?? onClick} hidden={hidden}>
+        <div className={`${frameType} ${additionalClasses}`} onClick={onClick ?? onClick} hidden={hidden} aria-disabled={disabled || undefined}>
             {children}
         </div>
     )

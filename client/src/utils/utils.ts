@@ -84,7 +84,9 @@ export function countSlots(timeslots: Map<number, { Size: number; Reserved: numb
     let totalReservedSlots = 0;
     for (const data of timeslots.values()) {
         totalSlots = totalSlots + data.Size;
-        totalReservedSlots = totalReservedSlots + data.Reserved;
+        // A slot lowered below its bookings (to 0 it is closed) keeps them,
+        // but has no free places: count at most its size as taken.
+        totalReservedSlots = totalReservedSlots + Math.min(data.Reserved, data.Size);
     }
     return { totalSlots, totalReservedSlots };
 }

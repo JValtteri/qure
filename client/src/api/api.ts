@@ -149,8 +149,9 @@ export async function logout(): Promise<AuthResponse> {
 
 export async function listReservations(): Promise<ReservationList> {
     const response = await generalRequest("/api/user/list", "POST", "");
-    const respBody = await response.json() as ReservationList;
-    return respBody;
+    // The server sends null, not [], when there are no reservations.
+    const respBody = await response.json() as ReservationList | null;
+    return respBody ?? [];
 }
 
 //* User Management *//
@@ -365,8 +366,9 @@ export async function deleteEvent(id: string): Promise<EventCreationResponse> {
 export async function listEventReservations(id: string): Promise<ReservationList> {
     const body = ({"EventID": id});
     const response = await generalRequest("/api/admin/reservations", "POST", body);
-    const respBody = await response.json() as ReservationList;
-    return respBody;
+    // The server sends null, not [], when there are no reservations.
+    const respBody = await response.json() as ReservationList | null;
+    return respBody ?? [];
 }
 
 export async function listAllClients(): Promise<ClientListResponse> {
@@ -433,8 +435,9 @@ export async function adminGetUserReservations(
         Password:    password
     };
     const response = await generalRequest("/api/admin/user/list", "POST", body);
-    const respBody = await response.json() as ReservationList;
-    return respBody;
+    // The server sends null, not [], when there are no reservations.
+    const respBody = await response.json() as ReservationList | null;
+    return respBody ?? [];
 }
 
 //* Admin Reservation Management *//

@@ -286,6 +286,26 @@ describe('modify reservation from the event page', () => {
         expect(amendReservationMock).not.toHaveBeenCalled();
     });
 
+    test('cancelling the last reservation clears its highlight and the cancel button', async () => {
+        listReservationsMock.mockResolvedValue([reservation({ Size: 2 })]);
+        cancelReservationMock.mockResolvedValue(reservation({ Size: 0 }));
+        await renderDetails();
+        await waitFor(() => expect(mainButton()).toHaveTextContent('event.modify reservation'));
+
+        fireEvent.click(mainButton());
+        expect(slotCard(slotA)).toHaveClass('own-reservation');
+
+        listReservationsMock.mockResolvedValue([]);
+        const callsBefore = listReservationsMock.mock.calls.length;
+        fireEvent.click(screen.getByRole('button', { name: 'event.cancel reservation' }));
+        expect(await screen.findByText('notification.reservation cancelled')).toBeInTheDocument();
+        await waitFor(() => expect(listReservationsMock.mock.calls.length).toBeGreaterThan(callsBefore));
+
+        await waitFor(() => expect(slotCard(slotA)).not.toHaveClass('own-reservation'));
+        expect(screen.queryByRole('button', { name: 'event.cancel reservation' })).not.toBeInTheDocument();
+        expect(mainButton()).toHaveTextContent('event.reserve');
+    });
+
     test('the size field allows at most the seats left in the allowance', async () => {
         fetchPublicSettingsMock.mockResolvedValue({ TimeslotIncrementMinutes: 20, MaxSeatsPerUser: 10 });
         listReservationsMock.mockResolvedValue([reservation({ Size: 2 }), reservation({ Id: 'other', EventID: '2', Size: 5 })]);

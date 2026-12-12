@@ -151,6 +151,24 @@ func TestSettingsRetentionValidation(t *testing.T) {
 	}
 }
 
+func TestSeatLimitUpdateValidation(t *testing.T) {
+	cases := []struct {
+		value	int
+		valid	bool
+	}{
+		{-1, false}, {0, true}, {1, true}, {10000, true}, {10001, false},
+	}
+	for _, testCase := range cases {
+		value := testCase.value
+		request := SettingsUpdateRequest{TimeslotIncrementMinutes: 20, MaxSeatsPerUser: &value}
+		fields := request.Validate("/api/admin/settings")
+		_, failed := fields["MaxSeatsPerUser"]
+		if failed == testCase.valid {
+			t.Errorf("seat limit %d: fields %v", testCase.value, fields)
+		}
+	}
+}
+
 func TestAdminUpdatesRetention(t *testing.T) {
 	resetSettingsTest(t)
 	t.Cleanup(c.SetDBFileNameForTest(filepath.Join(t.TempDir(), "db.gob")))
@@ -189,5 +207,38 @@ func TestPublicSettingsOmitRetention(t *testing.T) {
 	public := GetPublicSettings(AuthenticateRequest{})
 	if encoded, _ := json.Marshal(public); strings.Contains(string(encoded), "Retention") {
 		t.Fatalf("public settings expose retention: %s", encoded)
+	}
+}
+
+func TestSeatLimitIsStoredAndPublic(t *testing.T) {
+	resetSettingsTest(t)
+	t.Cleanup(c.SetDBFileNameForTest(filepath.Join(t.TempDir(), "db.gob")))
+	admin := settingsSession(t, "admin", "settings-seats@example.com")
+
+	limit := 8
+	updated := UpdateSystemSettings(SettingsUpdateRequest{
+		SessionKey:					admin.SessionKey,
+		Fingerprint:				admin.Fingerprint,
+		TimeslotIncrementMinutes:	20,
+		MaxSeatsPerUser:			&limit,
+	})
+	if updated.ErrorCode != "" || updated.MaxSeatsPerUser != 8 {
+		t.Fatalf("update: %+v", updated)
+	}
+	if got := GetSystemSettings(admin).MaxSeatsPerUser; got != 8 {
+		t.Fatalf("admin read: got %d, want 8", got)
+	}
+	if got := GetPublicSettings(AuthenticateRequest{}).MaxSeatsPerUser; got != 8 {
+		t.Fatalf("public read: got %d, want 8", got)
+	}
+
+	// An update without the field keeps the stored seat limit.
+	UpdateSystemSettings(SettingsUpdateRequest{
+		SessionKey:					admin.SessionKey,
+		Fingerprint:				admin.Fingerprint,
+		TimeslotIncrementMinutes:	30,
+	})
+	if got := state.GetSettings().MaxSeatsPerUser; got != 8 {
+		t.Fatalf("seat limit after an update without it: got %d, want 8", got)
 	}
 }

@@ -49,7 +49,7 @@ describe('timeslot increment from system settings', () => {
     });
 
     test('a new timeslot follows the configured increment', async () => {
-        fetchPublicSettingsMock.mockResolvedValue({ TimeslotIncrementMinutes: 45 });
+        fetchPublicSettingsMock.mockResolvedValue({ TimeslotIncrementMinutes: 45, MaxSeatsPerUser: 0 });
         renderEditor();
         await settle();
 

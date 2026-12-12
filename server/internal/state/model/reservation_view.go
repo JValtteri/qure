@@ -8,15 +8,16 @@ import (
 // ReservationView is a small copy of reservation data for replies.
 // It carries only fields needed by callers and omits event timeslot maps.
 type ReservationView struct {
-	Id         crypt.ID
-	Client     crypt.ID
-	Size       int
-	Confirmed  int
-	Timeslot   utils.Epoch
-	Expiration utils.Epoch
-	Session    crypt.Key
-	Error      string
-	ErrorCode  string // errcode constant, set together with Error
+	Id          crypt.ID
+	Client      crypt.ID
+	Size        int
+	Confirmed   int
+	Timeslot    utils.Epoch
+	Expiration  utils.Epoch
+	Session     crypt.Key
+	Error       string
+	ErrorCode   string            // errcode constant, set together with Error
+	ErrorParams map[string]string // values for the translated message
 
 	EventID   crypt.ID
 	EventName string

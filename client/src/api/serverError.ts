@@ -40,6 +40,7 @@ export const SERVER_ERROR_CODES: ReadonlySet<string> = new Set([
     "no_change",
     RESERVATION_FAILED,
     "timeslot_closed",
+    "seat_limit",
     "server_error",
     TOO_MANY_ATTEMPTS,
     "server_busy",

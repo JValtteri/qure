@@ -70,6 +70,14 @@ func MakeReservation(
 		return createReservationErrorResponse(
 			fmt.Errorf("error creating a reservation: %w: %v", ErrEventNotFound, eventID))
 	}
+	// Checked before any temporary client is created; a new one holds no seats.
+	var booker *model.Client
+	if loggedIn {
+		booker = client
+	}
+	if refused := seatLimitErrorLocked(booker, "", size); refused != nil {
+		return *refused
+	}
 	createdTempClient := false
 	if !loggedIn {
 		client, sessionKey, err = newTempClientForReservationLocked(email, hashedFingerprint)
@@ -154,6 +162,13 @@ func amendOwnReservationLocked(
 	reservation, err := ownReservationObjectLocked(client, reservationID, eventID, timeslot, size)
 	if err != nil {
 		return createReservationErrorResponse(err)
+	}
+	// Only an increase is checked: reducing is always allowed, even over a
+	// limit that was lowered after the booking.
+	if size > reservations.ByID[reservationID].Size {
+		if refused := seatLimitErrorLocked(client, reservationID, size); refused != nil {
+			return *refused
+		}
 	}
 	var errorCode string
 	if err := reservation.AmendLocked(&reservations, &clients); err != nil {
@@ -414,7 +429,8 @@ func GetReservationView(reservationID crypt.ID) (model.ReservationView, bool) {
 
 // AdminAmendReservation is an ADMIN operation. Middleware must authenticate
 // before calling it. It changes the size of a reservation on behalf of the
-// client that owns it, in one locked transaction.
+// client that owns it, in one locked transaction. The per-user seat limit
+// does not apply to admin changes.
 func AdminAmendReservation(reservationID crypt.ID, size int) model.ReservationView {
 	if !isValidSize(size) {
 		return createErrorResponse(errcode.InvalidSize, fmt.Errorf("invalid size: '%v'", size))

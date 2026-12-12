@@ -9,7 +9,7 @@ import (
 // observe live state.
 func reservationViewToResponse(view model.ReservationView) ReservationResponse {
 	if view.Error != "" {
-		return ReservationResponse{Error: view.Error, ErrorCode: view.ErrorCode}
+		return ReservationResponse{Error: view.Error, ErrorCode: view.ErrorCode, ErrorParams: view.ErrorParams}
 	}
 	return ReservationResponse{
 		Id:         view.Id,

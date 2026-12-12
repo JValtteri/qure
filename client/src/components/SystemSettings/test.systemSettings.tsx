@@ -40,10 +40,14 @@ function incrementInput(): HTMLInputElement {
     return screen.getByLabelText(/settings.timeslot-increment/) as HTMLInputElement;
 }
 
+function seatLimitInput(): HTMLInputElement {
+    return screen.getByLabelText(/settings.seat-limit/) as HTMLInputElement;
+}
+
 describe('SystemSettings', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        fetchMock.mockResolvedValue({ TimeslotIncrementMinutes: 25, RetentionSeconds: 7 * DAY, Error: '' });
+        fetchMock.mockResolvedValue({ TimeslotIncrementMinutes: 25, RetentionSeconds: 7 * DAY, MaxSeatsPerUser: 4, Error: '' });
     });
 
     test('shows the stored increment', async () => {
@@ -52,14 +56,15 @@ describe('SystemSettings', () => {
     });
 
     test('saves a changed increment', async () => {
-        updateMock.mockResolvedValue({ TimeslotIncrementMinutes: 30, RetentionSeconds: 7 * DAY, Error: '' });
+        updateMock.mockResolvedValue({ TimeslotIncrementMinutes: 30, RetentionSeconds: 7 * DAY, MaxSeatsPerUser: 4, Error: '' });
         const { setShowPopup, setPopupMessage } = renderSettings();
         await waitFor(() => expect(incrementInput()).toHaveValue(25));
 
         fireEvent.change(incrementInput(), { target: { value: '30' } });
         fireEvent.click(screen.getByText('common.apply'));
 
-        await waitFor(() => expect(updateMock).toHaveBeenCalledWith({ TimeslotIncrementMinutes: 30, RetentionSeconds: 7 * DAY }));
+        await waitFor(() => expect(updateMock).toHaveBeenCalledWith(
+            { TimeslotIncrementMinutes: 30, RetentionSeconds: 7 * DAY, MaxSeatsPerUser: 4 }));
         await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('notification.success'));
         expect(setShowPopup).toHaveBeenCalledWith(true);
         expect(incrementInput()).toHaveValue(30);
@@ -91,7 +96,7 @@ describe('SystemSettings', () => {
     });
 
     test('a refused save shows the translated server error', async () => {
-        updateMock.mockResolvedValue({ TimeslotIncrementMinutes: 0, RetentionSeconds: 0, Error: 'Authentication failed', ErrorCode: 'auth_failed' });
+        updateMock.mockResolvedValue({ TimeslotIncrementMinutes: 0, RetentionSeconds: 0, MaxSeatsPerUser: 0, Error: 'Authentication failed', ErrorCode: 'auth_failed' });
         const { setPopupMessage } = renderSettings();
         await waitFor(() => expect(incrementInput()).toHaveValue(25));
 
@@ -107,14 +112,14 @@ describe('SystemSettings', () => {
     });
 
     test('shows any other retention in hours', async () => {
-        fetchMock.mockResolvedValue({ TimeslotIncrementMinutes: 25, RetentionSeconds: 36 * HOUR, Error: '' });
+        fetchMock.mockResolvedValue({ TimeslotIncrementMinutes: 25, RetentionSeconds: 36 * HOUR, MaxSeatsPerUser: 4, Error: '' });
         renderSettings();
         await waitFor(() => expect(retentionInput()).toHaveValue(36));
         expect(retentionUnit()).toHaveValue('hours');
     });
 
     test('saves a retention entered in hours as seconds', async () => {
-        updateMock.mockResolvedValue({ TimeslotIncrementMinutes: 25, RetentionSeconds: 12 * HOUR, Error: '' });
+        updateMock.mockResolvedValue({ TimeslotIncrementMinutes: 25, RetentionSeconds: 12 * HOUR, MaxSeatsPerUser: 4, Error: '' });
         renderSettings();
         await waitFor(() => expect(retentionInput()).toHaveValue(7));
 
@@ -123,7 +128,7 @@ describe('SystemSettings', () => {
         fireEvent.click(screen.getByText('common.apply'));
 
         await waitFor(() => expect(updateMock).toHaveBeenCalledWith(
-            { TimeslotIncrementMinutes: 25, RetentionSeconds: 12 * HOUR }));
+            { TimeslotIncrementMinutes: 25, RetentionSeconds: 12 * HOUR, MaxSeatsPerUser: 4 }));
         await waitFor(() => expect(retentionInput()).toHaveValue(12));
         expect(retentionUnit()).toHaveValue('hours');
     });
@@ -150,5 +155,43 @@ describe('SystemSettings', () => {
         fireEvent.click(screen.getByText('common.apply'));
 
         await waitFor(() => expect(retentionInput()).toHaveClass('wrong'));
+    });
+
+    test('shows and saves the seat limit', async () => {
+        updateMock.mockResolvedValue({ TimeslotIncrementMinutes: 25, RetentionSeconds: 7 * DAY, MaxSeatsPerUser: 0, Error: '' });
+        const { setPopupMessage } = renderSettings();
+        await waitFor(() => expect(seatLimitInput()).toHaveValue(4));
+
+        fireEvent.change(seatLimitInput(), { target: { value: '0' } });
+        fireEvent.click(screen.getByText('common.apply'));
+
+        await waitFor(() => expect(updateMock).toHaveBeenCalledWith(
+            { TimeslotIncrementMinutes: 25, RetentionSeconds: 7 * DAY, MaxSeatsPerUser: 0 }));
+        await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('notification.success'));
+        expect(seatLimitInput()).toHaveValue(0);
+    });
+
+    test.each(['-1', '10001', '2.5', ''])('an invalid seat limit %p is marked and not sent', async (value) => {
+        const { setPopupMessage } = renderSettings();
+        await waitFor(() => expect(seatLimitInput()).toHaveValue(4));
+
+        fireEvent.change(seatLimitInput(), { target: { value } });
+        fireEvent.click(screen.getByText('common.apply'));
+
+        expect(updateMock).not.toHaveBeenCalled();
+        expect(seatLimitInput()).toHaveClass('wrong');
+        expect(setPopupMessage).toHaveBeenCalledWith('error.invalid seat limit');
+    });
+
+    test('a server field error highlights the seat limit', async () => {
+        updateMock.mockRejectedValue(new ApiValidationError(
+            400, 'invalid request', { MaxSeatsPerUser: 'out of range' }, 'invalid_request',
+        ));
+        renderSettings();
+        await waitFor(() => expect(seatLimitInput()).toHaveValue(4));
+
+        fireEvent.click(screen.getByText('common.apply'));
+
+        await waitFor(() => expect(seatLimitInput()).toHaveClass('wrong'));
     });
 });

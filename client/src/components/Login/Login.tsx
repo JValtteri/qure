@@ -5,6 +5,7 @@ import { Signal } from '@preact/signals-react';
 import { useSignals } from "@preact/signals-react/runtime";
 
 import { login, registerUser } from '../../api/api';
+import { temporaryAccountOf } from '../../api/temporaryAccount';
 import { clearValidationFields, handleRequestError } from '../../api/fieldErrors';
 import { requestErrorText, serverErrorText } from '../../api/serverError';
 import { useTranslation } from '../../context/useTranslation';
@@ -47,7 +48,7 @@ function LoginDialog({showLogin}: Props) {
     }
     if (auth.Authenticated) {
       setRegisterErr("");
-      loginSucceeded(username, auth.Role);
+      loginSucceeded(username, auth.Role, temporaryAccountOf(auth));
       clearValidationFields(["email", "password", "password-confirm"]);
       setPassword("");
     } else if (auth.ErrorCode) {

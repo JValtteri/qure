@@ -6,13 +6,13 @@ A password change is required **only while the account still has its automatical
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The session/login reply tells the client whether the account is temporary, when it expires, and whether it still has a generated password
-- [ ] Temporary users see the expiry line (localised date) and the button; normal users see neither
-- [ ] With a generated password: the user must set a new password meeting the minimum length; conversion and password change happen in one transaction
-- [ ] With a self-chosen password: conversion needs only confirmation, and the password is unchanged
-- [ ] Any password change or admin password reset marks the password as no longer generated
-- [ ] After conversion the account is no longer temporary and never expires; the UI updates without re-login
-- [ ] Conversion of a non-temporary account is refused; a stale or mismatched session cannot convert another account (ownership tests like the existing password-change ones)
-- [ ] Translations for en/fi/sv; client tests pass under `TZ=UTC` and `TZ=America/Los_Angeles`
+- [x] The session/login reply tells the client whether the account is temporary, when it expires, and whether it still has a generated password
+- [x] Temporary users see the expiry line (localised date) and the button; normal users see neither
+- [x] With a generated password: the user must set a new password meeting the minimum length; conversion and password change happen in one transaction
+- [x] With a self-chosen password: conversion needs only confirmation, and the password is unchanged
+- [x] Any password change or admin password reset marks the password as no longer generated
+- [x] After conversion the account is no longer temporary and never expires; the UI updates without re-login
+- [x] Conversion of a non-temporary account is refused; a stale or mismatched session cannot convert another account (ownership tests like the existing password-change ones)
+- [x] Translations for en/fi/sv; client tests pass under `TZ=UTC` and `TZ=America/Los_Angeles`

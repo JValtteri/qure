@@ -1,4 +1,5 @@
 import { authenticate } from "../../api/api";
+import { temporaryAccountOf } from "../../api/temporaryAccount";
 import { sessionRestored } from "../../state/appState";
 
 
@@ -8,7 +9,7 @@ export async function resumeSession(
     try {
         const auth = await authenticate();
         if ( auth != null ) {
-            sessionRestored(auth.User, auth.Role);
+            sessionRestored(auth.User, auth.Role, temporaryAccountOf(auth));
         }
     } catch (error: unknown) {
         console.warn(error instanceof Error ? error.message : String(error));

@@ -165,13 +165,14 @@ func TestOtherUserCannotCancelReservation(t *testing.T) {
 	assertOwnershipUnchanged(t, f, before)
 }
 
-func TestAmendOrCancelWithMismatchedEventOrTimeslotIsRejected(t *testing.T) {
+// A different timeslot of the same event is a move (see
+// move_reservation_test.go); a cancel must still name the stored timeslot.
+func TestAmendIntoAnotherEventOrCancelWithMismatchedTimeslotIsRejected(t *testing.T) {
 	f := setupOwnership(t)
 	before := takeOwnershipSnapshot(t, f)
 
 	cases := map[string]model.ReservationView{
 		"amend other event":    amendAs(f.keyA, 3, f.eventB, ownershipSlot, f.resA),
-		"amend other timeslot": amendAs(f.keyA, 3, f.eventA, ownershipOtherSlot, f.resA),
 		"amend unknown event":  amendAs(f.keyA, 3, "no-such-event", ownershipSlot, f.resA),
 		"cancel other event":   cancelAs(f.keyA, f.eventB, ownershipSlot, f.resA),
 		"cancel other slot":    cancelAs(f.keyA, f.eventA, ownershipOtherSlot, f.resA),

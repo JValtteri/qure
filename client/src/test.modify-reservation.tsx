@@ -19,8 +19,11 @@ jest.mock('./api/api', () => ({
     amendReservation: jest.fn(),
 }));
 
+// The key, plus the time parameter when there is one, so popups show which timeslot they confirm.
 jest.mock('./context/useTranslation', () => ({
-    useTranslation: () => ({ t: (key: string) => key }),
+    useTranslation: () => ({
+        t: (key: string, params?: Record<string, string>) => params?.time ? `${key} [${params.time}]` : key,
+    }),
 }));
 
 // marked ships an ESM build that Jest cannot require.
@@ -48,7 +51,7 @@ import {
     show,
     user,
 } from './state/appState';
-import { posixToTime } from './utils/utils';
+import { posixToDateAndTime, posixToTime } from './utils/utils';
 
 const fetchEventMock = jest.mocked(fetchEvent);
 const listReservationsMock = jest.mocked(listReservations);
@@ -218,8 +221,48 @@ describe('modify reservation from the event page', () => {
         fireEvent.click(screen.getByRole('button', { name: 'event.confirm changes' }));
 
         expect(await screen.findByText('notification.modified queue')).toBeInTheDocument();
-        expect(screen.getByText('notification.modified partial')).toBeInTheDocument();
+        expect(screen.getByText(`notification.modified partial [${posixToDateAndTime(slotA)}]`)).toBeInTheDocument();
         expect(screen.queryByText('notification.queue')).not.toBeInTheDocument();
+    });
+
+    test('picking a slot without a reservation moves the reservation there and confirms the new timeslot', async () => {
+        listReservationsMock.mockResolvedValue([reservation({ Size: 2 })]);
+        amendReservationMock.mockResolvedValue(reservation({ Timeslot: slotC, Size: 3, Confirmed: 3 }));
+        await renderDetails();
+        await waitFor(() => expect(mainButton()).toHaveTextContent('event.modify reservation'));
+
+        fireEvent.click(mainButton());
+        fireEvent.click(slotCard(slotC));
+        expect(slotCard(slotC)).toHaveClass('selected');
+        expect(slotCard(slotA)).not.toHaveClass('selected');
+        expect(screen.getByLabelText('event.reservation size')).toHaveValue(2);
+        fireEvent.change(screen.getByLabelText('event.reservation size'), { target: { value: '3' } });
+        fireEvent.click(screen.getByRole('button', { name: 'event.confirm changes' }));
+
+        await waitFor(() => expect(amendReservationMock).toHaveBeenCalledWith(
+            'reservation-a', 'user@example.com', 3, '1', slotC,
+        ));
+        expect(makeReservationMock).not.toHaveBeenCalled();
+        expect(await screen.findByText('notification.reservation modified')).toBeInTheDocument();
+        expect(screen.getByText(`notification.modified places [${posixToDateAndTime(slotC)}]`)).toBeInTheDocument();
+        expect(screen.queryByText(`notification.modified places [${posixToDateAndTime(slotA)}]`)).not.toBeInTheDocument();
+    });
+
+    test('a move that queues confirms the new timeslot', async () => {
+        listReservationsMock.mockResolvedValue([reservation({ Size: 2 })]);
+        amendReservationMock.mockResolvedValue(reservation({ Timeslot: slotB, Size: 2, Confirmed: 0 }));
+        await renderDetails();
+        await waitFor(() => expect(mainButton()).toHaveTextContent('event.modify reservation'));
+
+        fireEvent.click(mainButton());
+        fireEvent.click(slotCard(slotB));
+        fireEvent.click(screen.getByRole('button', { name: 'event.confirm changes' }));
+
+        await waitFor(() => expect(amendReservationMock).toHaveBeenCalledWith(
+            'reservation-a', 'user@example.com', 2, '1', slotB,
+        ));
+        expect(await screen.findByText('notification.modified queue')).toBeInTheDocument();
+        expect(screen.getByText(`notification.modified partial [${posixToDateAndTime(slotB)}]`)).toBeInTheDocument();
     });
 
     test('with several reservations each is highlighted, the first is pre-selected, and picking another switches to it', async () => {

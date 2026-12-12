@@ -4,11 +4,11 @@
 
 **Blocked by:** 04 (Seat limit per user), 05 (Zero-seat timeslots), 07 (Modify reservation from the event page)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Moving to a slot with room confirms the seats there and frees them in the old slot, promoting the old slot's queue
-- [ ] Moving to a full slot queues the seats there
-- [ ] Moving to a closed or unknown slot, or over the seat limit, is rejected and leaves both slots unchanged
-- [ ] Another user's reservation ID gets the same not-found error as an unknown ID
-- [ ] Race-detector test with concurrent moves and bookings on the same slots
-- [ ] The modify form's confirmation reflects the new timeslot
+- [x] Moving to a slot with room confirms the seats there and frees them in the old slot, promoting the old slot's queue
+- [x] Moving to a full slot queues the seats there
+- [x] Moving to a closed or unknown slot, or over the seat limit, is rejected and leaves both slots unchanged
+- [x] Another user's reservation ID gets the same not-found error as an unknown ID
+- [x] Race-detector test with concurrent moves and bookings on the same slots
+- [x] The modify form's confirmation reflects the new timeslot

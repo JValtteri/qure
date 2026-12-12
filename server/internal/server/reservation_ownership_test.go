@@ -135,12 +135,11 @@ func TestHTTPOtherUserCannotAmendOrCancelReservation(t *testing.T) {
 	assertResAUntouched(t, f)
 }
 
-func TestHTTPAmendOrCancelIntoAnotherEventOrTimeslotIsRejected(t *testing.T) {
+func TestHTTPAmendIntoAnotherEventOrCancelInAnotherTimeslotIsRejected(t *testing.T) {
 	f := setupHTTPOwnership(t)
 
 	cases := map[string]ware.ReservationResponse{
 		"amend other event":     httpAmend(t, f.keyA, 3, f.eventB, httpOwnSlot, f.resA),
-		"amend other timeslot":  httpAmend(t, f.keyA, 3, f.eventA, httpOtherSlot, f.resA),
 		"cancel other event":    httpCancel(t, f.keyA, f.eventB, httpOwnSlot, f.resA),
 		"cancel other timeslot": httpCancel(t, f.keyA, f.eventA, httpOtherSlot, f.resA),
 	}
@@ -215,5 +214,21 @@ func TestHTTPTemporaryOwnerCanAmendAndCancel(t *testing.T) {
 	cancel := httpCancel(t, made.Session, f.eventA, httpOwnSlot, made.Id)
 	if cancel.Error != "" {
 		t.Fatalf("cancel: %q", cancel.Error)
+	}
+}
+
+func TestHTTPAmendToAnotherTimeslotMovesTheReservation(t *testing.T) {
+	f := setupHTTPOwnership(t)
+
+	moved := httpAmend(t, f.keyA, 3, f.eventA, httpOtherSlot, f.resA)
+	if moved.Error != "" || moved.Id != f.resA || moved.Timeslot != httpOtherSlot || moved.Confirmed != 3 {
+		t.Fatalf("move: %+v", moved)
+	}
+	eventA, _ := state.GetEvent(f.eventA, true)
+	if slot := eventA.Timeslots[httpOwnSlot]; slot.Reserved != 0 || len(slot.Reservations) != 0 {
+		t.Errorf("old timeslot still holds seats: %+v", slot)
+	}
+	if slot := eventA.Timeslots[httpOtherSlot]; slot.Reserved != 3 || len(slot.Reservations) != 3 {
+		t.Errorf("new timeslot: %+v", slot)
 	}
 }

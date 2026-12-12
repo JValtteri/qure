@@ -143,10 +143,12 @@ func MakeReservation(
 	return view
 }
 
-// amendOwnReservationLocked changes the size of the session client's own
-// reservation. It requires the reservation state write locks. The session is
-// checked before the ID is looked up, and the change is built from the stored
-// reservation's event and timeslot, never from request fields.
+// amendOwnReservationLocked changes the session client's own reservation. It
+// requires the reservation state write locks. The session is checked before
+// the ID is looked up, and the change is built from the stored reservation's
+// event, never from request fields. A different timeslot of the same event
+// moves the reservation there (see moveOwnReservationLocked); otherwise only
+// the size changes.
 func amendOwnReservationLocked(
 	sessionKey crypt.Key,
 	fingerprint string,
@@ -159,7 +161,14 @@ func amendOwnReservationLocked(
 	if err != nil {
 		return createErrorResponse(errcode.SessionInvalid, fmt.Errorf("couldn't validate session: %v", err))
 	}
-	reservation, err := ownReservationObjectLocked(client, reservationID, eventID, timeslot, size)
+	stored, err := ownStoredReservationLocked(client, reservationID, eventID)
+	if err != nil {
+		return createReservationErrorResponse(err)
+	}
+	if timeslot != 0 && timeslot != stored.Timeslot {
+		return moveOwnReservationLocked(client, sessionKey, reservationID, stored, timeslot, size)
+	}
+	reservation, err := storedReservationObjectLocked(client, reservationID, stored, size)
 	if err != nil {
 		return createReservationErrorResponse(err)
 	}
@@ -179,6 +188,39 @@ func amendOwnReservationLocked(
 	view := newReservationView(reservation)
 	view.ErrorCode = errorCode
 	return view
+}
+
+// moveOwnReservationLocked moves the client's reservation `stored` to another
+// timeslot of its event, under the same ID, with the given size, in the
+// caller's transaction. It requires the reservation state write locks. The
+// target timeslot and the seat limit are checked before anything changes, so
+// a refused move leaves both timeslots as they were.
+func moveOwnReservationLocked(
+	client *model.Client,
+	sessionKey crypt.Key,
+	reservationID crypt.ID,
+	stored model.Reservation,
+	timeslot utils.Epoch,
+	size int,
+) model.ReservationView {
+	// Like an amend, only an increase is checked, and the moved seats are
+	// left out of the count: they leave the old timeslot.
+	if size > stored.Size {
+		if refused := seatLimitErrorLocked(client, reservationID, size); refused != nil {
+			return *refused
+		}
+	}
+	reservation, err := storedReservationObjectLocked(client, reservationID, stored, size)
+	if err != nil {
+		return createReservationErrorResponse(err)
+	}
+	reservation.Timeslot = timeslot
+	reservation.Expiration = reservationExpiry(timeslot)
+	if err := reservation.MoveLocked(stored.Timeslot, &reservations, &clients); err != nil {
+		return createReservationErrorResponse(fmt.Errorf("error moving a reservation: %w", err))
+	}
+	reservation.Session = sessionKey
+	return newReservationView(reservation)
 }
 
 // CancelReservation removes the session client's own reservation and
@@ -504,10 +546,9 @@ func ownersReservationObjectLocked(reservationID crypt.ID, size int) (model.Rese
 }
 
 // ownReservationObjectLocked builds the change object for a reservation the
-// client owns. It requires the reservation state write locks. An unknown ID
-// and another client's reservation get the same error, so the reply doesn't
-// reveal whether the ID exists. A requested event or timeslot (empty or zero
-// means not given) must match the stored reservation.
+// client owns (see ownStoredReservationLocked). It requires the reservation
+// state write locks. A requested timeslot (zero means not given) must match
+// the stored reservation's.
 func ownReservationObjectLocked(
 	client *model.Client,
 	reservationID crypt.ID,
@@ -515,6 +556,22 @@ func ownReservationObjectLocked(
 	timeslot utils.Epoch,
 	size int,
 ) (model.Reservation, error) {
+	stored, err := ownStoredReservationLocked(client, reservationID, eventID)
+	if err != nil {
+		return model.Reservation{}, err
+	}
+	if timeslot != 0 && timeslot != stored.Timeslot {
+		return model.Reservation{}, fmt.Errorf("%w: the reservation is for another timeslot", model.ErrInvalidReservation)
+	}
+	return storedReservationObjectLocked(client, reservationID, stored, size)
+}
+
+// ownStoredReservationLocked returns the stored reservation if the client owns
+// it. It requires the reservation state locks. An unknown ID and another
+// client's reservation get the same error, so the reply doesn't reveal
+// whether the ID exists. A requested event (empty means not given) must match
+// the stored reservation's.
+func ownStoredReservationLocked(client *model.Client, reservationID crypt.ID, eventID crypt.ID) (model.Reservation, error) {
 	stored, found := reservations.ByID[reservationID]
 	if reservationID == "" || !found || client == nil || stored.Client != client.Id {
 		return model.Reservation{}, ErrReservationNotFound
@@ -522,10 +579,7 @@ func ownReservationObjectLocked(
 	if stored.Event != nil && eventID != "" && eventID != stored.Event.ID {
 		return model.Reservation{}, fmt.Errorf("%w: the reservation is for another event", model.ErrInvalidReservation)
 	}
-	if timeslot != 0 && timeslot != stored.Timeslot {
-		return model.Reservation{}, fmt.Errorf("%w: the reservation is for another timeslot", model.ErrInvalidReservation)
-	}
-	return storedReservationObjectLocked(client, reservationID, stored, size)
+	return stored, nil
 }
 
 // storedReservationObjectLocked builds a change object that targets the

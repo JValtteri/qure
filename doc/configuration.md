@@ -49,7 +49,8 @@ If a value is not present in config.json the server uses default value. Default 
 | `MAX_SESSION_AGE` | `2592000` (30 d) | Maximum session cookie lifetime |
 | `MAX_SESSIONS_PER_CLIENT` | `10` | Most sessions (signed-in browsers) one account can have. A new session over the cap ends the oldest. See [Sessions](#sessions) |
 | `MAX_PENDIG_RESERVATION_TIME` | `600` (10 min) | Seconds to wait for reservation confirmation |
-| `RESERVATION_OVERTIME` | `3600` (1h) | How much past reservation start time reservation is kept in system |
+| `RESERVATION_OVERTIME` | `3600` (1h) | Default retention on first boot: how long past its timeslot start a reservation, and past its end an event, is kept. Once the server has run, admins change it in **System settings** |
+| `CLEANUP_INTERVAL_MINUTES` | `10` | Minutes between the passes that remove expired reservations and events. A pass also runs at startup |
 | `EXTRA_STRICT_SESSIONS` | `false` | Detect session key forgery: a session only works from the browser fingerprint it was created with. See [Sessions](#sessions) |
 | `INSECURE_SESSION_COOKIE` | `false` | **Local development over plain HTTP only.** Drops the `Secure` flag from the session and trusted-device cookies, and with it their `__Host-`/`__Secure-` name prefixes. See [Session Cookie](#session-cookie) |
 | `TRUSTED_PROXIES` | `[]` | IP addresses and CIDR ranges of your reverse proxies, e.g. `["127.0.0.1"]`. Only requests from these take the client IP from `X-Forwarded-For`. Set this when running behind a proxy. See [Trusted Proxies](#trusted-proxies) |

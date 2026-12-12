@@ -88,7 +88,11 @@
         "system settings": "Systeminställningar"
     },
     "settings": {
-        "timeslot-increment": "Intervall mellan tidsluckor (minuter)"
+        "timeslot-increment": "Intervall mellan tidsluckor (minuter)",
+        "retention": "Behåll utgångna bokningar och händelser i",
+        "retention-unit": "Enhet för lagringstid",
+        "hours": "timmar",
+        "days": "dagar"
     },
     "notification": {
         "success": "Lyckades",
@@ -117,6 +121,7 @@
         "reservation failed anonymous": "Bokningen kunde inte göras. Om du redan har ett konto, logga in och försök igen.",
         "invalid size": "Gruppstorleken måste vara mellan {min} och {max}.",
         "invalid increment": "Intervallet mellan tidsluckor måste vara mellan {min} och {max} minuter.",
+        "invalid retention": "Lagringstiden måste vara ett heltal mellan 0 och {max} dagar.",
         "too many timeslots": "För många tidsluckor. Högst {max} tillåts."
     },
     "warning": {

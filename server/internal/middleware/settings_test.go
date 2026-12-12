@@ -1,7 +1,9 @@
 package middleware
 
 import (
+	"encoding/json"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	c "github.com/JValtteri/qure/server/internal/config"
@@ -127,5 +129,65 @@ func TestSettingsUpdateValidation(t *testing.T) {
 		if failed == testCase.valid {
 			t.Errorf("increment %d: fields %v", testCase.value, fields)
 		}
+	}
+}
+
+func TestSettingsRetentionValidation(t *testing.T) {
+	const day = 24 * 60 * 60
+	cases := []struct {
+		value	int
+		valid	bool
+	}{
+		{-1, false}, {0, true}, {3600, true}, {365 * day, true}, {365*day + 1, false},
+	}
+	for _, testCase := range cases {
+		value := testCase.value
+		request := SettingsUpdateRequest{TimeslotIncrementMinutes: 20, RetentionSeconds: &value}
+		fields := request.Validate("/api/admin/settings")
+		_, failed := fields["RetentionSeconds"]
+		if failed == testCase.valid {
+			t.Errorf("retention %d: fields %v", testCase.value, fields)
+		}
+	}
+}
+
+func TestAdminUpdatesRetention(t *testing.T) {
+	resetSettingsTest(t)
+	t.Cleanup(c.SetDBFileNameForTest(filepath.Join(t.TempDir(), "db.gob")))
+	admin := settingsSession(t, "admin", "settings-retention@example.com")
+	if got, want := GetSystemSettings(admin).RetentionSeconds, int(c.GetConfig().RESERVATION_OVERTIME); got != want {
+		t.Fatalf("initial retention: got %d, want %d", got, want)
+	}
+
+	retention := 7 * 24 * 60 * 60
+	updated := UpdateSystemSettings(SettingsUpdateRequest{
+		SessionKey:					admin.SessionKey,
+		Fingerprint:				admin.Fingerprint,
+		TimeslotIncrementMinutes:	20,
+		RetentionSeconds:			&retention,
+	})
+	if updated.ErrorCode != "" || updated.RetentionSeconds != retention {
+		t.Fatalf("update: %+v", updated)
+	}
+	if got := state.GetSettings().RetentionSeconds; int(got) != retention {
+		t.Fatalf("stored retention: got %d, want %d", got, retention)
+	}
+
+	// An update without the field keeps the stored retention.
+	UpdateSystemSettings(SettingsUpdateRequest{
+		SessionKey:					admin.SessionKey,
+		Fingerprint:				admin.Fingerprint,
+		TimeslotIncrementMinutes:	30,
+	})
+	if got := state.GetSettings().RetentionSeconds; int(got) != retention {
+		t.Fatalf("retention after an update without it: got %d, want %d", got, retention)
+	}
+}
+
+func TestPublicSettingsOmitRetention(t *testing.T) {
+	resetSettingsTest(t)
+	public := GetPublicSettings(AuthenticateRequest{})
+	if encoded, _ := json.Marshal(public); strings.Contains(string(encoded), "Retention") {
+		t.Fatalf("public settings expose retention: %s", encoded)
 	}
 }

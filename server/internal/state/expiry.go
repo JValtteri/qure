@@ -1,0 +1,76 @@
+package state
+
+import (
+	"github.com/JValtteri/qure/server/internal/crypt"
+	"github.com/JValtteri/qure/server/internal/state/model"
+	"github.com/JValtteri/qure/server/internal/utils"
+)
+
+// RemovedCounts reports what one cleanup pass removed.
+type RemovedCounts struct {
+	Reservations	int
+	Events			int
+}
+
+// Any reports whether the pass removed something.
+func (r RemovedCounts) Any() bool {
+	return r.Reservations > 0 || r.Events > 0
+}
+
+// reservationExpiry is computed from the current retention setting, not from
+// the stored Expiration, so a changed setting applies to every reservation.
+// settingsMu is a leaf lock, so this may be called under the state locks.
+func reservationExpiry(timeslot utils.Epoch) utils.Epoch {
+	return timeslot + GetSettings().RetentionSeconds
+}
+
+// newReservationView is the one place reservation replies are built, so the
+// expiry users are shown follows the current setting.
+func newReservationView(res model.Reservation) model.ReservationView {
+	view := model.NewReservationView(res)
+	view.Expiration = reservationExpiry(res.Timeslot)
+	return view
+}
+
+// eventEnd is the later of the event end and the start of its last timeslot.
+func eventEnd(event model.Event) utils.Epoch {
+	end := event.DtEnd
+	for slot := range event.Timeslots {
+		end = max(end, slot)
+	}
+	return end
+}
+
+// RemoveExpired removes, in one locked pass, the reservations whose timeslot
+// started more than the retention time before now, and the events (with all
+// their reservations) that ended more than the retention time before now.
+// An entry exactly at its expiry time is kept.
+func RemoveExpired(now utils.Epoch) RemovedCounts {
+	unlock := lockAllStateWrite()
+	defer unlock()
+	retention := GetSettings().RetentionSeconds
+
+	expiredEvents := map[crypt.ID]bool{}
+	for id, event := range events {
+		if eventEnd(event)+retention < now {
+			expiredEvents[id] = true
+		}
+	}
+
+	var removed RemovedCounts
+	// The normal removal path keeps the timeslots, client and email indexes
+	// consistent, and advances the queue of an event that stays.
+	removeReservationsMatchingLocked(func(res model.Reservation) bool {
+		inExpiredEvent := res.Event != nil && expiredEvents[res.Event.ID]
+		if inExpiredEvent || res.Timeslot+retention < now {
+			removed.Reservations++
+			return true
+		}
+		return false
+	})
+	for id := range expiredEvents {
+		delete(events, id)
+		removed.Events++
+	}
+	return removed
+}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/JValtteri/qure/server/internal/state"
 	"github.com/JValtteri/qure/server/internal/crypt"
+	"github.com/JValtteri/qure/server/internal/utils"
 	ware "github.com/JValtteri/qure/server/internal/middleware"
 	c "github.com/JValtteri/qure/server/internal/config"
 	R "github.com/JValtteri/qure/server/internal/server/ratelimiter"
@@ -28,8 +29,10 @@ func Server() {
 	mux := http.NewServeMux()	// Init server mux
 	setupHandlers(mux)
 	go start(newServer(mux, c.GetConfig().SERVER_PORT))
+	janitor := startJanitor(ctx, cleanupInterval(), func() { cleanupPass(utils.EpochNow()) })
 
 	<-ctx.Done()				// Wait for Ctrl+C or other stop signal
+	<-janitor					// A cleanup pass still running finishes before the final save
 	state.Save(c.GetConfig().DB_FILE_NAME)
 	state.WaitForSave()			// A save already running must finish before exit
 }

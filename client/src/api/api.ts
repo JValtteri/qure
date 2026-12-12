@@ -478,6 +478,7 @@ export interface PublicSettingsResponse {
 /** Every system setting. Only a full administrator may read or change them. */
 export interface SystemSettingsResponse {
     TimeslotIncrementMinutes: number;
+    RetentionSeconds: number;
     Error:          string;
     ErrorCode?:     string;
     ErrorParams?:   Record<string, string>;
@@ -495,8 +496,13 @@ export async function fetchSystemSettings(): Promise<SystemSettingsResponse> {
     return respBody;
 }
 
-export async function updateSystemSettings(timeslotIncrementMinutes: number): Promise<SystemSettingsResponse> {
-    const body = { TimeslotIncrementMinutes: timeslotIncrementMinutes };
+/** The system settings an administrator stores. */
+export interface SystemSettingsUpdate {
+    TimeslotIncrementMinutes: number;
+    RetentionSeconds: number;
+}
+
+export async function updateSystemSettings(body: SystemSettingsUpdate): Promise<SystemSettingsResponse> {
     const response = await generalRequest("/api/admin/settings", "PUT", body);
     const respBody = await response.json() as SystemSettingsResponse;
     return respBody;

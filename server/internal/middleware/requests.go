@@ -122,6 +122,7 @@ type SettingsUpdateRequest struct {
 	SessionKey					crypt.Key
 	Fingerprint					string
 	TimeslotIncrementMinutes	int
+	RetentionSeconds			*int		// Absent keeps the stored value
 }
 
 type UniversalRequest struct {
@@ -136,6 +137,7 @@ type UniversalRequest struct {
 	Id				crypt.ID
 	Role			string
 	TimeslotIncrementMinutes	int
+	RetentionSeconds	*int
 	Fingerprint		string		// This is sensed by server. It is hashed only where it is stored
 	SessionKey		crypt.Key	// This comes from the cookie
 }

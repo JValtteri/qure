@@ -20,3 +20,7 @@ export const MAX_SLOT_SIZE = 1000;
 export const DEFAULT_TIMESLOT_INCREMENT_MINUTES = 20;
 export const MIN_TIMESLOT_INCREMENT_MINUTES = 1;
 export const MAX_TIMESLOT_INCREMENT_MINUTES = 720;
+
+/** Retention of expired reservations and events, in seconds. */
+export const MIN_RETENTION_SECONDS = 0;
+export const MAX_RETENTION_SECONDS = 365 * 24 * 60 * 60;

@@ -25,6 +25,17 @@ function renderSettings() {
     return { setShowPopup, setPopupMessage };
 }
 
+const HOUR = 60 * 60;
+const DAY = 24 * HOUR;
+
+function retentionInput(): HTMLInputElement {
+    return screen.getByLabelText(/^settings\.retention:/) as HTMLInputElement;
+}
+
+function retentionUnit(): HTMLSelectElement {
+    return screen.getByLabelText(/settings.retention-unit/) as HTMLSelectElement;
+}
+
 function incrementInput(): HTMLInputElement {
     return screen.getByLabelText(/settings.timeslot-increment/) as HTMLInputElement;
 }
@@ -32,7 +43,7 @@ function incrementInput(): HTMLInputElement {
 describe('SystemSettings', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        fetchMock.mockResolvedValue({ TimeslotIncrementMinutes: 25, Error: '' });
+        fetchMock.mockResolvedValue({ TimeslotIncrementMinutes: 25, RetentionSeconds: 7 * DAY, Error: '' });
     });
 
     test('shows the stored increment', async () => {
@@ -41,14 +52,14 @@ describe('SystemSettings', () => {
     });
 
     test('saves a changed increment', async () => {
-        updateMock.mockResolvedValue({ TimeslotIncrementMinutes: 30, Error: '' });
+        updateMock.mockResolvedValue({ TimeslotIncrementMinutes: 30, RetentionSeconds: 7 * DAY, Error: '' });
         const { setShowPopup, setPopupMessage } = renderSettings();
         await waitFor(() => expect(incrementInput()).toHaveValue(25));
 
         fireEvent.change(incrementInput(), { target: { value: '30' } });
         fireEvent.click(screen.getByText('common.apply'));
 
-        await waitFor(() => expect(updateMock).toHaveBeenCalledWith(30));
+        await waitFor(() => expect(updateMock).toHaveBeenCalledWith({ TimeslotIncrementMinutes: 30, RetentionSeconds: 7 * DAY }));
         await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('notification.success'));
         expect(setShowPopup).toHaveBeenCalledWith(true);
         expect(incrementInput()).toHaveValue(30);
@@ -80,12 +91,64 @@ describe('SystemSettings', () => {
     });
 
     test('a refused save shows the translated server error', async () => {
-        updateMock.mockResolvedValue({ TimeslotIncrementMinutes: 0, Error: 'Authentication failed', ErrorCode: 'auth_failed' });
+        updateMock.mockResolvedValue({ TimeslotIncrementMinutes: 0, RetentionSeconds: 0, Error: 'Authentication failed', ErrorCode: 'auth_failed' });
         const { setPopupMessage } = renderSettings();
         await waitFor(() => expect(incrementInput()).toHaveValue(25));
 
         fireEvent.click(screen.getByText('common.apply'));
 
         await waitFor(() => expect(setPopupMessage).toHaveBeenCalledWith('server-error.auth_failed'));
+    });
+
+    test('shows a retention of whole days in days', async () => {
+        renderSettings();
+        await waitFor(() => expect(retentionInput()).toHaveValue(7));
+        expect(retentionUnit()).toHaveValue('days');
+    });
+
+    test('shows any other retention in hours', async () => {
+        fetchMock.mockResolvedValue({ TimeslotIncrementMinutes: 25, RetentionSeconds: 36 * HOUR, Error: '' });
+        renderSettings();
+        await waitFor(() => expect(retentionInput()).toHaveValue(36));
+        expect(retentionUnit()).toHaveValue('hours');
+    });
+
+    test('saves a retention entered in hours as seconds', async () => {
+        updateMock.mockResolvedValue({ TimeslotIncrementMinutes: 25, RetentionSeconds: 12 * HOUR, Error: '' });
+        renderSettings();
+        await waitFor(() => expect(retentionInput()).toHaveValue(7));
+
+        fireEvent.change(retentionInput(), { target: { value: '12' } });
+        fireEvent.change(retentionUnit(), { target: { value: 'hours' } });
+        fireEvent.click(screen.getByText('common.apply'));
+
+        await waitFor(() => expect(updateMock).toHaveBeenCalledWith(
+            { TimeslotIncrementMinutes: 25, RetentionSeconds: 12 * HOUR }));
+        await waitFor(() => expect(retentionInput()).toHaveValue(12));
+        expect(retentionUnit()).toHaveValue('hours');
+    });
+
+    test.each(['366', '-1', '1.5'])('a retention of %s days is marked and not sent', async (value) => {
+        const { setPopupMessage } = renderSettings();
+        await waitFor(() => expect(retentionInput()).toHaveValue(7));
+
+        fireEvent.change(retentionInput(), { target: { value } });
+        fireEvent.click(screen.getByText('common.apply'));
+
+        expect(updateMock).not.toHaveBeenCalled();
+        expect(retentionInput()).toHaveClass('wrong');
+        expect(setPopupMessage).toHaveBeenCalledWith('error.invalid retention');
+    });
+
+    test('a server field error highlights the retention', async () => {
+        updateMock.mockRejectedValue(new ApiValidationError(
+            400, 'invalid request', { RetentionSeconds: 'out of range' }, 'invalid_request',
+        ));
+        renderSettings();
+        await waitFor(() => expect(retentionInput()).toHaveValue(7));
+
+        fireEvent.click(screen.getByText('common.apply'));
+
+        await waitFor(() => expect(retentionInput()).toHaveClass('wrong'));
     });
 });

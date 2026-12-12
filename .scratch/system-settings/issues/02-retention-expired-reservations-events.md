@@ -4,13 +4,13 @@
 
 **Blocked by:** 01 (System settings tab with configurable timeslot increment)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Retention is editable in System settings (entered in hours/days), seeded from the existing reservation overtime value
-- [ ] Expired reservations are removed through the normal removal path, so event timeslots, client and email indexes stay consistent
-- [ ] Expired events are removed together with their reservations
-- [ ] An event still running (multi-day) is never removed
-- [ ] Boundary covered: an entry exactly at its expiry time
-- [ ] The cleanup pass holds the state locks once, logs counts (no emails), and saves only when it removed something
-- [ ] The cleanup interval is a startup config value, documented in the example config
-- [ ] Race-detector test with reservations made while cleanup runs
+- [x] Retention is editable in System settings (entered in hours/days), seeded from the existing reservation overtime value
+- [x] Expired reservations are removed through the normal removal path, so event timeslots, client and email indexes stay consistent
+- [x] Expired events are removed together with their reservations
+- [x] An event still running (multi-day) is never removed
+- [x] Boundary covered: an entry exactly at its expiry time
+- [x] The cleanup pass holds the state locks once, logs counts (no emails), and saves only when it removed something
+- [x] The cleanup interval is a startup config value, documented in the example config
+- [x] Race-detector test with reservations made while cleanup runs

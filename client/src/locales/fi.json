@@ -88,7 +88,11 @@
         "system settings": "Järjestelmäasetukset"
     },
     "settings": {
-        "timeslot-increment": "Aikavälien väli (minuuttia)"
+        "timeslot-increment": "Aikavälien väli (minuuttia)",
+        "retention": "Säilytä vanhentuneet varaukset ja tapahtumat",
+        "retention-unit": "Säilytysajan yksikkö",
+        "hours": "tuntia",
+        "days": "päivää"
     },
     "notification": {
         "success": "Onnistui",
@@ -117,6 +121,7 @@
         "reservation failed anonymous": "Varausta ei voitu tehdä. Jos sinulla on jo tili, kirjaudu sisään ja yritä uudelleen.",
         "invalid size": "Ryhmän koon on oltava {min}–{max}.",
         "invalid increment": "Aikavälien välin on oltava {min}–{max} minuuttia.",
+        "invalid retention": "Säilytysajan on oltava kokonaisluku väliltä 0–{max} päivää.",
         "too many timeslots": "Liikaa aikavälejä. Enimmäismäärä on {max}."
     },
     "warning": {

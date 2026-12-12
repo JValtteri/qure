@@ -316,15 +316,15 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
                 <PolicyAccept className="form-label" hidden={user.value.loggedIn} onChange={setPolicyAccepted} />
 
                 <hr></hr>
-                <div className='buttons 2'>
-                    <button className='selected' onClick={ reserveHandler }>
-                        {editing !== null ? t("event.confirm changes") : t("event.reserve")}
-                    </button>
+                <div className='reservation-buttons'>
                     {editing !== null && (
                         <button className='red-button' onClick={ () => void cancelHandler() }>
                             {t("event.cancel reservation")}
                         </button>
                     )}
+                    <button className='selected' onClick={ reserveHandler }>
+                        {editing !== null ? t("event.confirm changes") : t("event.reserve")}
+                    </button>
                 </div>
             </Dialog>
             <Popup show={reservationConfirmationVisible} onHide={hideConfirmation}>

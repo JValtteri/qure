@@ -256,6 +256,27 @@ describe('modify reservation from the event page', () => {
         expect(await screen.findByText('notification.reservation successfull')).toBeInTheDocument();
     });
 
+    test('after a new booking the open form stays on the new reservation', async () => {
+        const booked = reservation({ Id: 'reservation-c', Timeslot: slotC, Size: 3, Confirmed: 3 });
+        listReservationsMock.mockResolvedValue([reservation({ Size: 2 })]);
+        makeReservationMock.mockResolvedValue(booked);
+        await renderDetails();
+        await waitFor(() => expect(mainButton()).toHaveTextContent('event.modify reservation'));
+
+        fireEvent.click(mainButton());
+        fireEvent.click(slotCard(slotC));
+        fireEvent.change(screen.getByLabelText('event.reservation size'), { target: { value: '3' } });
+        listReservationsMock.mockResolvedValue([reservation({ Size: 2 }), booked]);
+        const reserveButtons = screen.getAllByRole('button', { name: 'event.reserve' });
+        fireEvent.click(reserveButtons[reserveButtons.length - 1]);
+
+        expect(await screen.findByText('notification.reservation successfull')).toBeInTheDocument();
+        expect(await screen.findByRole('button', { name: 'event.confirm changes' })).toBeVisible();
+        expect(slotCard(slotC)).toHaveClass('own-reservation');
+        expect(slotCard(slotC)).toHaveClass('selected');
+        expect(screen.getByLabelText('event.reservation size')).toHaveValue(3);
+    });
+
     test('picking the own slot again returns to modifying it', async () => {
         listReservationsMock.mockResolvedValue([reservation({ Size: 2 })]);
         await renderDetails();

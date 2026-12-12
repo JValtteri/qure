@@ -16,6 +16,7 @@ import { useTranslation } from "../../context/useTranslation";
 import { closeView, type AppView } from "../../state/appState";
 
 import Frame from "../common/Frame/Frame";
+import { useEscape } from "../common/useEscape";
 import Popup from "../Popup/Popup";
 import TimeInput from "../TimeInput/TimeInput";
 import { clearInvalidTimeInputs, markInvalidTimeInputs, normalizeTimeInput } from "../TimeInput/timeInput";
@@ -91,6 +92,9 @@ function EventCreation({ show, update, requestedUpdate }: Props) {
 
     const eventId = show.value.eventID;
     const refreshToken = requestedUpdate?.value ?? false;
+
+    // Esc closes the editor without saving, like its Close button.
+    useEscape(show.value.view == "editor", closeView);
 
     const loadDetails = useCallback(() => {
         if (eventId === "none") {

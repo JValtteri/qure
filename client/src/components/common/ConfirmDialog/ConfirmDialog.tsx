@@ -20,7 +20,7 @@ interface Props {
 function ConfirmDialog({hidden, className, children, onCancel, onConfirm, confirmBtnName, confirmBtnClass, cancelBtnName}: Props) {
     const {t} = useTranslation()
     return (
-        <Dialog hidden={hidden} className={className}>
+        <Dialog hidden={hidden} className={className} onEscape={onCancel}>
             {children}
             <div className='grid confirm-buttons'>
                 <button className={confirmBtnClass} onClick={ onConfirm }>{confirmBtnName ? confirmBtnName : t("common.confirm") }</button>

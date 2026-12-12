@@ -16,7 +16,7 @@ function Popup({children, className, show, onHide}: Props) {
     useSignals();
     const {t} = useTranslation();
     return (
-        <Dialog hidden={!show} className={className}>
+        <Dialog hidden={!show} className={className} onEscape={onHide}>
             <div className="main-text">
                 {children}
             </div>

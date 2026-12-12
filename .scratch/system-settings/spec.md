@@ -61,9 +61,10 @@ A new state-owned `SystemSettings` record, separate from the frozen `Config`:
 ### Guest → normal account
 
 - `Authentication` gains `IsTemporary bool` and `ExpiresDt utils.Epoch`. The client stores them in `AuthState`.
-- New endpoint `POST /api/user/convert` (`PasswordChangeRequest`): the session and its current password (the reservation ID or a password the booker chose) plus `NewPassword`, which must be at least `MIN_PASSWORD_LENGTH`.
-- State: `ConvertTemporaryClient` does the slow hash off-lock and then re-checks under the client lock, the same way as `RemoveClientWithCredentials`. It sets `IsTemporary = false`, sets `ExpiresDt = calculateExpiration(false)` (never expires, the same as registration), sets the new password, and ends the account's other sessions.
-- UI: in the **Edit account** tab of `UserForm`, temporary users see the line "This is a temporary account. It expires on {date}." and a **Make permanent account** button. The button opens a small password dialog that reuses the `NewPasswordDialog` fields.
+- `Client` gains `PasswordChosen bool`: set by any password change or admin reset, false at temporary account creation. A temporary account has a *generated password* while `PasswordChosen` is false. Accounts from older DB files decode as false, which is the safe default.
+- New endpoint `POST /api/user/convert` (session). With a generated password it also requires `NewPassword` (at least `MIN_PASSWORD_LENGTH`), and the conversion and the password change happen in one transaction. With a self-chosen password no password change is needed.
+- State: `ConvertTemporaryClient` sets `IsTemporary = false` and `ExpiresDt = calculateExpiration(false)` (never expires, the same as registration), with session ownership re-checked under the client lock.
+- UI: in the **Edit account** tab of `UserForm`, temporary users see the line "This is a temporary account. It expires on {date}." and a **Make permanent account** button. It asks for a new password only when the account still has its generated password, and otherwise asks for a simple confirmation.
 
 ### Zero-seat timeslots
 
@@ -94,7 +95,7 @@ A new state-owned `SystemSettings` record, separate from the frozen `Config`:
 
 ## Ticket order
 
-01 settings foundation → 02 admin tab → (03 cleanup, 05 increment, 06 seat limit in any order) → 04 guest conversion and 07 zero seats are independent → 08 move on the server → 09 modify UI.
+See `issues/`. Tickets 01, 05, 06 and 07 can start right away. 02 and 04 follow 01, 03 follows 02, and 08 follows 04, 05 and 07.
 
 ## Testing notes
 
@@ -107,4 +108,4 @@ A new state-owned `SystemSettings` record, separate from the frozen `Config`:
 2. **Default retention.** 1 h (`RESERVATION_OVERTIME`) removes an event one hour after it ends, which may be too short for admins to review it afterwards. Consider a longer default, such as 7 days.
 3. **Zero-seat slots.** The plan treats them as closed. The alternative is that they stay bookable and every booking queues.
 4. **Seat limit scope.** The plan counts queued seats, and exempts only admin-made changes, not staff.
-5. **Guest conversion.** The plan requires choosing a new password, because the reservation ID is a weak password.
+5. **Guest conversion.** Decided: a new password is required only while the generated (reservation ID) password is still in use.

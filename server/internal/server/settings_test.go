@@ -59,16 +59,16 @@ func TestAdminUpdatesSettingsOverHTTP(t *testing.T) {
 	mux := newSettingsMux(t)
 	admin := settingsSessionCookie(t, mux, "admin", "http-settings-admin@example.com")
 
-	update := serveSettings(mux, http.MethodPut, "/api/admin/settings", `{"TimeslotIncrementMinutes":15}`, admin)
-	if update.Code != http.StatusOK || update.Body.String() != `{"RetentionSeconds":3600,"TimeslotIncrementMinutes":15,"Error":""}` {
+	update := serveSettings(mux, http.MethodPut, "/api/admin/settings", `{"TimeslotIncrementMinutes":15,"MaxSeatsPerUser":6}`, admin)
+	if update.Code != http.StatusOK || update.Body.String() != `{"RetentionSeconds":3600,"TimeslotIncrementMinutes":15,"MaxSeatsPerUser":6,"Error":""}` {
 		t.Fatalf("update: %d %s", update.Code, update.Body.String())
 	}
 	read := serveSettings(mux, http.MethodPost, "/api/admin/settings", "", admin)
-	if read.Body.String() != `{"RetentionSeconds":3600,"TimeslotIncrementMinutes":15,"Error":""}` {
+	if read.Body.String() != `{"RetentionSeconds":3600,"TimeslotIncrementMinutes":15,"MaxSeatsPerUser":6,"Error":""}` {
 		t.Fatalf("admin read: %s", read.Body.String())
 	}
 	public := serveSettings(mux, http.MethodPost, "/api/settings", "", nil)
-	if public.Body.String() != `{"TimeslotIncrementMinutes":15}` {
+	if public.Body.String() != `{"TimeslotIncrementMinutes":15,"MaxSeatsPerUser":6}` {
 		t.Fatalf("public read: %s", public.Body.String())
 	}
 }
@@ -110,7 +110,7 @@ func TestAdminUpdatesRetentionOverHTTP(t *testing.T) {
 
 	update := serveSettings(mux, http.MethodPut, "/api/admin/settings",
 		`{"TimeslotIncrementMinutes":20,"RetentionSeconds":86400}`, admin)
-	if update.Code != http.StatusOK || update.Body.String() != `{"RetentionSeconds":86400,"TimeslotIncrementMinutes":20,"Error":""}` {
+	if update.Code != http.StatusOK || update.Body.String() != `{"RetentionSeconds":86400,"TimeslotIncrementMinutes":20,"MaxSeatsPerUser":0,"Error":""}` {
 		t.Fatalf("update: %d %s", update.Code, update.Body.String())
 	}
 	response := serveSettings(mux, http.MethodPut, "/api/admin/settings",
@@ -119,5 +119,22 @@ func TestAdminUpdatesRetentionOverHTTP(t *testing.T) {
 		`{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"RetentionSeconds":"out of range"}}`)
 	if got := state.GetSettings().RetentionSeconds; got != 86400 {
 		t.Fatalf("a rejected update changed the retention to %d", got)
+	}
+}
+
+func TestSettingsUpdateRejectsOutOfRangeSeatLimit(t *testing.T) {
+	mux := newSettingsMux(t)
+	admin := settingsSessionCookie(t, mux, "admin", "http-settings-seats@example.com")
+
+	for _, body := range []string{
+		`{"TimeslotIncrementMinutes":20,"MaxSeatsPerUser":-1}`,
+		`{"TimeslotIncrementMinutes":20,"MaxSeatsPerUser":10001}`,
+	} {
+		response := serveSettings(mux, http.MethodPut, "/api/admin/settings", body, admin)
+		assertInvalidRequest(t, response,
+			`{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"MaxSeatsPerUser":"out of range"}}`)
+	}
+	if got := state.GetSettings().MaxSeatsPerUser; got != 0 {
+		t.Fatalf("a rejected update changed the seat limit to %d", got)
 	}
 }

@@ -4,12 +4,12 @@
 
 **Blocked by:** 01 (System settings tab with configurable timeslot increment)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Limit editable in System settings and readable from the public settings
-- [ ] Checked inside the reservation transaction, for logged-in and anonymous bookings and for amends
-- [ ] Booking exactly up to the limit succeeds; one seat over fails with a dedicated error code and the limit as a parameter
-- [ ] Reducing a reservation's size is always allowed
-- [ ] Concurrent bookings by the same user cannot together exceed the limit
-- [ ] Admin amend bypasses the limit
-- [ ] Translations for en/fi/sv
+- [x] Limit editable in System settings and readable from the public settings
+- [x] Checked inside the reservation transaction, for logged-in and anonymous bookings and for amends
+- [x] Booking exactly up to the limit succeeds; one seat over fails with a dedicated error code and the limit as a parameter
+- [x] Reducing a reservation's size is always allowed
+- [x] Concurrent bookings by the same user cannot together exceed the limit
+- [x] Admin amend bypasses the limit
+- [x] Translations for en/fi/sv

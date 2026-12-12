@@ -24,3 +24,7 @@ export const MAX_TIMESLOT_INCREMENT_MINUTES = 720;
 /** Retention of expired reservations and events, in seconds. */
 export const MIN_RETENTION_SECONDS = 0;
 export const MAX_RETENTION_SECONDS = 365 * 24 * 60 * 60;
+
+/** Most seats one user may hold at once. 0 means unlimited. */
+export const MIN_SEAT_LIMIT = 0;
+export const MAX_SEAT_LIMIT = 10000;

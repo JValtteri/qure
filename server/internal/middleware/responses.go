@@ -49,6 +49,7 @@ type ReservationEmailResponse struct {
 type SystemSettingsResponse struct {
 	RetentionSeconds			int
 	TimeslotIncrementMinutes	int
+	MaxSeatsPerUser				int
 	Error						string
 	ErrorCode					string				`json:",omitempty"` // errcode constant; see package errcode
 	ErrorParams					map[string]string	`json:",omitempty"` // values for the translated message
@@ -57,6 +58,7 @@ type SystemSettingsResponse struct {
 // PublicSettingsResponse is the subset of the system settings anyone may read.
 type PublicSettingsResponse struct {
 	TimeslotIncrementMinutes	int
+	MaxSeatsPerUser				int
 }
 
 type RegistrationResponse struct {

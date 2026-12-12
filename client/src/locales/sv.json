@@ -46,7 +46,8 @@
         "hide email": "Dölj e-post",
         "modify reservation": "Ändra bokning",
         "confirm changes": "Bekräfta ändringar",
-        "your reservation": "Din bokning"
+        "your reservation": "Din bokning",
+        "seat limit": "Du kan ha högst {max} platser totalt i dina bokningar."
     },
     "login": {
         "login": "Logga In",
@@ -92,7 +93,8 @@
         "retention": "Behåll utgångna bokningar och händelser i",
         "retention-unit": "Enhet för lagringstid",
         "hours": "timmar",
-        "days": "dagar"
+        "days": "dagar",
+        "seat-limit": "Högsta antal platser per användare (0 = obegränsat)"
     },
     "notification": {
         "success": "Lyckades",
@@ -122,6 +124,7 @@
         "invalid size": "Gruppstorleken måste vara mellan {min} och {max}.",
         "invalid increment": "Intervallet mellan tidsluckor måste vara mellan {min} och {max} minuter.",
         "invalid retention": "Lagringstiden måste vara ett heltal mellan 0 och {max} dagar.",
+        "invalid seat limit": "Platsgränsen måste vara ett heltal mellan {min} och {max}.",
         "too many timeslots": "För många tidsluckor. Högst {max} tillåts."
     },
     "warning": {
@@ -150,6 +153,7 @@
         "no_change": "Bokningen ändrades inte.",
         "reservation_failed": "Bokningen kunde inte göras.",
         "timeslot_closed": "Den här gruppen är stängd och tar inte emot nya bokningar.",
+        "seat_limit": "Du kan ha högst {max} platser åt gången, köplatser inräknade.",
         "server_error": "Ett serverfel uppstod. Försök igen senare.",
         "server_busy": "Servern är upptagen. Försök igen om en stund.",
         "too_many_attempts": "För många inloggningsförsök. Försök igen om {wait}.",

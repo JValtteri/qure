@@ -46,7 +46,8 @@
         "hide email": "Hide email",
         "modify reservation": "Modify reservation",
         "confirm changes": "Confirm changes",
-        "your reservation": "Your reservation"
+        "your reservation": "Your reservation",
+        "seat limit": "You can hold at most {max} seats in total across your reservations."
     },
     "login": {
         "login": "Sign In",
@@ -92,7 +93,8 @@
         "retention": "Keep expired reservations and events for",
         "retention-unit": "Retention unit",
         "hours": "hours",
-        "days": "days"
+        "days": "days",
+        "seat-limit": "Seat limit per user (0 = unlimited)"
     },
     "notification": {
         "success": "Success",
@@ -122,6 +124,7 @@
         "invalid size": "Group size must be between {min} and {max}.",
         "invalid increment": "Timeslot increment must be between {min} and {max} minutes.",
         "invalid retention": "Retention must be a whole number between 0 and {max} days.",
+        "invalid seat limit": "Seat limit must be a whole number between {min} and {max}.",
         "too many timeslots": "Too many timeslots. The maximum is {max}."
     },
     "warning": {
@@ -150,6 +153,7 @@
         "no_change": "The reservation was not changed.",
         "reservation_failed": "The reservation could not be made.",
         "timeslot_closed": "This timeslot is closed and takes no new reservations.",
+        "seat_limit": "You can hold at most {max} seats at a time, queued seats included.",
         "server_error": "Something went wrong on the server. Please try again later.",
         "server_busy": "The server is busy. Please try again in a moment.",
         "too_many_attempts": "Too many login attempts. Try again in {wait}.",

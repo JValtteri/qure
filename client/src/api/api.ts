@@ -473,12 +473,21 @@ export async function adminRevealReservationEmail(reservationID: string): Promis
 /** The system settings any visitor may read. */
 export interface PublicSettingsResponse {
     TimeslotIncrementMinutes: number;
+    /** Most seats one user may hold at once; 0 means unlimited. */
+    MaxSeatsPerUser: number;
+}
+
+/** The settings a full administrator may change. */
+export interface SystemSettings {
+    TimeslotIncrementMinutes: number;
+    /** How long past its start a reservation, and past its end an event, is kept. */
+    RetentionSeconds: number;
+    /** Most seats one user may hold at once; 0 means unlimited. */
+    MaxSeatsPerUser: number;
 }
 
 /** Every system setting. Only a full administrator may read or change them. */
-export interface SystemSettingsResponse {
-    TimeslotIncrementMinutes: number;
-    RetentionSeconds: number;
+export interface SystemSettingsResponse extends SystemSettings {
     Error:          string;
     ErrorCode?:     string;
     ErrorParams?:   Record<string, string>;
@@ -496,11 +505,12 @@ export async function fetchSystemSettings(): Promise<SystemSettingsResponse> {
     return respBody;
 }
 
-/** The system settings an administrator stores. */
-export interface SystemSettingsUpdate {
-    TimeslotIncrementMinutes: number;
-    RetentionSeconds: number;
-}
+/**
+ * The settings to store. Optional fields that are left out keep their stored
+ * value on the server.
+ */
+export type SystemSettingsUpdate =
+    Pick<SystemSettings, "TimeslotIncrementMinutes"> & Partial<Omit<SystemSettings, "TimeslotIncrementMinutes">>;
 
 export async function updateSystemSettings(body: SystemSettingsUpdate): Promise<SystemSettingsResponse> {
     const response = await generalRequest("/api/admin/settings", "PUT", body);

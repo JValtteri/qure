@@ -16,6 +16,8 @@ const (
 	maxTimeslotIncrementMinutes = 720
 	minRetentionSeconds			= 0
 	maxRetentionSeconds			= 365 * 24 * 60 * 60
+	minSeatLimit				= 0	// 0 = unlimited
+	maxSeatLimit				= 10000
 )
 
 // Validate caps the settings an administrator may store.
@@ -26,6 +28,9 @@ func (r *SettingsUpdateRequest) Validate(path string) FieldErrors {
 	if r.RetentionSeconds != nil {
 		checkRange(fields, "RetentionSeconds", *r.RetentionSeconds,
 			minRetentionSeconds, maxRetentionSeconds)
+	}
+	if r.MaxSeatsPerUser != nil {
+		checkRange(fields, "MaxSeatsPerUser", *r.MaxSeatsPerUser, minSeatLimit, maxSeatLimit)
 	}
 	return fields
 }
@@ -51,6 +56,9 @@ func UpdateSystemSettings(rq SettingsUpdateRequest) SystemSettingsResponse {
 	if rq.RetentionSeconds != nil {		// Absent keeps the stored retention
 		updated.RetentionSeconds = utils.Epoch(*rq.RetentionSeconds)
 	}
+	if rq.MaxSeatsPerUser != nil {		// Absent keeps the stored seat limit
+		updated.MaxSeatsPerUser = *rq.MaxSeatsPerUser
+	}
 	state.UpdateSettings(updated)
 	state.Save(c.GetConfig().DB_FILE_NAME)
 	return systemSettingsResponse(state.GetSettings())
@@ -62,6 +70,7 @@ func GetPublicSettings(rq AuthenticateRequest) PublicSettingsResponse {
 	current := state.GetSettings()
 	return PublicSettingsResponse{
 		TimeslotIncrementMinutes:	current.TimeslotIncrementMinutes,
+		MaxSeatsPerUser:			current.MaxSeatsPerUser,
 	}
 }
 
@@ -69,5 +78,6 @@ func systemSettingsResponse(current model.SystemSettings) SystemSettingsResponse
 	return SystemSettingsResponse{
 		RetentionSeconds:			int(current.RetentionSeconds),
 		TimeslotIncrementMinutes:	current.TimeslotIncrementMinutes,
+		MaxSeatsPerUser:			current.MaxSeatsPerUser,
 	}
 }

@@ -123,6 +123,7 @@ type SettingsUpdateRequest struct {
 	Fingerprint					string
 	TimeslotIncrementMinutes	int
 	RetentionSeconds			*int		// Absent keeps the stored value
+	MaxSeatsPerUser				*int		// Absent keeps the stored value
 }
 
 type UniversalRequest struct {
@@ -138,6 +139,7 @@ type UniversalRequest struct {
 	Role			string
 	TimeslotIncrementMinutes	int
 	RetentionSeconds	*int
+	MaxSeatsPerUser	*int
 	Fingerprint		string		// This is sensed by server. It is hashed only where it is stored
 	SessionKey		crypt.Key	// This comes from the cookie
 }

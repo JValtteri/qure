@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { signal, Signal } from '@preact/signals-react';
 import { useSignals } from "@preact/signals-react/runtime";
 
-import { amendReservation, makeReservation, type ReservationResponse, type Timeslot } from '../../api/api';
+import { amendReservation, fetchPublicSettings, makeReservation, type ReservationResponse, type Timeslot } from '../../api/api';
 import { validEmail } from '../../utils/utils';
 import { requestRefresh, type AuthState } from '../../state/appState';
 import { clearValidationFields, handleRequestError, markFields } from '../../api/fieldErrors';
@@ -34,6 +34,34 @@ interface AnonymousBooking {
 
 const NO_RESERVATIONS: ReservationResponse[] = [];
 
+/*
+ * The most seats one user may hold, read from the system settings each time
+ * the form opens. 0 (unlimited) while loading or if the settings can't be read;
+ * the server enforces the limit either way.
+ */
+function useSeatLimit(open: boolean): number {
+    const [limit, setLimit] = useState(0);
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+        let current = true;
+        const load = async () => {
+            try {
+                const settings = await fetchPublicSettings();
+                if (current) {
+                    setLimit(settings.MaxSeatsPerUser > 0 ? settings.MaxSeatsPerUser : 0);
+                }
+            } catch (error: unknown) {
+                console.warn(error instanceof Error ? error.message : String(error));
+            }
+        };
+        void load();
+        return () => { current = false; };
+    }, [open]);
+    return limit;
+}
+
 interface Props {
     showDialog:       boolean;
     eventID:          string;
@@ -56,6 +84,7 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
     // An anonymous booking is offered a password once its confirmation closes.
     const [anonymousBooking, setAnonymousBooking] = useState<AnonymousBooking | null>(null);
     const [showBookerPassword, setShowBookerPassword] = useState(false);
+    const seatLimit = useSeatLimit(showDialog);
 
     // The reservation being modified, or null for a new booking.
     const [editingID, setEditingID] = useState<string | null>(null);
@@ -250,6 +279,9 @@ function ReservationForm({showDialog, eventID, timeslots, reservations = NO_RESE
                     }}
                     required
                 />
+                {seatLimit > 0 && (
+                    <p className="small-label">{t("event.seat limit", { max: String(seatLimit) })}</p>
+                )}
                 <PolicyAccept className="form-label" hidden={user.value.loggedIn} onChange={setPolicyAccepted} />
 
                 <hr></hr>

@@ -46,7 +46,8 @@
         "hide email": "Piilota sähköposti",
         "modify reservation": "Muokkaa varausta",
         "confirm changes": "Vahvista muutokset",
-        "your reservation": "Sinun varauksesi"
+        "your reservation": "Sinun varauksesi",
+        "seat limit": "Sinulla voi olla varauksissasi yhteensä enintään {max} paikkaa."
     },
     "login": {
         "login": "Kirjaudu",
@@ -92,7 +93,8 @@
         "retention": "Säilytä vanhentuneet varaukset ja tapahtumat",
         "retention-unit": "Säilytysajan yksikkö",
         "hours": "tuntia",
-        "days": "päivää"
+        "days": "päivää",
+        "seat-limit": "Paikkoja enintään per käyttäjä (0 = rajaton)"
     },
     "notification": {
         "success": "Onnistui",
@@ -122,6 +124,7 @@
         "invalid size": "Ryhmän koon on oltava {min}–{max}.",
         "invalid increment": "Aikavälien välin on oltava {min}–{max} minuuttia.",
         "invalid retention": "Säilytysajan on oltava kokonaisluku väliltä 0–{max} päivää.",
+        "invalid seat limit": "Paikkarajan on oltava kokonaisluku väliltä {min}–{max}.",
         "too many timeslots": "Liikaa aikavälejä. Enimmäismäärä on {max}."
     },
     "warning": {
@@ -150,6 +153,7 @@
         "no_change": "Varaus ei muuttunut.",
         "reservation_failed": "Varausta ei voitu tehdä.",
         "timeslot_closed": "Tämä ryhmä on suljettu, eikä siihen voi tehdä uusia varauksia.",
+        "seat_limit": "Sinulla voi olla kerrallaan enintään {max} paikkaa, jonossa olevat mukaan lukien.",
         "server_error": "Palvelimella tapahtui virhe. Yritä myöhemmin uudelleen.",
         "server_busy": "Palvelin on ruuhkautunut. Yritä hetken kuluttua uudelleen.",
         "too_many_attempts": "Liian monta kirjautumisyritystä. Yritä uudelleen {wait} kuluttua.",

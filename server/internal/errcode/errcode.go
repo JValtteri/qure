@@ -38,6 +38,10 @@ const (
 	// TimeslotClosed: the timeslot has 0 seats, so it takes no new bookings
 	// and no increases. Existing reservations in it can be reduced or cancelled.
 	TimeslotClosed = "timeslot_closed"
+	// SeatLimit: the booking or increase would give the user more seats
+	// (confirmed plus queued, over all unexpired reservations) than the
+	// system settings allow. ErrorParams["max"] holds the limit.
+	SeatLimit = "seat_limit"
 	// ServerError: an internal failure the user can only retry.
 	ServerError = "server_error"
 	// TooManyAttempts: the login throttle refused the attempt, even if the

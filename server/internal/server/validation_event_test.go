@@ -58,8 +58,8 @@ func TestEventManipulationValidationRejectsInvalidCreate(t *testing.T) {
 			want:  `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"Timeslots":"too many"}}`,
 		},
 		{
-			name:  "timeslot size zero",
-			event: model.Event{Name: "Event", Timeslots: eventValidationTimeslots(1, 0)},
+			name:  "timeslot size negative",
+			event: model.Event{Name: "Event", Timeslots: eventValidationTimeslots(1, -1)},
 			want:  `{"Error":"invalid request","ErrorCode":"invalid_request","Fields":{"Timeslots":"out of range"}}`,
 		},
 		{
@@ -155,6 +155,19 @@ func TestEventListValidationAllowsEmptyBody(t *testing.T) {
 	response := postBody(getEvents, "/api/events", "", "203.0.113.9:4567")
 	if response.Code != http.StatusOK {
 		t.Fatalf("Expected status %d, got %d (body: %s)", http.StatusOK, response.Code, response.Body.String())
+	}
+}
+
+// A timeslot with 0 seats is closed but valid, and an event whose timeslots
+// are all closed can still be saved.
+func TestEventValidationAcceptsZeroSeatTimeslots(t *testing.T) {
+	event := model.Event{Name: "Event", Timeslots: eventValidationTimeslots(2, 0)}
+	request := ware.EventManipulationRequest{Event: event}
+	for _, path := range []string{"/api/admin/create", "/api/admin/edit"} {
+		request.Event.ID = "event-id"
+		if fields := request.Validate(path); len(fields) != 0 {
+			t.Errorf("%s: expected zero-seat timeslots to be valid, got %v", path, fields)
+		}
 	}
 }
 

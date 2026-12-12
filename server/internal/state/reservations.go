@@ -228,6 +228,8 @@ func reservationErrorCode(err error) string {
 		return errcode.NoChange
 	case errors.Is(err, model.ErrInvalidSize):
 		return errcode.InvalidSize
+	case errors.Is(err, model.ErrTimeslotClosed):
+		return errcode.TimeslotClosed
 	case errors.Is(err, model.ErrInvalidReservation):
 		return errcode.ReservationFailed
 	}

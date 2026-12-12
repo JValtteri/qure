@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Server and client validation accept 0 seats per timeslot
-- [ ] Free-count displays and colour classes handle 0 totals without errors
-- [ ] Closed timeslots are visibly disabled and not selectable
-- [ ] A booking request on a closed timeslot is rejected with a translated message
-- [ ] Editing a timeslot that holds reservations down to 0 keeps existing reservations and admits no new ones (covered by a test)
+- [x] Server and client validation accept 0 seats per timeslot
+- [x] Free-count displays and colour classes handle 0 totals without errors
+- [x] Closed timeslots are visibly disabled and not selectable
+- [x] A booking request on a closed timeslot is rejected with a translated message
+- [x] Editing a timeslot that holds reservations down to 0 keeps existing reservations and admits no new ones (covered by a test)

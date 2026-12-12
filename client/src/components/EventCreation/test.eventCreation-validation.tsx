@@ -169,7 +169,21 @@ describe('EventCreation pre-submit checks', () => {
         expect(document.getElementById('event-name')).toHaveClass('wrong');
     });
 
-    test.each(['0', '1001'])('a slot size of %s blocks saving and marks that slot', (size) => {
+    test('a slot size of 0 saves a closed timeslot', () => {
+        renderEditor();
+        fillRequiredFields();
+        fireEvent.change(document.getElementById('group-size-0')!, { target: { value: '0' } });
+
+        fireEvent.click(screen.getByText('event.publish'));
+
+        expect(document.getElementById('group-size-0')).not.toHaveClass('wrong');
+        expect(makeEventMock).toHaveBeenCalledTimes(1);
+        const timeslots = makeEventMock.mock.calls[0][7] as Map<number, { Size: number }>;
+        expect([...timeslots.values()]).toEqual([{ Size: 0 }]);
+        expect(groupSizeInputs()[0]).toHaveAttribute('min', '0');
+    });
+
+    test.each(['-1', '1001'])('a slot size of %s blocks saving and marks that slot', (size) => {
         renderEditor();
         fillRequiredFields();
         fireEvent.change(document.getElementById('group-size-0')!, { target: { value: size } });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
-import { dateAndTimeToPosix, posixToDate, posixToDateAndTime, posixToTime, staffCountClass, validEmail } from '../utils/utils';
+import { dateAndTimeToPosix, posixToDate, posixToDateAndTime, posixToTime, staffCountClass, validEmail, freeCountClass, countSlots } from '../utils/utils';
 
 describe("dateAndTimeToPosix", () => {
     test("make date", () => {
@@ -81,5 +81,27 @@ describe("staffCountClass", () => {
     test("is uncolored with two or more", () => {
         expect(staffCountClass(2)).toBeUndefined();
         expect(staffCountClass(10)).toBeUndefined();
+    });
+});
+
+describe("freeCountClass", () => {
+    test("is uncolored for a closed timeslot with no seats", () => {
+        expect(freeCountClass(0, 0)).toBeUndefined();
+    });
+    test("is red when no places are free", () => {
+        expect(freeCountClass(4, 0)).toBe("free-count-none");
+    });
+});
+
+describe("countSlots", () => {
+    test("a closed timeslot adds no seats and no free places", () => {
+        const timeslots = new Map([
+            [1, { Size: 4, Reserved: 1 }],
+            // Closed after two seats were booked: they stay, but the slot offers nothing.
+            [2, { Size: 0, Reserved: 2 }],
+        ]);
+        const { totalSlots, totalReservedSlots } = countSlots(timeslots);
+        expect(totalSlots).toBe(4);
+        expect(totalSlots - totalReservedSlots).toBe(3);
     });
 });

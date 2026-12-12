@@ -35,6 +35,9 @@ const (
 	NoChange = "no_change"
 	// ReservationFailed: the reservation couldn't be made or changed.
 	ReservationFailed = "reservation_failed"
+	// TimeslotClosed: the timeslot has 0 seats, so it takes no new bookings
+	// and no increases. Existing reservations in it can be reduced or cancelled.
+	TimeslotClosed = "timeslot_closed"
 	// ServerError: an internal failure the user can only retry.
 	ServerError = "server_error"
 	// TooManyAttempts: the login throttle refused the attempt, even if the

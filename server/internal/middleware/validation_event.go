@@ -12,7 +12,7 @@ const (
 	maxShortDescLen = 40
 	maxLongDescLen  = 5000
 	maxTimeslots    = 100
-	minSlotSize     = 1
+	minSlotSize     = 0 // A timeslot with 0 seats is closed: it takes no bookings.
 	maxSlotSize     = 1000
 )
 

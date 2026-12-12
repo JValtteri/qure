@@ -28,6 +28,8 @@ var (
 	ErrNoChange = errors.New("No change")
 	// ErrInvalidSize marks a size the action doesn't accept (cancel needs 0).
 	ErrInvalidSize = errors.New("Invalid size")
+	// ErrTimeslotClosed marks a booking or an increase in a timeslot with 0 seats.
+	ErrTimeslotClosed = errors.New("timeslot is closed")
 )
 
 // RegisterLocked propagates a reservation or returns an error for not enough
@@ -39,6 +41,9 @@ func (r *Reservation) RegisterLocked(reservations *Reservations, clients *Client
 	}
 
 	timeslot := r.getTimeslot()
+	if timeslot.isClosed() {
+		return ErrTimeslotClosed
+	}
 	reserve, queue := calculateNewReservation(timeslot, r)
 	r.updateTimeslotReservationsAndQueueLocked(reserve, queue, &timeslot, reservations, clients)
 	r.Confirmed = reserve
@@ -55,10 +60,15 @@ func (r *Reservation) AmendLocked(reservations *Reservations, clients *Clients) 
 		return ErrInvalidReservation
 	}
 
-	timeslot := oldReservation.getTimeslot()
+	// The change object carries the current event; the stored reservation's
+	// event copy can predate an edit of the timeslot sizes.
+	timeslot := r.getTimeslot()
 	reserve, queue := r.calculateAmendedReservationLocked(reservations)
 	if reserve == 0 && queue == 0 {
 		return ErrNoChange
+	}
+	if timeslot.isClosed() && (reserve > 0 || queue > 0) {
+		return ErrTimeslotClosed
 	}
 	r.updateTimeslotReservationsAndQueueLocked(reserve, queue, &timeslot, reservations, clients)
 	r.Confirmed = oldReservation.Confirmed + reserve
@@ -71,8 +81,7 @@ func (r *Reservation) CancelLocked(reservations *Reservations, clients *Clients)
 	if err := r.checkBasicValidity(); err != nil {
 		return ErrInvalidReservation
 	}
-	oldReservation, err := r.getOldReservationLocked(reservations)
-	if err != nil {
+	if _, err := r.getOldReservationLocked(reservations); err != nil {
 		return ErrInvalidReservation
 	}
 	if r.Size != 0 {
@@ -81,7 +90,7 @@ func (r *Reservation) CancelLocked(reservations *Reservations, clients *Clients)
 
 	// Remove the reservation from the event, the client and the indexes, then
 	// advance the queue into the freed slots.
-	timeslot := oldReservation.getTimeslot()
+	timeslot := r.getTimeslot()
 	r.removeFromReservationsAndQueueLocked(&timeslot, reservations, clients)
 	r.Confirmed = 0
 	return reservations.UpdateLocked(*r, clients)
@@ -119,7 +128,7 @@ func (r *Reservation) calculateAmendedReservationLocked(reservations *Reservatio
 	var size	= r.Size
 
 	var oldReservation, _	= r.getOldReservationLocked(reservations)
-	var timeslot 			= oldReservation.getTimeslot()
+	var timeslot 			= r.getTimeslot()
 	var freeSlots			= timeslot.hasFree()
 	var inQueue				= timeslot.countInQueue(r.Id)
 	var additionalSlots 	= r.Size - oldReservation.Confirmed - inQueue

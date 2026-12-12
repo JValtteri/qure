@@ -240,6 +240,15 @@ function UserForm({user, show}: Props) {
                 <button onClick={handleClose} >{t("common.close")}</button>
             </div>
 
+            {/* A temporary account's expiry and conversion, shown on every tab */}
+            { user.value.temporary &&
+            <MakePermanentAccount
+                username={user.value.username}
+                temporary={user.value.temporary}
+                onMessage={showError}
+            />
+            }
+
             {/* Buttons */}
 
             <div id='top-tabs' className='tabs' role='tablist'>
@@ -279,13 +288,6 @@ function UserForm({user, show}: Props) {
                         update={updateReservationsHandler} />
                 </div>
 
-                { mode == 1 && user.value.temporary &&
-                <MakePermanentAccount
-                    username={user.value.username}
-                    temporary={user.value.temporary}
-                    onMessage={showError}
-                />
-                }
                 <div hidden={mode != 1} id='account-editor' className='grid account-tab'>
                     <label id='password-label' htmlFor="password">{t("user.current-password")}:</label>
                     <input

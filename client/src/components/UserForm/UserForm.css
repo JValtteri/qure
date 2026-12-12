@@ -118,3 +118,8 @@
     flex: 1;
     min-width: 0;
 }
+
+/* The temporary account's box sits between the menu header and the tabs */
+.temporary-account {
+    margin-bottom: 1em;
+}

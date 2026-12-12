@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/JValtteri/qure/server/internal/utils"
@@ -150,4 +151,16 @@ func TestEventLifesycle(t *testing.T) {
 	//if len(ress) != 0 {
 	//	t.Errorf("Expected: %v, Got: %v\n", 0, len(ress))
 	//}
+}
+
+func TestUserReservationsEncodeEmptyAsArray(t *testing.T) {
+	state.ResetClients()
+	list := GetUserReservatoions(UserReservationsRequest{SessionKey: crypt.Key("no-session")})
+	encoded, err := json.Marshal(list)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if string(encoded) != "[]" {
+		t.Errorf("Expected: [], Got: %s\n", encoded)
+	}
 }

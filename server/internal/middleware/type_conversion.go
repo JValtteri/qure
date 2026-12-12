@@ -32,7 +32,8 @@ func reservationViewToResponse(view model.ReservationView) ReservationResponse {
 }
 
 func reservationViewsToResponses(views []model.ReservationView) []ReservationResponse {
-	var responses []ReservationResponse
+	// Never nil: an empty list must encode as [], not null.
+	responses := make([]ReservationResponse, 0, len(views))
 	for _, view := range views {
 		responses = append(responses, reservationViewToResponse(view))
 	}

@@ -189,7 +189,8 @@ func (r *Reservation) updateTimeslotReservationsAndQueueLocked(
 		timeslot.addToReservations(reserve, r.Id)
 		timeslot.addToQueue(queue, r.Id)
 	}
-	timeslot.Reserved += reserve
+	// Counted, not added up: a reduction can promote queued seats.
+	timeslot.Reserved = len(timeslot.Reservations)
 	r.Event.Timeslots[r.Timeslot] = *timeslot
 }
 

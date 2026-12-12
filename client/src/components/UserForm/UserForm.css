@@ -109,14 +109,20 @@
     }
 }
 
+/* The settings take numbers of a few digits: their inputs need not span the panel */
+#system-settings input[type="number"] {
+    width: 6em;
+    box-sizing: border-box;
+}
+
+#system-settings > input[type="number"],
+#system-settings .retention-input {
+    justify-self: start;
+}
+
 #system-settings .retention-input {
     display: flex;
     gap: 0.5em;
-}
-
-#system-settings .retention-input input {
-    flex: 1;
-    min-width: 0;
 }
 
 /* The temporary account's box sits between the menu header and the tabs */

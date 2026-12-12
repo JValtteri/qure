@@ -135,7 +135,7 @@ func AuthenticateSession(rq AuthenticateRequest) Authentication {
     if err != nil {
         return auth
     }
-	populateAuthObject(&auth, true, client.Role)
+	populateAuthObject(&auth, true, client)
     auth.SessionKey = rq.SessionKey
     auth.User = client.Email
     return auth
@@ -220,6 +220,40 @@ func ChangePassword(rq PasswordChangeRequest) PasswordChangeResponse {
 	return PasswordChangeResponse{ Success: true, SessionKey: key }
 }
 
+// ConvertAccount makes the session's temporary account a normal account that
+// never expires. While the account has its generated password, a new password
+// of at least MIN_PASSWORD_LENGTH is required and set in the same
+// transaction, and the session is rotated as in a password change.
+func ConvertAccount(rq ConvertAccountRequest) PasswordChangeResponse {
+	tooShort := PasswordChangeResponse{
+		Error: fmt.Sprintf("Password length must be at least %v characters", c.GetConfig().MIN_PASSWORD_LENGTH),
+		ErrorCode: errcode.PasswordTooShort,
+		ErrorParams: minLengthParams(c.GetConfig().MIN_PASSWORD_LENGTH),
+	}
+	if rq.NewPassword != "" && len(rq.NewPassword) < c.GetConfig().MIN_PASSWORD_LENGTH {
+		return tooShort
+	}
+	key, err := state.ConvertTemporaryClient(
+		rq.User,
+		rq.SessionKey,
+		rq.Fingerprint,
+		crypt.HashFingerprint(rq.Fingerprint),
+		rq.NewPassword,
+	)
+	switch {
+	case err == nil:
+		return PasswordChangeResponse{ Success: true, SessionKey: key }
+	case errors.Is(err, crypt.ErrBusy):
+		return busyPasswordChangeResponse()
+	case errors.Is(err, state.ErrPasswordRequired):
+		return tooShort
+	case errors.Is(err, state.ErrNotTemporary):
+		return PasswordChangeResponse{ Error: "The account is not temporary", ErrorCode: errcode.NotTemporary }
+	default:
+		return PasswordChangeResponse{ Error: "Authentication failed", ErrorCode: errcode.AuthFailed }
+	}
+}
+
 func RemoveUser(rq EnhancedUserRequest) SuccessResponse {
 	var failure = SuccessResponse{
 		Success: false,
@@ -263,15 +297,20 @@ func checkPasswordAuthentication(
         return Authentication{Error: fmt.Sprintf("%v", err), ErrorCode: errcode.ServerError}, nil
     }
     auth := Authentication{}
-	populateAuthObject(&auth, true, verified.Role)
+	populateAuthObject(&auth, true, verified)
     auth.User = verified.Email
     auth.SessionKey = key
     return auth, verified
 }
 
-func populateAuthObject(auth *Authentication, authorized bool, role string) {
+func populateAuthObject(auth *Authentication, authorized bool, client *model.Client) {
     auth.Authenticated = authorized
-	auth.Role = role
+	auth.Role = client.Role
+	if client.IsTemporary {
+		auth.IsTemporary = true
+		auth.ExpiresDt = client.ExpiresDt
+		auth.GeneratedPassword = !client.PasswordChosen
+	}
 }
 
 // busyMessage is the Error text sent with errcode.ServerBusy.

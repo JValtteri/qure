@@ -46,4 +46,6 @@ const (
 	TooManyAttempts = "too_many_attempts"
 	// ServerBusy: too many password checks are running; retry shortly.
 	ServerBusy = "server_busy"
+	// NotTemporary: only a temporary account can be made permanent.
+	NotTemporary = "not_temporary"
 )

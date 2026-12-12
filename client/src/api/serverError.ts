@@ -43,6 +43,7 @@ export const SERVER_ERROR_CODES: ReadonlySet<string> = new Set([
     "server_error",
     TOO_MANY_ATTEMPTS,
     "server_busy",
+    "not_temporary",
 ]);
 
 /** Codes the client assigns itself, for failures without a server code. */

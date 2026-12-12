@@ -72,6 +72,10 @@ func changePassword(w http.ResponseWriter, request *http.Request) {
 	genericHandler(w, request, ware.PasswordChangeRequest{}, ware.ChangePassword, requiredBody)
 }
 
+func convertAccount(w http.ResponseWriter, request *http.Request) {
+	genericHandler(w, request, ware.ConvertAccountRequest{}, ware.ConvertAccount, requiredBody)
+}
+
 // deleteUser removes the caller's own account. Like logout, a successful
 // deletion tells the browser to drop the session cookie; a failed one leaves
 // it alone, so a mistyped password does not log the user out.

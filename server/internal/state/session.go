@@ -17,6 +17,11 @@ var (
 	ErrAuthentication = errors.New("authentication failed")
 	// ErrEmailNotUnique identifies an email that already has an account.
 	ErrEmailNotUnique = errors.New("error: client email not unique")
+	// ErrNotTemporary identifies a conversion of an account that is not temporary.
+	ErrNotTemporary = errors.New("account is not temporary")
+	// ErrPasswordRequired identifies a conversion that must also set a new
+	// password, because the account still has its generated one.
+	ErrPasswordRequired = errors.New("a new password is required")
 )
 
 // passwordCompared is a production no-op seam. It exists only so tests can
@@ -185,9 +190,79 @@ func ChangePasswordAndRotate(
 		return "", fmt.Errorf("error creating key: %v", err)
 	}
 	client.Password = newHash
+	client.PasswordChosen = true
 	clearSessionsLocked(client)
 	appendSessionLocked(client, key, newSessionFingerprint)
 	return key, nil
+}
+
+// ConvertTemporaryClient turns the session client's temporary account into a
+// normal account that never expires, like a newly registered one. The session
+// must belong to user. While the account still has its generated password,
+// newPassword is required and replaces it in the same transaction, and the
+// client's sessions are replaced with one new session, as in a password
+// change; the returned key is that new session. With a password the user has
+// chosen, newPassword is ignored and the session is kept and returned.
+func ConvertTemporaryClient(
+	user string,
+	sessionKey crypt.Key,
+	resumeFingerprint string,
+	newSessionFingerprint crypt.FingerprintHash,
+	newPassword crypt.Key,
+) (crypt.Key, error) {
+	// The slow hash is made before the lock, and only when a password was
+	// sent; whether it is needed is decided under the lock.
+	var newHash crypt.Hash
+	if newPassword != "" {
+		hash, err := crypt.GenerateHash(newPassword)
+		if err != nil {
+			return "", err
+		}
+		newHash = hash
+	}
+	defer lockClientsWrite()()
+
+	client, found := getClientByEmailLocked(user)
+	if !found {
+		return "", ErrClientNotFound
+	}
+	sessionClient, err := authenticateSessionLocked(sessionKey, resumeFingerprint)
+	if err != nil {
+		if errors.Is(err, crypt.ErrBusy) {
+			return "", err
+		}
+		return "", ErrAuthentication
+	}
+	if sessionClient == nil || sessionClient.Id != client.Id {
+		return "", ErrAuthentication
+	}
+	if !client.IsTemporary {
+		return "", ErrNotTemporary
+	}
+	if client.PasswordChosen {
+		convertClientLocked(client)
+		return sessionKey, nil
+	}
+	if newHash == "" {
+		return "", ErrPasswordRequired
+	}
+	key, err := createSessionKey()
+	if err != nil {
+		return "", fmt.Errorf("error creating key: %v", err)
+	}
+	client.Password = newHash
+	client.PasswordChosen = true
+	convertClientLocked(client)
+	clearSessionsLocked(client)
+	appendSessionLocked(client, key, newSessionFingerprint)
+	return key, nil
+}
+
+// convertClientLocked makes the client a normal account. It requires the
+// client write lock.
+func convertClientLocked(client *model.Client) {
+	client.IsTemporary = false
+	client.ExpiresDt = calculateExpiration(false)
 }
 
 func AddSession(

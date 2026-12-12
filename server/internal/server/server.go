@@ -72,6 +72,7 @@ func setupHandlers(mux *http.ServeMux) {
 	handlerFunc(mux, "POST /api/user/cancel",			cancelReservation,		baseRule)
 	handlerFunc(mux, "POST /api/user/register",			registerUser,			baseRule)
 	handlerFunc(mux, "POST /api/user/change",			changePassword,			baseRule)
+	handlerFunc(mux, "POST /api/user/convert",			convertAccount,			baseRule)
 	handlerFunc(mux, "POST /api/user/delete",			deleteUser,				baseRule)
 	handlerFunc(mux, "POST /api/staff/signup",			staffSignup,			baseRule)
 	handlerFunc(mux, "POST /api/staff/cancel",			staffCancel,			baseRule)

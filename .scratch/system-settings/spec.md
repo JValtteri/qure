@@ -1,6 +1,6 @@
 # System settings, expiry cleanup, guest conversion, seat limit, reservation modify
 
-Status: planned
+Status: implemented
 
 ## Goal
 

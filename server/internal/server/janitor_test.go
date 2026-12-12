@@ -53,6 +53,24 @@ func TestCleanupPassSavesOnlyWhenItRemovedSomething(t *testing.T) {
 	}
 }
 
+// A pass that removes only an expired temporary account still saves, so the
+// removal survives a restart.
+func TestCleanupPassSavesAfterRemovingOnlyATemporaryAccount(t *testing.T) {
+	filename := resetJanitorState(t)
+	client, err := state.NewClient("guest", "guest@example.com", "generated", true)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+
+	removed := cleanupPass(client.ExpiresDt + 1)
+	if removed.Clients != 1 || removed.Reservations != 0 || removed.Events != 0 {
+		t.Fatalf("removed: %+v", removed)
+	}
+	if _, err := os.Stat(filename); err != nil {
+		t.Fatalf("a pass that removed an account did not save: %v", err)
+	}
+}
+
 func TestJanitorRunsAtStartupAndStopsOnShutdown(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	var passes atomic.Int32

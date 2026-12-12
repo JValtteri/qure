@@ -4,9 +4,9 @@
 
 **Blocked by:** 02 (Retention setting and removal of expired reservations and events)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] An expired temporary account with no reservations is removed and can no longer log in; its email is free to book again
-- [ ] An expired temporary account that still holds an unexpired reservation is kept
-- [ ] Non-temporary accounts are untouched regardless of their expiry value
-- [ ] Removal goes through the full account cleanup path (sessions, staff sign-ups, indexes)
+- [x] An expired temporary account with no reservations is removed and can no longer log in; its email is free to book again
+- [x] An expired temporary account that still holds an unexpired reservation is kept
+- [x] Non-temporary accounts are untouched regardless of their expiry value
+- [x] Removal goes through the full account cleanup path (sessions, staff sign-ups, indexes)

@@ -10,11 +10,12 @@ import (
 type RemovedCounts struct {
 	Reservations	int
 	Events			int
+	Clients			int
 }
 
 // Any reports whether the pass removed something.
 func (r RemovedCounts) Any() bool {
-	return r.Reservations > 0 || r.Events > 0
+	return r.Reservations > 0 || r.Events > 0 || r.Clients > 0
 }
 
 // reservationExpiry is computed from the current retention setting, not from
@@ -42,9 +43,10 @@ func eventEnd(event model.Event) utils.Epoch {
 }
 
 // RemoveExpired removes, in one locked pass, the reservations whose timeslot
-// started more than the retention time before now, and the events (with all
-// their reservations) that ended more than the retention time before now.
-// An entry exactly at its expiry time is kept.
+// started more than the retention time before now, the events (with all
+// their reservations) that ended more than the retention time before now,
+// and then the temporary accounts that expired before now and hold no
+// remaining reservations. An entry exactly at its expiry time is kept.
 func RemoveExpired(now utils.Epoch) RemovedCounts {
 	unlock := lockAllStateWrite()
 	defer unlock()
@@ -71,6 +73,27 @@ func RemoveExpired(now utils.Epoch) RemovedCounts {
 	for id := range expiredEvents {
 		delete(events, id)
 		removed.Events++
+	}
+	removed.Clients = removeExpiredTemporaryClientsLocked(now)
+	return removed
+}
+
+// removeExpiredTemporaryClientsLocked removes, through the full account
+// cleanup path, the temporary accounts whose expiry is before now and that
+// hold no reservation. Staff and admin accounts are never removed by expiry,
+// even when they began as temporary accounts. It requires the event, reservation and client write
+// locks in that order.
+func removeExpiredTemporaryClientsLocked(now utils.Epoch) int {
+	holdsReservation := map[crypt.ID]bool{}
+	for _, res := range reservations.ByID {
+		holdsReservation[res.Client] = true
+	}
+	removed := 0
+	for id, client := range clients.ByID {
+		if client.IsTemporary && !client.IsStaff() && client.ExpiresDt < now && !holdsReservation[id] {
+			removeClientLocked(client)
+			removed++
+		}
 	}
 	return removed
 }

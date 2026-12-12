@@ -33,12 +33,13 @@ func startJanitor(ctx context.Context, interval time.Duration, pass func()) <-ch
 	return done
 }
 
-// cleanupPass removes expired reservations and events, logs the counts (never
-// emails), and saves the state only when it removed something.
+// cleanupPass removes expired reservations, events and temporary accounts,
+// logs the counts (never emails), and saves the state only when it removed
+// something.
 func cleanupPass(now utils.Epoch) state.RemovedCounts {
 	removed := state.RemoveExpired(now)
-	log.Printf("cleanup: removed %d expired reservations and %d expired events",
-		removed.Reservations, removed.Events)
+	log.Printf("cleanup: removed %d expired reservations, %d expired events and %d expired temporary accounts",
+		removed.Reservations, removed.Events, removed.Clients)
 	if removed.Any() {
 		state.Save(c.GetConfig().DB_FILE_NAME)
 	}

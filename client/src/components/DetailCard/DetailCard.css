@@ -7,6 +7,8 @@
 
 #detail-description{
     margin: 16px;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .detail-footer {

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { marked, type MarkedOptions } from 'marked';
 import DOMPurify from 'dompurify';
+import './MarkdownRenderer.css';
 
 const options: MarkedOptions = {
     async: false,
@@ -24,9 +25,11 @@ function MarkdownRenderer({content, className}: Props) {
         return DOMPurify.sanitize(raw as string);
     }, [content]);
 
+    const classes = className ? `markdown-content ${className}` : 'markdown-content';
+
     return (
         <div
-            className={className}
+            className={classes}
             dangerouslySetInnerHTML={{ __html: html }}
         />
     );

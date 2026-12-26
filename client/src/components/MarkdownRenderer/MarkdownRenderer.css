@@ -1,0 +1,20 @@
+.markdown-content {
+  overflow-wrap: anywhere;
+}
+
+.markdown-content img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.markdown-content pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.markdown-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
